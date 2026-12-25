@@ -75,7 +75,8 @@ controls.onCommand = (c) => {
 };
 document.getElementById('prompt')!.addEventListener('click', interact);
 document.getElementById('menuButton')!.addEventListener('click', () => controls.onCommand('menu'));
-for (const type of ['pointerdown', 'keydown']) addEventListener(type, unlockAudio);
+// Phones count only the end of a touch as permission to play sound.
+for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, unlockAudio);
 
 function onEvent(e: SimEvent) {
   const t = ui.t;

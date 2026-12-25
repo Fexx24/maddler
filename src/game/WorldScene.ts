@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { T, type RoomObject } from '../core/room';
 import type { Form, Input, Sim, SimEvent } from '../core/sim';
 import { HALF, STEP, TILE } from '../core/tuning';
-import { breeze, driftFleck, dropWidth, growBlades, paintMistBank, paintTree, scatter, Slosh, type Blade, type Fleck } from './nature';
+import { breeze, driftFleck, growBlades, paintMistBank, paintTree, scatter, type Blade, type Fleck } from './nature';
 import { NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPaper, paintPuff, paintSky, paintSmoke, paintTerrain, RES, ridge, rng, themeOf, type Theme } from './paint';
 
 export const VIEW = { w: 960, h: 540 };
@@ -43,7 +43,6 @@ export class WorldScene extends Phaser.Scene {
   private trees: { img: Phaser.GameObjects.Image; x: number; y: number; depth: number; stiff: number }[] = [];
   private banks: { img: Phaser.GameObjects.Image; speed: number }[] = [];
   private smoke: { img: Phaser.GameObjects.Image; age: number; life: number; x: number; y: number; spin: number }[] = [];
-  private slosh = new Slosh();
   private burst!: Phaser.GameObjects.Particles.ParticleEmitter;
   private squash = 0;
   private morph = 0;
@@ -244,7 +243,6 @@ export class WorldScene extends Phaser.Scene {
     const x = this.prev.x + (p.x - this.prev.x) * mix, y = this.prev.y + (p.y - this.prev.y) * mix;
     this.follow(x, y);
     this.drawNature(x, y, t, dt);
-    this.slosh.update(p.vx, p.vy, dt);
     this.squash *= Math.exp(-dt * 9);
     this.morph = Math.max(0, this.morph - dt * 4);
 
@@ -466,7 +464,6 @@ export class WorldScene extends Phaser.Scene {
         .setPosition(x, foot - 13 * h).setRotation(Phaser.Math.Clamp(-p.vx / 1400, -0.16, 0.16));
       const mid = foot - 11 * h;
       eyeY = mid + 1;
-      this.drawSlosh(g, x, foot - 13 * h, sx * pop - wob, h, this.body.rotation, t);
       g.fillStyle(0xffffff, 0.95).fillEllipse(x + gx * 0.7 - 5, mid - 5.5 + gy, 6.5, 4.2);
       g.fillStyle(0xffffff, 0.75).fillCircle(x + gx * 0.7 - 8.6, mid - 0.5 + gy, 1.3);
     } else if (p.form === 'ice') {
@@ -497,49 +494,6 @@ export class WorldScene extends Phaser.Scene {
 
     const look = p.facing * 2.6, blink = t % 4.2 < 0.12 ? 0.6 : 4.6;
     g.fillStyle(eye).fillEllipse(x + look - 3.8, eyeY, 3, blink).fillEllipse(x + look + 3.8, eyeY, 3, blink);
-
-    // energy: sparks that orbit the body
-    for (let i = 0; i < sim.maxEnergy; i++) {
-      const a = t * 0.9 + (i / sim.maxEnergy) * Math.PI * 2, ex = x + Math.cos(a) * 25, ey = y - 2 + Math.sin(a) * 21;
-      this.spark(g, ex, ey, i < p.energy, 1 + Math.max(0, Math.sin(t * 3 + i * 2)) * 0.15);
-    }
-  }
-
-  /** The same four-pointed star as in the display at the top left. */
-  private spark(g: Phaser.GameObjects.Graphics, x: number, y: number, full: boolean, size: number) {
-    const star = (r: number) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-      const a = (i / 8) * Math.PI * 2, d = i % 2 ? r * 0.42 : r;
-      return new Phaser.Math.Vector2(x + Math.cos(a) * d, y + Math.sin(a) * d);
-    });
-    if (full) g.fillStyle(0x2a2410, 0.55).fillPoints(star(7.4 * size), true).fillStyle(0xffe9a8).fillPoints(star(5.8 * size), true);
-    else g.lineStyle(1, 0xffffff, 0.45).strokePoints(star(4.6), true);
-  }
-
-  /** Water inside the drop, in the drop's own coordinates (see dropWidth). */
-  private drawSlosh(g: Phaser.GameObjects.Graphics, x: number, y: number, sx: number, sy: number, turn: number, t: number) {
-    const cos = Math.cos(turn), sin = Math.sin(turn);
-    const at = (u: number, v: number) => new Phaser.Math.Vector2(x + u * sx * cos - v * sy * sin, y + u * sx * sin + v * sy * cos);
-    const top: Phaser.Math.Vector2[] = [], back: Phaser.Math.Vector2[] = [], line: number[][] = [];
-    const reach = (s: number) => { let u = s * 13; for (let i = 0; i < 4; i++) u = s * (dropWidth(this.slosh.surface(u, t)) - 1.1); return u; };
-    const from = reach(-1), to = reach(1);
-    for (let i = 0; i <= 12; i++) {
-      const u = from + ((to - from) * i) / 12, v = this.slosh.surface(u, t);
-      line.push([u, v]);
-      top.push(at(u, v));
-      back.push(at(u, v - 2.6 * Math.sin((i / 12) * Math.PI))); // far edge of the surface
-    }
-    const body = [...top];
-    const right = line[12][1], left = line[0][1];
-    for (let i = 1; i <= 9; i++) { const v = right + ((12 - right) * i) / 9; body.push(at(Math.max(0, dropWidth(v) - 1.1), v)); }
-    for (let i = 9; i >= 1; i--) { const v = left + ((12 - left) * i) / 9; body.push(at(-Math.max(0, dropWidth(v) - 1.1), v)); }
-    g.fillStyle(0x46d3cc, 0.42).fillPoints(body, true);
-    g.fillStyle(0xc9fff6, 0.5).fillPoints([...top, ...back.reverse()], true);
-    g.lineStyle(1.1, 0xf2fffc, 0.9).strokePoints(top);
-    const stir = Math.min(1, Math.abs(this.slosh.tilt) * 2.5 + Math.abs(this.slosh.wave) * 0.3);
-    for (let i = 0; i < 4; i++) { // bubbles, more of them when stirred
-      const k = (t * (0.35 + i * 0.09) + i * 0.27) % 1, u = Math.sin(i * 2.4 + t * 0.8) * 7, b = at(u, 11 - k * (11 - this.slosh.surface(u, t)));
-      g.fillStyle(0xffffff, (0.25 + stir * 0.6) * Math.sin(k * Math.PI)).fillCircle(b.x, b.y, 0.8 + (i % 2) * 0.5);
-    }
   }
 
   /** Maddler, visible while he speaks. The broken ring behind him is the circle of water he stopped. */

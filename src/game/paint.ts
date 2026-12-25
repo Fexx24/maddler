@@ -347,6 +347,12 @@ function waterBody(g: CanvasRenderingContext2D, t: Theme) {
   env.addColorStop(1, alpha(t.sky[1], 0.5));
   g.fillStyle = env;
   g.fillRect(-20, -22, 40, 40);
+  g.fillStyle = alpha(t.ink, 0.28); // the horizon line, bent by the curve of the drop
+  g.beginPath();
+  g.moveTo(-15, -4);
+  g.quadraticCurveTo(0, 1, 15, -4);
+  g.quadraticCurveTo(0, -3, -15, -4);
+  g.fill();
   const caustic = g.createRadialGradient(4, 9, 0, 4, 9, 9); // light gathered at the bottom
   caustic.addColorStop(0, '#f4fff4e6');
   caustic.addColorStop(1, '#f4fff400');

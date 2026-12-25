@@ -7,25 +7,48 @@ let theme = 'spring', grip = false;
 
 /** Music follows the room and swells while Maddler speaks. */
 export const setMusic = (now: { theme?: string; grip?: boolean }) => {
-  if (now.theme && now.theme !== theme) music?.setTheme((theme = now.theme));
-  if (now.grip !== undefined && now.grip !== grip) music?.setGrip((grip = now.grip));
+  if (now.theme && now.theme !== theme) { theme = now.theme; music?.setTheme(theme); }
+  if (now.grip !== undefined && now.grip !== grip) { grip = now.grip; music?.setGrip(grip); }
 };
 export const applyMusicSetting = () => music?.setVolume(settings.music);
 
-function startMusic(c: AudioContext) {
-  music = new Music(c);
+/** When the audio clock was last seen moving. */
+let alive = 0, clock = -1;
+
+function open() {
+  void ctx?.close().catch(() => {});
+  ctx = new AudioContext();
+  alive = performance.now();
+  clock = -1;
+  music = new Music(ctx);
   music.setTheme(theme);
   music.setGrip(grip);
   applyMusicSetting();
-  setInterval(() => { if (c.state === 'running' && settings.music) music!.schedule(); }, 250);
-  document.addEventListener('visibilitychange', () => void (document.hidden ? c.suspend() : c.resume()));
 }
 
-/** Browsers only allow sound after the first tap or key press. */
+setInterval(() => {
+  if (!ctx || document.hidden) return void (alive = performance.now());
+  if (ctx.currentTime !== clock) {
+    clock = ctx.currentTime;
+    alive = performance.now();
+    if (settings.music) music!.schedule();
+  }
+}, 250);
+
+document.addEventListener('visibilitychange', () => {
+  if (!ctx) return;
+  void (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
+});
+
+/**
+ * Browsers only allow sound after a tap or key press, so call this on every one.
+ * After switching apps, phones may leave the old output dead, sometimes while it still claims to run.
+ * The only reliable sign is a clock that stands still. In that case start over with a new one.
+ */
 export const unlockAudio = () => {
   try {
-    if (!ctx) { ctx = new AudioContext(); startMusic(ctx); }
-    void ctx.resume();
+    if (!ctx || ctx.state === 'closed' || performance.now() - alive > 1000) open();
+    if (ctx!.state !== 'running') void ctx!.resume().catch(() => {});
   } catch { /* no audio available */ }
 };
 
