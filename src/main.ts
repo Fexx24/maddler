@@ -85,7 +85,6 @@ document.getElementById('menuButton')!.addEventListener('click', () => controls.
 // Phones count only the end of a touch as permission to play sound.
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, unlockAudio);
 
-const asked = new Set<number>();
 function onEvent(e: SimEvent) {
   const t = ui.t;
   if (e.type === 'jump' || e.type === 'well') learn(e.type);
@@ -101,12 +100,7 @@ function onEvent(e: SimEvent) {
     case 'well': sfx.well(); break;
     case 'voice': ui.speech(t.voices[e.key]); break;
     case 'wrong': ui.voice(t.wrong, true); break;
-    case 'riddle':
-      // Each riddle gets its scene once. After a wrong answer the question returns without a wait.
-      if (asked.has(e.index)) ui.voice(t.riddles[e.index], true);
-      else ui.speech(t.riddles[e.index], true);
-      asked.add(e.index);
-      break;
+    case 'riddle': ui.voice(t.riddles[e.index], true); break; // the riddles never stop the game
     case 'room': document.body.style.background = themeOf(sim.room).ink; ui.hush(); break;
     case 'ability': ui.reward(t.ui.gotAbility, ...t.abilities[e.ability]); break;
     case 'chest':
@@ -127,7 +121,6 @@ function start(fresh: boolean) {
     if (!settings.guideSeen) showGuide(ui.t.ui.close);
     return;
   }
-  asked.clear();
   sim.progress = newProgress(startPoint());
   sim.respawn();
   sim.events = [];

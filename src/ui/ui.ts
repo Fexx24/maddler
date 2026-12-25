@@ -98,20 +98,18 @@ export class UI {
     document.body.classList.toggle('scene', on);
   }
 
-  /** Maddler takes the stage. With `stay` his words remain afterwards, for riddles that wait for an answer. */
-  speech(text: string, stay = false) {
+  /** Maddler takes the stage. */
+  speech(text: string) {
     this.voice(text, true);
-    $('voice').dataset.stay = stay ? '1' : '';
     this.sceneStart = performance.now();
     this.stage(true);
-    this.sceneTimer = window.setTimeout(() => (stay ? this.stage(false) : this.hush()), 2200 + text.length * 50);
+    this.sceneTimer = window.setTimeout(() => this.hush(), 2200 + text.length * 50);
   }
 
   /** `sure`: a button that only means skip. Others are ignored at first, they may still belong to the game. */
   skip(sure = false) {
     if (!sure && performance.now() - this.sceneStart < 600) return;
-    if ($('voice').dataset.stay) this.stage(false);
-    else this.hush();
+    this.hush();
   }
 
   /** Maddler speaking without stopping the game. */
