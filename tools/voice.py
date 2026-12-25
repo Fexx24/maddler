@@ -4,10 +4,10 @@
 
 MODELS is a folder with the unpacked Piper voices of the sherpa-onnx project (release "tts-models"):
 vits-piper-de_DE-thorsten-high (CC0) and vits-piper-en_US-norman-medium (public domain).
-Needs: pip install numpy scipy sherpa-onnx, and ffmpeg. Only lines that are new or have changed are recorded.
+Needs: pip install numpy scipy sherpa-onnx==1.12.40, and ffmpeg. Only lines that are new or have changed are recorded.
 
 A calm reading becomes Maddler in four layers: the voice itself, slowed down until it is a dark bass, the same voice
-almost an octave deeper, a whisper made from its breath, and the echo of a large, dark room.
+an octave deeper, a whisper made from its breath, and the echo of a large, dark room.
 """
 import json, re, subprocess, sys, tempfile
 from pathlib import Path
@@ -21,8 +21,8 @@ LIST = OUT / 'lines.json'
 RATE = 22050
 VOICES = {
     # pitch: how much the reading is slowed down, which also makes the throat larger. pace: 1 keeps that slowness.
-    'de': dict(model='de_DE-thorsten-high', pitch=.80, deep=.60, pace=.90, hush=.45),
-    'en': dict(model='en_US-norman-medium', pitch=.82, deep=.62, pace=.92, hush=.45),
+    'de': dict(model='de_DE-thorsten-high', pitch=.80, pace=.94, under=.65, hush=.32, wet=.16, drive=.3),
+    'en': dict(model='en_US-norman-medium', pitch=.82, pace=.92, under=.65, hush=.32, wet=.18, drive=.3),
 }
 
 
@@ -59,9 +59,18 @@ class Reader:
         return x[max(0, quiet[0] - 400):quiet[-1] + 1400]
 
 
-def fit(x, n):
-    """Stretches one layer by a few percent, so that all layers end together."""
-    return signal.resample(x, n) if abs(len(x) / n - 1) < .25 else np.pad(x, (0, max(0, n - len(x))))[:n]
+def octave(x):
+    """The same words at the same moment, one octave deeper: played at half speed, then the lost time is
+    taken back without touching the pitch (phase vocoder)."""
+    n, hop = 1024, 128
+    w, half = np.hanning(n), signal.resample_poly(x, 2, 1)  # an octave deeper and twice as long ...
+    frames = np.array([np.fft.rfft(half[i:i + n] * w) for i in range(0, len(half) - n - hop, 2 * hop)])
+    ahead = np.array([np.fft.rfft(half[i + hop:i + hop + n] * w) for i in range(0, len(half) - n - hop, 2 * hop)])
+    turn, phase, out = np.angle(ahead * np.conj(frames)), np.angle(frames[0]), np.zeros(len(frames) * hop + n)
+    for i, f in enumerate(frames):  # ... and squeezed back to the old length
+        out[i * hop:i * hop + n] += np.fft.irfft(np.abs(f) * np.exp(1j * phase)) * w
+        phase = phase + turn[i]
+    return np.pad(out, (0, max(0, len(x) - len(out))))[:len(x)]
 
 
 def whisper(x, seed):
@@ -93,16 +102,16 @@ def perform(reader, text, seed):
     v, parts = reader.v, []
     for s in [s for s in re.split(r'(?<=[.!?:])\s+', text) if s]:
         main = reader.read(s, v['pitch'])
-        deep = fit(reader.read(s, v['deep']), len(main))
+        deep = octave(main)
         breath = whisper(main, seed)
         main, deep, breath = main / level(main), deep / level(deep), breath / level(breath)
-        parts += [main + band(deep, 45, 1500) * .5 + breath * v['hush'], np.zeros(int(RATE * (.42 if s[-1] != ':' else .3)))]
+        parts += [main + band(deep, 40, 900) * v['under'] + breath * v['hush'], np.zeros(int(RATE * (.42 if s[-1] != ':' else .3)))]
     x = np.concatenate(parts[:-1])
     x = lift(lift(lift(band(x, 55), 130, 3.5), 420, -2.5), 2700, 5)
-    x = np.tanh(x / level(x) * .45) / .45
+    x = np.tanh(x / level(x) * v['drive']) / v['drive']
     x = np.pad(x, (int(.02 * RATE), int(1.5 * RATE)))
     wet = signal.fftconvolve(x, room())[:len(x)]
-    x = x + band(wet, 160) * .20
+    x = x + band(wet, 160) * v['wet']
     fade = int(.6 * RATE)
     x[-fade:] *= np.linspace(1, 0, fade) ** 2
     # equal loudness for all lines, measured where he speaks

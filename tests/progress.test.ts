@@ -1,3 +1,5 @@
+import { readFileSync, statSync } from 'node:fs';
+import { lines } from '../src/data/lines';
 import { chapterState, replay, tally } from '../src/core/chapters';
 import { CHAPTERS } from '../src/data/chapters';
 import { expect, it } from 'vitest';
@@ -68,7 +70,7 @@ it('chapters: every room belongs to exactly one, later ones wait for the one bef
   const p = fresh();
   expect([0, 1, 2].map((i) => chapterState(p, i))).toEqual(['open', 'locked', 'locked']);
   p.done = new Set(['tor:boss']); // also how older saves look
-  expect([0, 1, 2].map((i) => chapterState(p, i))).toEqual(['finished', 'soon', 'locked']);
+  expect([0, 1, 2].map((i) => chapterState(p, i))).toEqual(['finished', 'open', 'locked']);
 });
 
 it('replaying a chapter resets riddles and story but nothing can be collected twice', () => {
@@ -79,4 +81,21 @@ it('replaying a chapter resets riddles and story but nothing can be collected tw
   expect([...p.done].sort()).toEqual([key('coin'), key('chest')].sort());
   expect(tally(p, world, CHAPTERS[0])).toEqual(before);
   expect([p.coins, p.cards, chapterState(p, 0)]).toEqual([9, ['fog'], 'finished']);
+});
+
+it('replaying a later chapter also resets the switches that belong to all its rooms, and only those', () => {
+  const world = loadWorld(), sea = CHAPTERS.find((c) => c.id === 'sea')!, coin = `hafen:${world.get('hafen').objects.find((o) => o.type === 'coin')!.id}`;
+  const p = { ...fresh(), finished: ['ring', 'sea'], phase: 1, done: new Set(['tor:boss', 'sea:tide', 'sea:end', 'mole:x', coin, 'glacier:sun']) };
+  replay(p, world, sea, { room: 'strand', x: 0, y: 0 });
+  expect([...p.done].sort()).toEqual(['tor:boss', coin, 'glacier:sun'].sort());
+  expect(p.phase).toBe(1);
+  expect(chapterState(p, 1)).toBe('finished');
+});
+
+it('Maddler has a recording for everything he says, and it says what is written', () => {
+  const folder = new URL('../public/voice/', import.meta.url), recorded = JSON.parse(readFileSync(new URL('lines.json', folder), 'utf8'));
+  for (const lang of ['de', 'en'] as const) {
+    expect(recorded[lang], `run tools/voice.py for ${lang}`).toEqual(lines(lang));
+    for (const name of Object.keys(lines(lang))) expect(statSync(new URL(`${lang}/${name}.mp3`, folder)).size, name).toBeGreaterThan(5000);
+  }
 });

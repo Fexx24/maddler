@@ -59,7 +59,7 @@ function learn(done: (typeof LESSON)[number]) {
   if (LESSON[lesson] === 'done') setTimeout(() => learn('done'), 5000);
 }
 
-const showGuide = (button: string, done?: () => void) => ui.guide(sim.maxEnergy, button, done);
+const showGuide = (button: string, done?: () => void) => ui.guide(sim.maxEnergy, button, done, sim.progress.abilities);
 
 function backToWell() {
   sim.die();

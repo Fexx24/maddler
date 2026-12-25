@@ -279,7 +279,7 @@ export class UI {
   }
 
   /** What the three forms can do and what a change costs. Also available from the menu. */
-  guide(max: number, button: string, done?: () => void) {
+  guide(max: number, button: string, done?: () => void, abilities: readonly string[] = []) {
     settings.guideSeen = true;
     saveSettings();
     const g = this.t.guide, list = el('div', 'forms');
@@ -289,6 +289,8 @@ export class UI {
       const name = el('h3', '', this.t.forms[f]);
       name.append(el('kbd', '', String(i + 1)));
       item.append(sign, name, el('p', '', g.forms[f][0]), el('p', 'but', g.forms[f][1]));
+      const skill = [...(f === 'ice' ? ['stomp' as const] : []), BURST[f]].filter((a) => abilities.includes(a));
+      for (const a of skill) { const [title, text] = this.t.abilities[a], p = el('p', 'skill'); p.append(el('b', '', title), ` ${text}`); item.append(p); }
       list.append(item);
     });
     const cost = el('div', 'cost'), row = el('div', 'stars'), words = el('div');
@@ -347,15 +349,13 @@ export class UI {
       c.setAttribute('aria-pressed', String(on));
       list.append(c);
     }
-    for (const id of all) if (!p.cards.includes(id)) {
-      const c = el('div', 'card back');
-      c.append(cardPicture('back'), el('span', '', u.hidden));
-      list.append(c);
-    }
+    const missing = all.length - p.cards.length, rest = el('div', 'rest');
+    for (let i = 0; i < missing; i++) rest.append(cardPicture('back'));
+    if (missing) rest.append(el('p', 'note', `${u.hidden}: ${missing}`));
     const n = slots(p), sockets = el('p', 'sockets');
     for (let i = 0; i < n; i++) sockets.append(el('i', i < p.equipped.length ? 'full' : ''));
     sockets.append(`${p.equipped.length} ${u.of} ${n} ${u.slots}`);
-    this.page('deck', u.cards, [sockets, list, el('p', 'note', note || (p.cards.length ? u.pick : u.noCards))], () => this.menu(p, this.act!));
+    this.page('deck', u.cards, [sockets, ...(order.length ? [list] : []), el('p', 'note', note || (p.cards.length ? u.pick : u.noCards)), ...(missing ? [rest] : [])], () => this.menu(p, this.act!));
   }
 
   /** Maddler's ring: one station per chapter, every finished one closes a part of the circle. */

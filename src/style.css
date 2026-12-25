@@ -133,7 +133,10 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
 #panel .card.off, #panel .card:disabled { filter: brightness(.7) saturate(.8); }
 #panel .card.off:is(:hover, :focus-visible) { filter: brightness(.85); }
 #panel .card:disabled { cursor: default; }
-#panel .card.back { padding-top: 158px; color: #93a5b5; }
+/* Cards that are still out there: a small stack of backs. */
+#panel .rest { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: 100%; }
+#panel .rest canvas { width: 37px; height: 53px; opacity: .8; }
+#panel .rest .note { margin-left: 10px; }
 #panel .card em { margin-top: auto; font-size: 17px; font-weight: 500; font-style: normal; }
 #panel .price::before { content: ''; display: inline-block; width: 13px; height: 13px; margin-right: 6px; border-radius: 50%; background: #d9a93f; }
 #panel .sockets { display: flex; align-items: center; gap: 8px; font-size: 19px; position: absolute; right: max(24px, var(--r)); top: calc(var(--t) + 8px); }
@@ -173,6 +176,9 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
 .touch #panel .form kbd { display: none; }
 #panel.guide p { font-size: 17px; line-height: 1.3; color: var(--paper); }
 #panel.guide .but { margin-top: 5px; color: var(--dim); }
+#panel.guide .skill { margin-top: 7px; padding-top: 7px; border-top: 1px solid rgb(239 230 212 / .22); }
+#panel.guide .skill b { font-weight: 500; color: #ffe9a8; }
+#panel.guide > .primary { position: sticky; bottom: 0; }
 #panel .cost { display: flex; align-items: center; gap: 22px; width: min(900px, 100%); text-align: left; }
 #panel .cost h3 { margin-top: 0; }
 #panel .cost p { max-width: 44em; }
@@ -183,5 +189,5 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
 
 #rotate { display: none; position: fixed; inset: 0; place-items: center; padding: 32px; background: var(--ink); font-size: 24px; text-align: center; }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }
-@media (max-height: 420px) { #panel.guide { gap: 7px; } #panel.guide p { font-size: 16px; line-height: 1.17; } #panel .form { display: grid; grid-template-columns: 40px 1fr; column-gap: 10px; align-items: center; } #panel .form .sign { width: 40px; height: 40px; } #panel .form p { grid-column: 1 / 3; } #panel .forms { gap: 20px; } #panel h3 { margin-top: 0; font-size: 20px; } #panel { gap: 10px; } #panel h1 { font-size: 76px; } }
+@media (max-height: 420px) { #panel.guide { gap: 7px; } #panel.guide p { font-size: 16px; line-height: 1.17; } #panel .form { display: grid; grid-template-columns: 40px 1fr; column-gap: 10px; align-items: center; align-content: start; } #panel .form .sign { width: 40px; height: 40px; } #panel .form p { grid-column: 1 / 3; } #panel .forms { gap: 20px; } #panel h3 { margin-top: 0; font-size: 20px; } #panel { gap: 10px; } #panel h1 { font-size: 76px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
