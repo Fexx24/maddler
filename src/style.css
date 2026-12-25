@@ -25,7 +25,8 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
 #sparks .full svg, .stars .full svg { fill: currentColor; opacity: 1; }
 #sparks.shake { animation: shake .45s; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
-#hint { position: fixed; left: 50%; bottom: calc(var(--b) + 6px); transform: translateX(-50%); width: max-content; max-width: min(600px, 100vw - 300px); margin: 0; padding: 8px 18px;
+/* Messages stay in the upper part of the picture: Nim is almost always near the floor. */
+#hint { position: fixed; left: 50%; top: calc(var(--t) + 4px); transform: translateX(-50%); width: max-content; max-width: min(600px, 100vw - 300px); margin: 0; padding: 8px 18px;
   background: var(--paper); color: var(--ink); border-radius: 6px; font-size: 18px; line-height: 1.25; text-align: center; text-wrap: balance; opacity: 0; transition: opacity .3s; pointer-events: none; }
 #hint.on { opacity: 1; }
 #menuButton { position: fixed; right: var(--r); top: var(--t); width: 44px; height: 44px; padding: 0; background: rgb(16 32 44 / .45); border: 0; border-radius: 50%; }
@@ -33,7 +34,7 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
 #voice { position: fixed; left: 50%; top: calc(var(--t) + 4px); width: min(620px, 100vw - 180px); margin: 0; transform: translate(-50%, -12px);
   text-align: center; font-size: clamp(16px, 2.3vw, 23px); font-style: italic; line-height: 1.3; text-wrap: balance;
   text-shadow: 0 0 12px var(--ink), 0 0 4px var(--ink), 0 1px 2px var(--ink); opacity: 0; transition: opacity .5s, transform .5s; pointer-events: none; }
-#toast { position: fixed; left: 50%; bottom: 22%; margin: 0; transform: translateX(-50%); padding: 8px 18px; background: rgb(16 32 44 / .8); border-radius: 6px;
+#toast { position: fixed; left: 50%; top: calc(var(--t) + 76px); margin: 0; transform: translateX(-50%); padding: 8px 18px; background: rgb(16 32 44 / .8); border-radius: 6px;
   font-size: 18px; opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; }
 #voice.on, #toast.on { opacity: 1; }
 #voice.on { transform: translate(-50%, 0); }

@@ -131,7 +131,7 @@ const hooks: Hooks = {
     const riddles = sim.boss.index >= 0 && !sim.isDone('boss');
     setMusic({ theme: sim.room.theme, grip: started && (ui.speaking || riddles) });
     if (lesson === 0 && Math.abs(sim.player.vx) > 100) learn('move');
-    ui.hint(ui.open || sim.nearby() ? undefined : LESSON[lesson]);
+    ui.hint(ui.open || ui.speaking ? undefined : LESSON[lesson]);
     const near = started && !ui.open ? sim.nearby() : undefined;
     ui.hud(sim.progress.coins, sim.player.form, sim.player.energy, sim.maxEnergy, near && (near.type === 'shop' ? 'trade' : 'read'));
   },
