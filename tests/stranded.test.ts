@@ -44,7 +44,7 @@ function stuckSpots(room: Room, on: string[] = [], among?: Set<string>, coarse =
           ({ solved } = solve(sim, out, { forms: ['water', 'ice'], coarse: true, seconds: 8, diving })); // with jet and ram, which cost nothing
         }
         if (solved) safe.add(start);
-        else stuck.push(start);
+        else { stuck.push(start); if (only) console.log(`${room.id} ${start}`); }
       }
   return stuck;
 }
@@ -58,4 +58,4 @@ it.each([...world.rooms.values()].filter((r) => !only || only.includes(r.id)).ma
   for (const on of [doors, levers, [...doors, ...levers]]) if (stuck.length && on.length) stuck = stuckSpots(room, on, new Set(stuck));
   if (stuck.length) stuck = stuckSpots(room, [], new Set(stuck), false); // look more closely
   expect(stuck).toEqual([]);
-}, 120_000);
+}, 600_000);

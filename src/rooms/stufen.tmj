@@ -44,4 +44,4 @@
 {"id": 14, "name": "", "type": "coin", "x": 488.0, "y": 488.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 15, "name": "", "type": "coin", "x": 776.0, "y": 616.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 16, "name": "", "type": "coin", "x": 1192.0, "y": 264.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
-{"id": 17, "name": "", "type": "tablet", "x": 1184, "y": 656.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "door"}]}]}]}
+{"id": 17, "name": "", "type": "tablet", "x": 1184, "y": 656.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "trials"}]}]}]}

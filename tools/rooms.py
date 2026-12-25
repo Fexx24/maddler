@@ -52,7 +52,7 @@ class Room:
     def chest(self, x, y, **p): return self.obj('chest', x, y, **p)
     def tablet(self, key, x, y): return self.obj('tablet', x, y - .5, 1, 1.5, key=key)
     def shop(self, x, y): return self.obj('shop', x - .5, y - 1, 2, 2)
-    def voice(self, key, x, y, w, h): return self.obj('voice', x, y, w, h, key=key)
+    def voice(self, key, x, y, w, h, **p): return self.obj('voice', x, y, w, h, key=key, **p)
     def ability(self, a, x, y): return self.obj('ability', x, y, ability=a)
     def fire(self, x, y, h=1): return self.obj('fire', x, y, 1, h)
     def door(self, needs, x, y, h=2, w=1): return self.obj('door', x, y, w, h, needs=needs)

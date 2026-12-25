@@ -18,6 +18,7 @@ npm run build    # fertige Version in dist/
 |---|---|---|---|
 | Bewegen, springen | A/D oder Pfeile, Leertaste | Tasten links, große Taste rechts | Stick, A |
 | Wasser / Eis / Dampf | 1 / 2 / 3 oder J / K / L | drei Symbole | X / B / Y |
+| Fähigkeit der Gestalt | dieselbe Zahl noch einmal | dasselbe Symbol noch einmal | dieselbe Taste noch einmal |
 | Tauchen, Eisschlag | S | Pfeil nach unten | Stick runter |
 | Lesen, handeln | E | eingeblendete Taste | R1 |
 | Zurück zur Quelle | R | Menü | Select |
@@ -37,24 +38,50 @@ npm run build    # fertige Version in dist/
 ## Räume bauen
 
 `src/rooms/maddler.world` in Tiled öffnen. Räume, die sich berühren, sind automatisch verbunden, wenn die Öffnungen
-am Rand zusammenpassen. Nach dem Speichern zeigt `npm test`, ob noch alles lösbar ist.
-Neue Räume brauchen eigene Fälle in `tests/solvable.test.ts`.
+am Rand zusammenpassen.
+
+- **Kapitel 1** ist von Hand gebaut. Neue Räume brauchen eigene Fälle in `tests/solvable.test.ts`.
+- **Kapitel 2 bis 5** entstehen aus `tools/sea.py`, `glacier.py`, `clouds.py` und `question.py`. `python3 tools/rooms.py`
+  schreibt sie neu und überschreibt dabei Änderungen aus Tiled. `--show raum` zeigt einen Raum als Text.
+- Den Lösungsweg jedes Kapitels beschreibt `tests/routes.ts`. `node tools/play.mjs route sea` nimmt ihn neu auf, die Tests
+  spielen die Aufnahme nach. `node tools/play.mjs try raum x,y ziel ...` probiert einzelne Stellen aus.
+- `tests/stranded.test.ts` sucht von jeder begehbaren Stelle ohne Funken einen Ausweg. Für einzelne Räume:
+  `ROOMS=hafen,mole npx vitest run tests/stranded.test.ts`
 
 Kacheln: fest, Gitter (nur Eis steht darauf), Dornen (nur für Wasser tödlich), brüchig (bricht unter fallendem Eis),
-gesprungen (nur mit Eisschlag), Wasser.
+gesprungen (nur mit Eisschlag), Wasser, lose Wand (nur mit Gleitstoß), Wolke (trägt nur Wasser und Kisten),
+Rohr (nur für Dampf, kühlt darin nicht ab).
+
+Schalter heißen im Raum nach ihrem Namen, für das ganze Kapitel nach dem Muster `sea:tide`. Fast jedes Objekt kann
+`when` tragen und ist dann nur aktiv, wenn der Schalter an ist (`!name`: wenn er aus ist).
 
 | Objekt (`type`) | Eigenschaften |
 |---|---|
 | `start`, `well`, `coin`, `fire`, `shop` | keine |
 | `door` | `needs`: Namen der Schalter, mit Komma getrennt |
-| `plate` (Eis) | `time`: Sekunden offen, ohne Angabe dauerhaft. Der Objektname ist der Schaltername |
+| `plate` (Eis, Kisten, Blöcke) | `time`: Sekunden an, `hold`: nur solange etwas darauf liegt, ohne beides dauerhaft. Der Objektname ist der Schaltername |
 | `wheel` | `form`: `water`, `steam` oder `any`, `time` wie oben |
+| `lever` | `flag`: Schalter, der bei jeder Berührung umspringt |
 | `zone` | `kind`: `heat` oder `cold` |
-| `wind` | `x`, `y`: Stärke in Pixeln pro Sekunde |
+| `wind`, `current` | `x`, `y`: Stärke in Pixeln pro Sekunde, `current` wirkt nur im Wasser |
+| `tide` | Wasser, das steigt und fällt: `low`, `high` in Kacheln, `full`: Schalter für Flut |
+| `crate`, `stone`, `block` | Kiste (schwimmt), Fels (nur mit Gleitstoß), Eisblock (gleitet, schmilzt) |
+| `sponge` | `tall`: Höhe in nassem Zustand |
+| `lift` | `needs`, `dx`, `dy`: Weg in Kacheln, `speed` |
+| `sun`, `mirror`, `glass`, `lens` | Lichtquelle mit `dir`, schiebbarer und fester Spiegel mit `turn`, Ziel des Strahls |
+| `lake` | gefrorener See, taut mit `needs` |
+| `bolt`, `drifter` | Blitz (`period`, `on`, `offset`), stechendes Licht (`dx`, `dy`, `period`) |
 | `chest` | `card`, `coins` oder `spark` (dauerhafter Funke) |
-| `ability` | `ability`: `stomp` |
+| `ability` | `ability`: `stomp`, `jet`, `ram` oder `hover` |
 | `tablet`, `voice` | `key`: Schlüssel in `src/data/text.ts` |
-| `arena`, `orb` | Begegnung mit Maddler, `index` ist die Nummer des Rätsels |
+| `arena`, `orb`, `duel`, `memory` | Begegnungen mit Maddler und Ende eines Kapitels |
+
+## Maddlers Stimme
+
+Alles, was Maddler sagt, steht in `src/data/text.ts` und ist unter `public/voice` aufgenommen. Nach einer Textänderung nimmt
+`python3 tools/voice.py MODELLE` die geänderten Sätze neu auf, ein Test meldet fehlende Aufnahmen. Gesprochen wird mit
+[Piper](https://github.com/rhasspy/piper)-Stimmen: Deutsch „thorsten“ (Thorsten Müller, CC0), Englisch „norman“
+(LibriVox-Aufnahmen, gemeinfrei). Alles Düstere daran rechnet `tools/voice.py` dazu.
 
 ## GitHub Page
 

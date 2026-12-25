@@ -304,8 +304,36 @@
    "height": 768
   },
   {
-   "fileName": "frage.tmj",
+   "fileName": "kreuzweg.tmj",
    "x": 3200,
+   "y": 22272,
+   "width": 1408,
+   "height": 1088
+  },
+  {
+   "fileName": "becken.tmj",
+   "x": 3200,
+   "y": 23360,
+   "width": 1408,
+   "height": 768
+  },
+  {
+   "fileName": "esse.tmj",
+   "x": 2496,
+   "y": 21312,
+   "width": 1344,
+   "height": 960
+  },
+  {
+   "fileName": "firn.tmj",
+   "x": 3840,
+   "y": 21312,
+   "width": 1408,
+   "height": 960
+  },
+  {
+   "fileName": "frage.tmj",
+   "x": 4608,
    "y": 22592,
    "width": 1088,
    "height": 576

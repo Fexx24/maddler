@@ -151,6 +151,10 @@ const de: Texts = {
     eye: '„Der Hebel macht den Wind. Der Wind bewegt die Kiste. Die Kiste öffnet den Weg. Und du musst längst unterwegs sein.“',
     // Kapitel 5
     last: '„Dieser Weg fragt alles ab, was du gelernt hast. Danach fragt nur noch er.“',
+    trials: '„Drei Kammern bewachen seine Tür, eine für jede Gestalt. Keine lässt sich allein lösen: Was du in der einen bewegst, verändert die nächste.“',
+    becken: '„Ein Hebel, zwei Schächte: Steigt das Wasser im einen, sinkt es im anderen. Kisten schwimmen dorthin, wo du sie brauchst.“\n\n„Rechts wartet ein Glas auf die Sonne. Sie scheint hier erst, wenn das Siegel aus Eis gebrochen ist.“',
+    esse: '„Licht hält Dampf warm. Räum ihm den Weg frei, stell den Spiegel unter den Kamin und steig darin auf. Vor den Blitzen musst du stillstehen.“',
+    firn: '„Ein Fels füllt die Grube, ein Block ruft den Aufzug. Oben liegen zwei Mulden, und dazwischen Glut. Ein Atemzug Kälte reicht für einen Block.“',
     door: '„Hinter dieser Tür sitzt er. Wenn der Ring um ihn sich schließt, musst du die Antwort schon sein.“\n\n„Drei Treffer verzeiht er dir in jeder Runde. Danach beginnt diese Runde von vorn, nicht alles.“',
   },
   voices: {
@@ -176,6 +180,8 @@ const de: Texts = {
     cloud4: 'Wenn alles wieder fließt, vergeht auch alles wieder. Willst du das? Ich halte die Welt nicht gefangen. Ich halte sie fest.',
     end1: 'Nun gut. Komm herunter. Ganz unten sitze ich, neben der einen Frage. Und sie lässt mich nicht los.',
     end2: 'Jede Tür, die ich geschlossen habe, hast du geöffnet. Nur eine habe ich selbst nie gefunden: die Antwort.',
+    end3: 'Drei Kammern, drei Siegel. Jede hält die andere fest. So wollte ich es: Nichts bewegt sich, weil sich nichts bewegt.',
+    end4: 'Alle drei gebrochen. Dann komm herein, Nim. Ich bin müde. Aber leicht mache ich es dir nicht.',
   },
   wrong: 'Falsch. Aber ich bin noch hier, und die Frage auch.',
   riddles: [
@@ -352,6 +358,10 @@ const en: Texts = {
     storm: '“Only water stands on the clouds. Only ice survives on the rock. In between, count to three.”',
     eye: '“The lever makes the wind. The wind moves the crate. The crate opens the way. And you had better be on it by then.”',
     last: '“This path asks for everything you have learned. After that, only he will ask.”',
+    trials: '“Three chambers guard his door, one for every form. None can be solved alone: what you move in one changes the next.”',
+    becken: '“One lever, two shafts: when the water rises in one, it sinks in the other. Crates float to where you need them.”\n\n“On the right a lens waits for the sun. It only shines here once the seal of ice is broken.”',
+    esse: '“Light keeps steam warm. Clear its path, put the mirror below the chimney and rise in it. Stand still before the lightning.”',
+    firn: '“A boulder fills the pit, a block calls the lift. Above are two hollows with embers in between. One breath of cold is enough for one block.”',
     door: '“Behind this door he sits. When the ring around him closes, you must already be the answer.”\n\n“He forgives you three hits in every round. After that, this round starts again, not everything.”',
   },
   voices: {
@@ -377,6 +387,8 @@ const en: Texts = {
     cloud4: 'When everything flows again, everything fades again. Do you want that? I do not hold the world captive. I hold it tight.',
     end1: 'Very well. Come down. At the very bottom I sit, beside the one question. And it will not let me go.',
     end2: 'Every door I closed, you have opened. Only one I never found myself: the answer.',
+    end3: 'Three chambers, three seals. Each one holds the others still. That is how I wanted it: nothing moves, because nothing moves.',
+    end4: 'All three are broken. Then come in, Nim. I am tired. But I will not make it easy for you.',
   },
   wrong: 'Wrong. But I am still here, and so is the question.',
   riddles: [
