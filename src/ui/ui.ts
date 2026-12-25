@@ -1,5 +1,6 @@
-import { buy, priceOf, slots, toggleCard, type Progress } from '../core/progress';
+import { buy, maxSparks, priceOf, slots, toggleCard, type Progress } from '../core/progress';
 import type { Form } from '../core/sim';
+import { TUNING } from '../core/tuning';
 import { CARDS, type CardId } from '../data/cards';
 import { SHOP } from '../data/shop';
 import { TEXT } from '../data/text';
@@ -23,6 +24,8 @@ const ICONS: Record<Form | 'left' | 'right' | 'down' | 'jump', string> = {
   left: '<path d="m15 5-7 7 7 7"/>', right: '<path d="m9 5 7 7-7 7"/>', down: '<path d="m5 9 7 7 7-7"/>', jump: '<path d="m5 15 7-7 7 7"/>',
 };
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1.5 3 7.5 7.5 3-7.5 3-3 7.5-3-7.5-7.5-3 7.5-3Z"/></svg>';
+/** Row of stars: the first `full` are lit. */
+const stars = (full: number, of: number) => Array.from({ length: of }, (_, i) => `<i class="${i < full ? 'full' : ''}">${STAR}</i>`).join('');
 const icon = (n: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
 /** All text and menus are HTML on top of the canvas: sharp, translatable, usable with screen readers. */
@@ -70,7 +73,7 @@ export class UI {
     this.shown = state;
     $('coins').textContent = String(coins);
     const s = $('sparks');
-    s.innerHTML = Array.from({ length: max }, (_, i) => `<i class="${i < energy ? 'full' : ''}">${STAR}</i>`).join('');
+    s.innerHTML = stars(energy, max);
     s.setAttribute('aria-label', `${this.t.ui.sparks}: ${energy}/${max}`);
     this.touch.querySelectorAll<HTMLElement>('[data-form]').forEach((b) => {
       b.classList.toggle('current', b.dataset.form === form);
@@ -197,10 +200,10 @@ export class UI {
       item.append(sign, name, el('p', '', g.forms[f][0]), el('p', 'but', g.forms[f][1]));
       list.append(item);
     });
-    const cost = el('div', 'cost'), stars = el('div', 'stars'), words = el('div');
-    stars.innerHTML = Array.from({ length: max }, (_, i) => `<i class="${i < max - 1 ? 'full' : 'spent'}">${STAR}</i>`).join('');
+    const cost = el('div', 'cost'), row = el('div', 'stars'), words = el('div');
+    row.innerHTML = stars(max - 1, max);
     words.append(el('h3', '', g.sparksTitle), el('p', '', g.sparks));
-    cost.append(stars, words);
+    cost.append(row, words);
     const b = this.button(button, () => this.close(), 'primary');
     b.dataset.focus = '';
     this.show('guide', [el('h2', '', g.title), list, cost, b], done);
@@ -237,7 +240,10 @@ export class UI {
       this.button(`${u.sound}: ${settings.sound ? u.on : u.off}`, () => { settings.sound = !settings.sound; saveSettings(); redraw(); }),
       this.button(`${u.music}: ${settings.music ? u.on : u.off}`, () => { settings.music = !settings.music; saveSettings(); applyMusicSetting(); redraw(); }),
       this.langButton(redraw));
-    this.show('menu', [el('h2', '', `${u.cards} (${u.slots}: ${p.equipped.length}/${slots(p)})`), this.cardList(p, redraw), row, el('p', 'keys', u.keys)]);
+    const sparks = el('div', 'owned'), lit = el('div', 'stars');
+    lit.innerHTML = stars(maxSparks(p), TUNING.mostSparks);
+    sparks.append(el('h2', '', `${u.forGood}: ${maxSparks(p)}/${TUNING.mostSparks}`), lit);
+    this.show('menu', [sparks, el('h2', '', `${u.cards} (${u.slots}: ${p.equipped.length}/${slots(p)})`), el('p', 'hint', u.cardsNote), this.cardList(p, redraw), row, el('p', 'keys', u.keys)]);
   }
 
   shop(p: Progress, changed: () => void) {

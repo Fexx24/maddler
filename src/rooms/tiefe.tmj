@@ -11,7 +11,7 @@
  "tilewidth": 32,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 13,
+ "nextobjectid": 15,
  "properties": [
   {
    "name": "theme",
@@ -147,7 +147,7 @@
      "id": 5,
      "name": "",
      "type": "coin",
-     "x": 808.0,
+     "x": 776.0,
      "y": 296.0,
      "width": 16.0,
      "height": 16.0,
@@ -159,10 +159,22 @@
      "id": 6,
      "name": "",
      "type": "coin",
-     "x": 840.0,
+     "x": 808.0,
      "y": 296.0,
      "width": 16.0,
      "height": 16.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 11,
+     "name": "",
+     "type": "well",
+     "x": 864,
+     "y": 288,
+     "width": 32,
+     "height": 32,
      "rotation": 0,
      "visible": true,
      "properties": []
@@ -198,6 +210,18 @@
      "properties": []
     },
     {
+     "id": 13,
+     "name": "",
+     "type": "well",
+     "x": 96,
+     "y": 448,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
      "id": 9,
      "name": "",
      "type": "coin",
@@ -228,7 +252,7 @@
      ]
     },
     {
-     "id": 11,
+     "id": 14,
      "name": "",
      "type": "well",
      "x": 512,
@@ -251,9 +275,9 @@
      "visible": true,
      "properties": [
       {
-       "name": "card",
-       "type": "string",
-       "value": "deep"
+       "name": "spark",
+       "type": "int",
+       "value": 1
       }
      ]
     }

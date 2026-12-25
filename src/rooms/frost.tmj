@@ -11,7 +11,7 @@
  "tilewidth": 32,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 12,
+ "nextobjectid": 13,
  "properties": [
   {
    "name": "theme",
@@ -81,6 +81,24 @@
        "name": "key",
        "type": "string",
        "value": "frost"
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "",
+     "type": "zone",
+     "x": 96,
+     "y": 320,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "heat"
       }
      ]
     },

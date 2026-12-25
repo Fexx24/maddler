@@ -11,7 +11,7 @@
  "tilewidth": 32,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 14,
+ "nextobjectid": 15,
  "properties": [
   {
    "name": "theme",
@@ -212,6 +212,18 @@
      "y": 456.0,
      "width": 16.0,
      "height": 16.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 14,
+     "name": "",
+     "type": "well",
+     "x": 608,
+     "y": 448,
+     "width": 32,
+     "height": 32,
      "rotation": 0,
      "visible": true,
      "properties": []

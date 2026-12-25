@@ -6,7 +6,7 @@ interface Texts {
   ui: Record<
     'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'sound' | 'music' | 'on' | 'off' |
     'language' | 'coins' | 'slots' | 'noCards' | 'equipped' | 'equip' | 'full' | 'soldOut' | 'toWell' | 'menu' | 'read' | 'trade' |
-    'gotCard' | 'gotCoins' | 'gotAbility' | 'rotate' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' | 'sparks' | 'try', string>;
+    'gotCard' | 'gotCoins' | 'gotSpark' | 'forGood' | 'cardsNote' | 'gotAbility' | 'rotate' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' | 'sparks' | 'try', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
   /** Per form: what it can do, what to watch out for. */
   guide: { title: string; forms: Record<'water' | 'ice' | 'steam', [can: string, but: string]>; sparksTitle: string; sparks: string };
@@ -30,7 +30,7 @@ const de: Texts = {
     sound: 'Ton', music: 'Musik', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', slots: 'Plätze',
     noCards: 'Noch keine Karten. Sie liegen in Truhen, und die Sammlerin im Markt verkauft auch welche.',
     equipped: 'Ablegen', equip: 'Ausrüsten', full: 'Kein Platz frei', soldOut: 'Ausverkauft', toWell: 'Zurück zur Quelle',
-    menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotAbility: 'Neue Fähigkeit',
+    menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotSpark: 'Neuer Funke', forGood: 'Funken (dauerhaft)', cardsNote: 'Karten verändern, wie sich eine Gestalt verhält. Sie wirken nur, solange sie ausgerüstet sind.', gotAbility: 'Neue Fähigkeit',
     rotate: 'Dreh dein Gerät ins Querformat.', controls: 'Steuerung',
     keys: 'A/D oder Pfeile: bewegen · Leertaste: springen · 1/2/3: Wasser/Eis/Dampf · S: tauchen, stampfen · E: lesen, handeln · R: zurück zur Quelle · Esc: Menü',
     left: 'Links', right: 'Rechts', down: 'Runter', jump: 'Springen', guide: 'Gestalten', sparks: 'Funken', try: 'Ausprobieren',
@@ -55,18 +55,17 @@ const de: Texts = {
     done: ['Alle Funken sind zurück. Die Welt wartet rechts.', 'Alle Funken sind zurück. Die Welt wartet rechts.'],
   },
   denied: {
-    energy: 'Keine Funken mehr. Eine Quelle füllt dich auf.', zone: 'Hier bestimmt die Luft deine Gestalt.',
+    energy: 'Keine Funken mehr. Eine Quelle füllt dich auf. Im Menü kommst du jederzeit zu ihr zurück.', zone: 'Hier bestimmt die Luft deine Gestalt.',
     space: 'Im Gitter kannst du nicht gefrieren.', air: 'Dampf braucht erst wieder festen Boden.',
   },
   cards: {
     spring: ['Oberflächenspannung', 'Wasser springt höher.'],
     glide: ['Schwarzeis', 'Eis rutscht schneller.'],
     fog: ['Dichter Nebel', 'Dampf hält länger.'],
-    deep: ['Tiefer Brunnen', 'Ein Funke Kraft mehr.'],
     magnet: ['Sog', 'Münzen kommen von selbst.'],
   },
   shop: {
-    energy: ['Funke', 'Dauerhaft ein Gestaltwechsel mehr.'],
+    energy: ['Funke', 'Ein Gestaltwechsel mehr, für immer. Braucht keinen Kartenplatz.'],
     slot: ['Leere Fassung', 'Ein weiterer Kartenplatz.'],
     magnet: ['Karte: Sog', 'Münzen kommen von selbst.'],
   },
@@ -117,7 +116,7 @@ const en: Texts = {
     sound: 'Sound', music: 'Music', on: 'on', off: 'off', language: 'Language', coins: 'Coins', slots: 'Slots',
     noCards: 'No cards yet. Look for chests, or ask the Collector at the market.',
     equipped: 'Unequip', equip: 'Equip', full: 'No free slot', soldOut: 'Sold out', toWell: 'Back to the well',
-    menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotAbility: 'New ability',
+    menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotSpark: 'New spark', forGood: 'Sparks (permanent)', cardsNote: 'Cards change how a form behaves. They only work while equipped.', gotAbility: 'New ability',
     rotate: 'Turn your device sideways.', controls: 'Controls',
     keys: 'A/D or arrows: move · Space: jump · 1/2/3: water/ice/steam · S: dive, slam · E: read, trade · R: back to the well · Esc: menu',
     left: 'Left', right: 'Right', down: 'Down', jump: 'Jump', guide: 'Forms', sparks: 'Sparks', try: 'Try it',
@@ -142,18 +141,17 @@ const en: Texts = {
     done: ['All sparks are back. The world is waiting to the right.', 'All sparks are back. The world is waiting to the right.'],
   },
   denied: {
-    energy: 'No sparks left. A well will refill you.', zone: 'Here the air decides your form.',
+    energy: 'No sparks left. A well will refill you. The menu always takes you back to one.', zone: 'Here the air decides your form.',
     space: 'You cannot freeze inside a grate.', air: 'Steam needs solid ground first.',
   },
   cards: {
     spring: ['Surface Tension', 'Water jumps higher.'],
     glide: ['Black Ice', 'Ice slides faster.'],
     fog: ['Dense Fog', 'Steam lasts longer.'],
-    deep: ['Deep Well', 'One extra spark.'],
     magnet: ['Undertow', 'Coins come to you.'],
   },
   shop: {
-    energy: ['Spark', 'One more change of form, for good.'],
+    energy: ['Spark', 'One more change of form, for good. Needs no card slot.'],
     slot: ['Empty Setting', 'One more card slot.'],
     magnet: ['Card: Undertow', 'Coins come to you.'],
   },

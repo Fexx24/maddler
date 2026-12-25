@@ -37,10 +37,12 @@ ui.onPause = (paused) => {
   document.body.classList.toggle('paused', paused);
 };
 
+let sparksBefore = 0;
 function interact() {
   const o = sim.nearby();
   if (!o || ui.open) return;
-  if (o.type === 'shop') ui.shop(sim.progress, persist);
+  sparksBefore = sim.maxEnergy; // a bought spark is lit at once
+  if (o.type === 'shop') ui.shop(sim.progress, () => { sim.player.energy = Math.min(sim.maxEnergy, sim.player.energy + sim.maxEnergy - sparksBefore); sparksBefore = sim.maxEnergy; persist(); });
   else ui.story([ui.t.tablets[String(o.props.key)]]);
 }
 
@@ -96,6 +98,7 @@ function onEvent(e: SimEvent) {
     case 'room': document.body.style.background = themeOf(sim.room).ink; ui.hush(); break;
     case 'ability': ui.reward(t.ui.gotAbility, ...t.abilities[e.ability]); break;
     case 'chest':
+      if (e.spark) { ui.reward(t.ui.gotSpark, ...t.shop.energy); break; }
       if (e.card) ui.reward(t.ui.gotCard, ...t.cards[e.card]);
       else { sfx.reward(); ui.toast(`${t.ui.gotCoins}: ${e.coins}`); }
       break;

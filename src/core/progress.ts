@@ -9,6 +9,8 @@ export interface Progress {
   /** Permanent world changes: opened switches, broken floors, collected objects, heard voices. */
   done: ReadonlySet<string>;
   coins: number;
+  /** Sparks found in chests. Permanent, like the one from the shop. */
+  sparks: number;
   cards: CardId[];
   equipped: CardId[];
   bought: Record<string, number>;
@@ -17,13 +19,16 @@ export interface Progress {
 }
 
 export const newProgress = (checkpoint: Checkpoint): Progress => ({
-  done: new Set(), coins: 0, cards: [], equipped: [], bought: {}, abilities: [], checkpoint,
+  done: new Set(), coins: 0, sparks: 0, cards: [], equipped: [], bought: {}, abilities: [], checkpoint,
 });
 
 export const slots = (p: Progress) => TUNING.baseSlots + (p.bought.slot ?? 0);
 
+/** How many changes of form Nim has between two wells. Only grows, needs no slot. */
+export const maxSparks = (p: Progress) => TUNING.baseEnergy + p.sparks + (p.bought.energy ?? 0);
+
 export function stats(p: Progress): Stats {
-  const s: Stats = { energy: TUNING.baseEnergy + (p.bought.energy ?? 0), waterJump: 1, iceSpeed: 1, steamTime: 1, magnet: 0 };
+  const s: Stats = { waterJump: 1, iceSpeed: 1, steamTime: 1, magnet: 0 };
   for (const id of p.equipped)
     for (const [k, v] of Object.entries(CARDS[id].effect)) s[k as keyof Stats] += v as number;
   return s;
@@ -53,17 +58,24 @@ export function buy(p: Progress, item: ShopItem): boolean {
   return true;
 }
 
-export const serialize = (p: Progress) => JSON.stringify({ v: 1, ...p, done: [...p.done] });
+export const serialize = (p: Progress) => JSON.stringify({ v: 2, ...p, done: [...p.done] });
 
 export function deserialize(raw: string | null): Progress | undefined {
   if (!raw) return undefined;
   try {
     const d = JSON.parse(raw);
-    if (d.v !== 1 || !Array.isArray(d.done) || !d.checkpoint?.room) return undefined;
+    if ((d.v !== 1 && d.v !== 2) || !Array.isArray(d.done) || !d.checkpoint?.room) return undefined;
+    const bought: Record<string, number> = { ...d.bought };
+    let coins = Number(d.coins) || 0, sparks = Number(d.sparks) || 0;
+    if (d.v === 1) {
+      // Sparks used to come from a card and from two shop upgrades. Keep what was earned, refund what is gone.
+      if (Array.isArray(d.cards) && d.cards.includes('deep')) sparks = 1;
+      if (bought.energy > 1) { bought.energy = 1; coins += 25; }
+    }
     const known = (list: unknown): CardId[] => (Array.isArray(list) ? list.filter((c) => c in CARDS) : []);
     return {
-      done: new Set(d.done), coins: Number(d.coins) || 0, cards: known(d.cards), equipped: known(d.equipped),
-      bought: d.bought ?? {}, abilities: d.abilities ?? [], checkpoint: d.checkpoint,
+      done: new Set(d.done), coins, sparks, cards: known(d.cards), equipped: known(d.equipped),
+      bought, abilities: d.abilities ?? [], checkpoint: d.checkpoint,
     };
   } catch {
     return undefined;

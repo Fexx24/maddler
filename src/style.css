@@ -38,10 +38,12 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
   font-size: 18px; opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; }
 #voice.on, #toast.on { opacity: 1; }
 #voice.on { transform: translate(-50%, 0); }
-#prompt { position: fixed; left: 50%; bottom: calc(var(--b) + 6px); transform: translateX(-50%); min-height: 44px; padding: 6px 20px; font-size: 19px;
+#prompt { position: fixed; left: 50%; top: calc(var(--t) + 76px); transform: translateX(-50%); min-height: 44px; padding: 6px 20px; font-size: 19px;
   background: var(--paper); color: var(--ink); border: 0; border-radius: 6px; }
 #prompt kbd { font: inherit; font-weight: 700; margin-right: 6px; }
 .touch #prompt kbd { display: none; }
+/* On phones the button sits in the free strip above the arrows, outside the picture. */
+.touch #prompt { left: max(8px, env(safe-area-inset-left) * .6, env(safe-area-inset-right) * .6); top: auto; bottom: calc(var(--b) + 160px); width: 122px; padding-inline: 4px; transform: none; }
 
 /* Touch controls sit beside the picture, never on top of it: the floor and Nim must stay visible. */
 #touch { --gutter: 122px; --edge: max(8px, calc(env(safe-area-inset-left) * .6), calc(env(safe-area-inset-right) * .6)); display: none; position: fixed; inset: 0; pointer-events: none; }
@@ -99,6 +101,8 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
 #panel .cost { display: flex; align-items: center; gap: 22px; width: min(900px, 100%); text-align: left; }
 #panel .cost h3 { margin-top: 0; }
 #panel .cost p { max-width: 44em; }
+#panel .owned { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
+#panel .owned i { width: 26px; height: 26px; color: #ffe9a8; }
 .stars { display: flex; flex: none; gap: 4px; }
 .stars i { width: 34px; height: 34px; }
 

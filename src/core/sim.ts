@@ -1,5 +1,5 @@
 import type { CardId, Stats } from '../data/cards';
-import { gainCard, stats, type Progress } from './progress';
+import { gainCard, maxSparks, stats, type Progress } from './progress';
 import { T, type Room, type RoomObject, type World } from './room';
 import { HALF, STEP, TILE, TUNING } from './tuning';
 
@@ -26,7 +26,7 @@ export type SimEvent =
   | { type: 'form'; form: Form; forced: boolean }
   | { type: 'denied'; reason: 'energy' | 'zone' | 'space' | 'air' }
   | { type: 'jump' | 'land' | 'die' | 'well' | 'coin' | 'break' | 'stomp' | 'extinguish' | 'switch' | 'door' | 'splash'; x: number; y: number }
-  | { type: 'chest'; card?: CardId; coins?: number }
+  | { type: 'chest'; card?: CardId; coins?: number; spark?: boolean }
   | { type: 'ability'; ability: string }
   | { type: 'voice'; key: string }
   | { type: 'room'; from: string }
@@ -65,7 +65,7 @@ export class Sim {
     this.progress.done = new Set(this.progress.done).add(this.key(suffix));
   }
   isOn(name: string) { return this.isDone(name) || (this.timers[name] ?? 0) > 0; }
-  get maxEnergy() { return this.stats.energy; }
+  get maxEnergy() { return maxSparks(this.progress); }
 
   private statsCache?: { equipped: unknown; bought: unknown; value: Stats };
   get stats(): Stats {
@@ -377,14 +377,18 @@ export class Sim {
           if (p.form === 'ice' && p.grounded) this.activate(o);
           break;
         case 'wheel':
-          if (p.form === o.props.form) this.activate(o);
+          if (p.form === o.props.form || o.props.form === 'any') this.activate(o);
           break;
         case 'chest':
           if (this.isDone(o.id)) break;
           this.markDone(o.id);
           if (o.props.card) gainCard(this.progress, o.props.card as CardId);
           this.progress.coins += Number(o.props.coins ?? 0);
-          this.events.push({ type: 'chest', card: o.props.card as CardId | undefined, coins: o.props.coins as number | undefined });
+          if (o.props.spark) {
+            this.progress.sparks++;
+            p.energy = this.maxEnergy;
+          }
+          this.events.push({ type: 'chest', spark: !!o.props.spark, card: o.props.card as CardId | undefined, coins: o.props.coins as number | undefined });
           break;
         case 'ability': {
           const ability = String(o.props.ability);

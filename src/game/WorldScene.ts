@@ -10,6 +10,9 @@ const FORM_COLOR: Record<Form, number> = { water: 0x4fc4bf, ice: 0xcfe9f6, steam
 const GOLD = 0xe9c46a;
 const num = (hex: string) => parseInt(hex.slice(1), 16);
 
+/** The drop is drawn in thin horizontal slices, so its tip can bend and trail behind. */
+const SLICES = 64;
+
 export interface Hooks {
   sim: Sim;
   input: () => Input;
@@ -44,7 +47,14 @@ export class WorldScene extends Phaser.Scene {
   private banks: { img: Phaser.GameObjects.Image; speed: number }[] = [];
   private smoke: { img: Phaser.GameObjects.Image; age: number; life: number; x: number; y: number; spin: number }[] = [];
   private burst!: Phaser.GameObjects.Particles.ParticleEmitter;
-  private squash = 0;
+  /** Springs that give Nim weight: each has a value, a speed and overshoots before it settles. */
+  private stretch = { v: 0, speed: 0 };
+  private bend = { v: 0, speed: 0 };
+  private roll = { v: 0, speed: 0 };
+  private look = { x: 0, y: 0 };
+  private gait = 0;
+  private lastDrop = 0;
+  private slices: Phaser.GameObjects.Image[] = [];
   private morph = 0;
   private maddler = 0;
   private robe!: Phaser.GameObjects.Image;
@@ -82,6 +92,7 @@ export class WorldScene extends Phaser.Scene {
     for (let i = 0; i < 6; i++) this.mist.push(this.add.image(0, 0, 'puff').setDepth(10).setVisible(false));
     this.mirror = this.add.image(0, 0, 'puff').setDepth(8).setOrigin(0.5, 0);
     this.body = this.add.image(0, 0, 'puff').setDepth(10.5);
+    for (let i = 0; i < SLICES; i++) this.slices.push(this.add.image(0, 0, 'puff').setDepth(10.5).setOrigin(0.5, 0));
     this.hero = this.add.graphics().setDepth(11);
     this.front = this.add.graphics().setDepth(12);
     this.air = this.add.graphics().setDepth(13);
@@ -154,6 +165,11 @@ export class WorldScene extends Phaser.Scene {
     this.mist.forEach((m) => m.setTexture(`pearl${n}`));
     this.body.setTexture(`water${n}`);
     this.mirror.setTexture(`water${n}`);
+    const skinTexture = this.textures.get(`water${n}`), full = skinTexture.source[0].width;
+    this.slices.forEach((img, i) => {
+      skinTexture.add(`s${i}`, 0, 0, (i * full) / SLICES, full, full / SLICES);
+      img.setTexture(`water${n}`, `s${i}`);
+    });
 
     const light = (o: RoomObject, color: number, size: number, a: number) => {
       const img = this.add.image(o.x + o.w / 2, o.y + o.h / 2, 'puff').setTint(color).setAlpha(a).setBlendMode('ADD').setDepth(4).setScale(size / 64);
@@ -214,9 +230,9 @@ export class WorldScene extends Phaser.Scene {
   private effect(e: SimEvent) {
     const p = this.hooks.sim.player;
     switch (e.type) {
-      case 'form': this.morph = 1; this.spray(p.x, p.y, FORM_COLOR[e.form], 14); break;
-      case 'jump': this.squash = 0.3; if (p.form === 'water') this.spray(e.x, e.y, FORM_COLOR.water, 4); break;
-      case 'land': this.squash = -0.3; this.spray(e.x, e.y, FORM_COLOR[p.form], 5); break;
+      case 'form': this.morph = 1; this.stretch.speed += 5; this.spray(p.x, p.y, FORM_COLOR[e.form], 14); break;
+      case 'jump': this.stretch.speed += 6.5; if (p.form === 'water') this.spray(e.x, e.y, FORM_COLOR.water, 4); break;
+      case 'land': this.stretch.speed -= 7.5; this.spray(e.x, e.y, FORM_COLOR[p.form], 5); break;
       case 'splash': this.spray(e.x, e.y, FORM_COLOR.water, 12); break;
       case 'coin': this.spray(e.x, e.y, GOLD, 8); break;
       case 'well': this.spray(e.x, e.y, 0x9ff0ea, 18); break;
@@ -230,7 +246,7 @@ export class WorldScene extends Phaser.Scene {
         this.cameras.main.shake(160, 0.005);
         break;
       }
-      case 'stomp': this.squash = -0.45; this.spray(e.x, e.y, FORM_COLOR.ice, 18); this.cameras.main.shake(120, 0.004); break;
+      case 'stomp': this.stretch.speed -= 11; this.spray(e.x, e.y, FORM_COLOR.ice, 18); this.cameras.main.shake(120, 0.004); break;
       case 'die': this.cameras.main.flash(260, 160, 60, 80); break;
       case 'won': this.cameras.main.flash(900, 255, 240, 210); break;
     }
@@ -243,7 +259,7 @@ export class WorldScene extends Phaser.Scene {
     const x = this.prev.x + (p.x - this.prev.x) * mix, y = this.prev.y + (p.y - this.prev.y) * mix;
     this.follow(x, y);
     this.drawNature(x, y, t, dt);
-    this.squash *= Math.exp(-dt * 9);
+    this.moveNim(dt);
     this.morph = Math.max(0, this.morph - dt * 4);
 
     this.back.clear();
@@ -371,7 +387,7 @@ export class WorldScene extends Phaser.Scene {
       }
       case 'wheel': {
         const on = sim.isOn(o.name), form = o.props.form as Form, spin = on ? t * 4 : t * 0.25;
-        g.lineStyle(4, ink).strokeCircle(cx, cy, 13).lineStyle(3.5, FORM_COLOR[form], on ? 1 : 0.7);
+        g.lineStyle(4, ink).strokeCircle(cx, cy, 13).lineStyle(3.5, FORM_COLOR[form] ?? GOLD, on ? 1 : 0.7);
         for (let i = 0; i < 6; i++) {
           const a = spin + (i / 6) * Math.PI * 2, b = a + 0.5;
           g.lineBetween(cx + Math.cos(a) * 3, cy + Math.sin(a) * 3, cx + Math.cos(b) * 15, cy + Math.sin(b) * 15);
@@ -444,31 +460,69 @@ export class WorldScene extends Phaser.Scene {
     g.lineStyle(1.4, 0xffffff, 0.9 * a).strokePoints(pts, true);
   }
 
+  /** Advances everything about Nim that moves by itself. Looks only, the hitbox never changes. */
+  private moveNim(dt: number) {
+    const { player: p } = this.hooks.sim, t = this.time_;
+    const pull = (s: { v: number; speed: number }, to: number, stiff: number, damp: number) => {
+      for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
+        const h = Math.min(left, 1 / 120);
+        s.speed += ((to - s.v) * stiff - s.speed * damp) * h;
+        s.v += s.speed * h;
+      }
+    };
+    pull(this.stretch, p.grounded || p.inPool ? 0 : Phaser.Math.Clamp(Math.abs(p.vy) / 1900, 0, 0.28), 260, 13);
+    pull(this.bend, Phaser.Math.Clamp(-p.vx / 17, -11, 11) + (p.grounded ? Math.sin(t * 1.7) * 0.8 : 0), 150, 9);
+
+    // ice: tumbles through the air and settles on one of its six sides
+    const side = Math.PI / 3, air = p.form === 'ice' && !p.grounded && !p.inPool;
+    if (p.form !== 'ice') this.roll = { v: 0, speed: 0 };
+    else if (air) this.roll.v += (this.roll.speed = p.facing * 1.6 + p.vx / 45) * Math.min(dt, 0.1);
+    else pull(this.roll, Math.round(this.roll.v / side) * side + p.vx / 1100, 190, 11);
+
+    const ease = 1 - Math.exp(-dt * 11), idle = Math.abs(p.vx) < 12 && p.grounded;
+    const glance = idle && t % 7 > 5.2 ? -1 : 1; // looks around when nothing happens
+    this.look.x += (p.facing * glance * (2.4 + Math.min(1, Math.abs(p.vx) / 170) * 2) - this.look.x) * ease;
+    this.look.y += (Phaser.Math.Clamp(p.vy / 130, -2.6, 2.8) - this.look.y) * ease;
+
+    this.gait += (Math.abs(p.vx) * dt) / 17;
+    if (!p.grounded || !this.hooks.running()) return;
+    // a splash with every hop, shavings while sliding
+    const beat = Math.floor(this.gait / Math.PI);
+    if (beat !== this.lastDrop && Math.abs(p.vx) > 70) this.spray(p.x - p.facing * 8, p.y + HALF - 2, FORM_COLOR[p.form], p.form === 'ice' ? 3 : 2);
+    this.lastDrop = beat;
+  }
+
   private drawHero(x: number, y: number, t: number) {
     const { sim } = this.hooks, p = sim.player, g = this.hero;
     g.clear();
-    const speed = Phaser.Math.Clamp(p.vy / 900, -0.3, 0.3);
-    const sx = 1 - this.squash - Math.abs(speed) * 0.5, sy = 1 + this.squash + Math.abs(speed) * 0.5;
+    const running = p.form === 'water' && p.grounded ? Math.min(1, Math.abs(p.vx) / 170) : 0;
+    const step = Math.abs(Math.sin(this.gait)), hop = step * running * 5.5; // little hops while running
+    const breath = p.grounded && !running ? Math.sin(t * 2.4) * 0.035 : 0;
+    const long = Phaser.Math.Clamp(this.stretch.v + (step - 0.55) * running * 0.2 + breath, -0.4, 0.45);
+    const sy = 1 + long, sx = 1 / Math.sqrt(sy) - Math.min(0, long) * 0.25;
     const lean = Phaser.Math.Clamp(p.vx / 40, -5, 5), pop = 1 + this.morph * 0.25;
     this.halo.setPosition(x, y).setTint(FORM_COLOR[p.form]).setAlpha(0.32 + this.morph * 0.4).setScale(1.7 + this.morph);
     this.mist.forEach((m) => m.setVisible(p.form === 'steam'));
     const solid = p.form !== 'steam', n = this.painted;
-    this.body.setVisible(solid);
+    this.body.setVisible(p.form === 'ice');
+    this.slices.forEach((q) => q.setVisible(p.form === 'water'));
     let eyeY = y - 1, eye = 0x0e2430;
     // Highlights slide across the body as Nim moves through the room, like the reflection of a fixed light.
     const gx = -((x / sim.room.w) * 2 - 1) * 5 - lean * 0.5, gy = -((y / sim.room.h) * 2 - 1) * 2.5;
 
     if (p.form === 'water') {
-      const wob = p.grounded ? Math.sin(t * 5) * 0.03 : 0, h = sy * pop + wob, foot = y + HALF;
-      this.body.setTexture(`water${n}`).setScale((sx * pop - wob) * (NIM / this.body.width), h * (NIM / this.body.height))
-        .setPosition(x, foot - 13 * h).setRotation(Phaser.Math.Clamp(-p.vx / 1400, -0.16, 0.16));
+      const foot = y + HALF - hop, h = sy * pop, w = sx * pop, tall = NIM / SLICES;
+      this.slices.forEach((q, k) => {
+        const v = k * tall - NIM / 2, up = Phaser.Math.Clamp((13 - v) / 33, 0, 1); // 0 at the foot, 1 at the tip
+        q.setPosition(x + this.bend.v * up * up, foot + (v - 13) * h).setScale((w * NIM) / q.width, ((tall + 0.35) * h) / q.height);
+      });
       const mid = foot - 11 * h;
       eyeY = mid + 1;
       g.fillStyle(0xffffff, 0.95).fillEllipse(x + gx * 0.7 - 5, mid - 5.5 + gy, 6.5, 4.2);
       g.fillStyle(0xffffff, 0.75).fillCircle(x + gx * 0.7 - 8.6, mid - 0.5 + gy, 1.3);
     } else if (p.form === 'ice') {
-      const tilt = p.stomping ? t * 14 : p.vx / 900;
-      this.body.setTexture(`ice${n}`).setScale(pop * (NIM / this.body.width)).setPosition(x, y - 2).setRotation(tilt);
+      const tilt = p.stomping ? t * 16 : this.roll.v;
+      this.body.setTexture(`ice${n}`).setScale(sx * pop * (NIM / this.body.width), sy * pop * (NIM / this.body.height)).setPosition(x, y - 2 + (1 - sy) * 13).setRotation(tilt);
       // a band of light that sweeps over the ice, faster while sliding
       const sweep = ((t * 0.35 + x / 260) % 1) * 2 - 0.5;
       if (sweep > 0 && sweep < 1) {
@@ -481,7 +535,8 @@ export class WorldScene extends Phaser.Scene {
       const left = sim.forcedForm() === 'steam' ? 1 : Phaser.Math.Clamp(p.steamLeft / 1.2, 0.25, 1);
       this.mist.forEach((m, i) => {
         const a = t * (1.4 + i * 0.13) + i * 1.05, d = i === 0 ? 0 : 9;
-        m.setPosition(x + Math.cos(a) * d - lean * 0.6 * (i / 5), y + Math.sin(a) * d * 0.75)
+        const lag = (i / 5) * 0.13; // outer puffs trail behind like a tail
+        m.setPosition(x + Math.cos(a) * d - p.vx * lag, y + Math.sin(a) * d * 0.75 - p.vy * lag + Math.sin(t * 3 + i) * 1.5)
           .setScale((i === 0 ? 0.42 : 0.25) * pop).setAlpha((i === 0 ? 0.95 : 0.7) * left);
       });
       g.fillStyle(0xffffff, 0.55 * left).fillEllipse(x - 5 + gx, y - 7 + gy, 8, 4);
@@ -489,11 +544,12 @@ export class WorldScene extends Phaser.Scene {
     }
     // faint reflection on the ground
     this.mirror.setVisible(solid && p.grounded);
-    if (solid) this.mirror.setTexture(`${p.form}${n}`).setFlipY(true).setPosition(x, y + HALF - 9).setAlpha(p.form === 'ice' ? 0.3 : 0.22)
-      .setScale(this.body.scaleX, Math.abs(this.body.scaleY) * 0.6);
+    if (solid) this.mirror.setTexture(`${p.form}${n}`).setFlipY(true).setPosition(x, y + HALF - 9 + hop).setAlpha((p.form === 'ice' ? 0.3 : 0.22) * (1 - hop / 12))
+      .setScale(sx * (NIM / this.mirror.width), sy * 0.6 * (NIM / this.mirror.height));
 
-    const look = p.facing * 2.6, blink = t % 4.2 < 0.12 ? 0.6 : 4.6;
-    g.fillStyle(eye).fillEllipse(x + look - 3.8, eyeY, 3, blink).fillEllipse(x + look + 3.8, eyeY, 3, blink);
+    const blink = t % 4.2 < 0.12 || this.stretch.v < -0.2 ? 0.8 : p.vy > 250 && !p.grounded ? 5.8 : 4.6; // squints on impact, wide-eyed while falling
+    const ex = x + this.look.x + (p.form === 'water' ? this.bend.v * 0.12 : 0), ey = eyeY + this.look.y;
+    g.fillStyle(eye).fillEllipse(ex - 3.8, ey, 3, blink).fillEllipse(ex + 3.8, ey, 3, blink);
   }
 
   /** Maddler, visible while he speaks. The broken ring behind him is the circle of water he stopped. */

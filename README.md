@@ -48,10 +48,10 @@ gesprungen (nur mit Eisschlag), Wasser.
 | `start`, `well`, `coin`, `fire`, `shop` | keine |
 | `door` | `needs`: Namen der Schalter, mit Komma getrennt |
 | `plate` (Eis) | `time`: Sekunden offen, ohne Angabe dauerhaft. Der Objektname ist der Schaltername |
-| `wheel` | `form`: `water` oder `steam`, `time` wie oben |
+| `wheel` | `form`: `water`, `steam` oder `any`, `time` wie oben |
 | `zone` | `kind`: `heat` oder `cold` |
 | `wind` | `x`, `y`: Stärke in Pixeln pro Sekunde |
-| `chest` | `card` oder `coins` |
+| `chest` | `card`, `coins` oder `spark` (dauerhafter Funke) |
 | `ability` | `ability`: `stomp` |
 | `tablet`, `voice` | `key`: Schlüssel in `src/data/text.ts` |
 | `arena`, `orb` | Begegnung mit Maddler, `index` ist die Nummer des Rätsels |
