@@ -11,7 +11,7 @@
  "tilewidth": 32,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 11,
+ "nextobjectid": 12,
  "properties": [
   {
    "name": "theme",
@@ -191,6 +191,18 @@
        "value": 2.4
       }
      ]
+    },
+    {
+     "id": 11,
+     "name": "plate",
+     "type": "plate",
+     "x": 832,
+     "y": 472.0,
+     "width": 32,
+     "height": 8.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
     },
     {
      "id": 9,

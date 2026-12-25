@@ -1,10 +1,32 @@
+import { Music } from './music';
 import { settings } from './store';
 
 let ctx: AudioContext | undefined;
+let music: Music | undefined;
+let theme = 'spring', grip = false;
+
+/** Music follows the room and swells while Maddler speaks. */
+export const setMusic = (now: { theme?: string; grip?: boolean }) => {
+  if (now.theme && now.theme !== theme) music?.setTheme((theme = now.theme));
+  if (now.grip !== undefined && now.grip !== grip) music?.setGrip((grip = now.grip));
+};
+export const applyMusicSetting = () => music?.setVolume(settings.music);
+
+function startMusic(c: AudioContext) {
+  music = new Music(c);
+  music.setTheme(theme);
+  music.setGrip(grip);
+  applyMusicSetting();
+  setInterval(() => { if (c.state === 'running' && settings.music) music!.schedule(); }, 250);
+  document.addEventListener('visibilitychange', () => void (document.hidden ? c.suspend() : c.resume()));
+}
 
 /** Browsers only allow sound after the first tap or key press. */
 export const unlockAudio = () => {
-  try { ctx ??= new AudioContext(); void ctx.resume(); } catch { /* no audio available */ }
+  try {
+    if (!ctx) { ctx = new AudioContext(); startMusic(ctx); }
+    void ctx.resume();
+  } catch { /* no audio available */ }
 };
 
 function tone(from: number, to: number, time: number, gain = 0.12, type: OscillatorType = 'sine', delay = 0) {

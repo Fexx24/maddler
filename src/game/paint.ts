@@ -296,31 +296,208 @@ export function paintPuff(size: number, hard: boolean): HTMLCanvasElement {
   return c;
 }
 
-/** Maddler's body: a tall hooded shape of ink that dissolves into mist and drips. Eyes and crown are drawn live. */
+/**
+ * Maddler: a hooded figure, painted as one clear silhouette with a lit rim, that dissolves into mist.
+ * Eyes and the broken ring behind him are drawn live. Drawn at double size; the face is at (320, 150).
+ */
 export function paintMaddler(): HTMLCanvasElement {
-  const rand = rng('maddler'), w = 560, h = 470, [c, g] = canvas(w, h), mid = w / 2;
-  // half width of the figure at a given height
-  const half = (y: number) => y < 120 ? 20 + 50 * Math.sin((y / 120) * Math.PI * 0.62) : 58 + ((y - 120) / 350) ** 0.62 * 175;
-  for (let i = 0; i < 1500; i++) {
-    const y = 14 + rand() ** 0.8 * (h - 40), side = (rand() + rand() - 1) * half(y), fade = 1 - Math.max(0, (y - 170) / 280) ** 0.8;
-    g.fillStyle = alpha(rand() < 0.1 ? '#2b2350' : '#090816', 0.1 + 0.3 * Math.max(0, fade));
-    rough(g, mid + side, y, 9 + rand() * 17 + (y / h) * 12, rand);
-  }
-  g.lineCap = 'round';
-  for (let i = 0; i < 70; i++) { // folds of the robe
-    const s = (rand() - 0.5) * 2, y = 135 + rand() * 90, len = 60 + rand() * 190, x = mid + s * half(y) * 0.95;
-    g.strokeStyle = alpha(rand() < 0.35 ? '#6c5fa8' : '#05040c', 0.1 + rand() * 0.22);
-    g.lineWidth = 1 + rand() * 5;
+  const rand = rng('maddler'), w = 640, h = 560, m = w / 2, [c, g] = canvas(w * RES, h * RES);
+  g.scale(RES, RES);
+  g.lineCap = g.lineJoin = 'round';
+
+  const side = (s: number) => {
+    g.bezierCurveTo(m + s * 40, 44, m + s * 74, 92, m + s * 76, 150); // hood
+    g.bezierCurveTo(m + s * 77, 186, m + s * 62, 204, m + s * 72, 220); // neck
+    g.bezierCurveTo(m + s * 122, 232, m + s * 158, 262, m + s * 176, 330); // shoulder
+    g.bezierCurveTo(m + s * 196, 410, m + s * 214, 480, m + s * 268, h); // sleeve
+  };
+  const figure = () => {
     g.beginPath();
-    g.moveTo(x, y);
-    g.quadraticCurveTo(x + s * 14, y + len * 0.5, x + s * 58, y + len);
-    g.stroke();
+    g.moveTo(m, 34);
+    side(1);
+    g.lineTo(m - 268, h); // along the hem, then the left side from bottom to top
+    g.bezierCurveTo(m - 214, 480, m - 196, 410, m - 176, 330);
+    g.bezierCurveTo(m - 158, 262, m - 122, 232, m - 72, 220);
+    g.bezierCurveTo(m - 62, 204, m - 77, 186, m - 76, 150);
+    g.bezierCurveTo(m - 74, 92, m - 40, 44, m, 34);
+    g.closePath();
+  };
+
+  const body = g.createLinearGradient(0, 30, 0, h);
+  body.addColorStop(0, '#2a2450');
+  body.addColorStop(0.3, '#17142f');
+  body.addColorStop(1, '#0c0b1c');
+  g.fillStyle = body;
+  figure();
+  g.fill();
+
+  g.save();
+  figure();
+  g.clip();
+  for (let i = 0; i < 60; i++) wash(g, m + (rand() - 0.5) * 460, 40 + rand() * 500, 30 + rand() * 70, rand() < 0.5 ? '#3d3570' : '#080714', 0.16, rand);
+  // long folds that fall from the neck and spread towards the hem
+  for (let i = 0; i < 34; i++) {
+    const k = (i / 33) * 2 - 1 + (rand() - 0.5) * 0.05, y = 232 + Math.abs(k) * 48, light = i % 3 === 0;
+    for (let n = 0; n < 4; n++) {
+      g.strokeStyle = alpha(light ? '#7d74bd' : '#04030b', light ? 0.07 : 0.13);
+      g.lineWidth = 2 + n * 4;
+      g.beginPath();
+      g.moveTo(m + k * 66, y);
+      g.bezierCurveTo(m + k * 112, y + 80, m + k * 168, y + 170, m + k * 240, h);
+      g.stroke();
+    }
   }
+  // moonlight along the outline: wide and faint first, then narrow and bright
+  for (const [width, a] of [[26, 0.05], [15, 0.08], [7, 0.16], [2.6, 0.5]]) {
+    g.strokeStyle = alpha('#a9b6f2', a);
+    g.lineWidth = width;
+    for (const s of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(m, 34);
+      side(s);
+      g.stroke();
+    }
+  }
+  g.restore();
+
+  // the hollow of the hood, with a soft inner fold around it
+  for (const [grow, color, a] of [[13, '#4a4286', 0.5], [7, '#1b1738', 0.9], [0, '#030208', 1]] as const) {
+    g.fillStyle = alpha(color, a);
+    g.beginPath();
+    g.moveTo(m, 78 - grow * 1.5);
+    for (const s of [1, -1]) {
+      if (s === 1) g.bezierCurveTo(m + 34 + grow, 88 - grow, m + 54 + grow, 122, m + 50 + grow, 160);
+      if (s === 1) g.bezierCurveTo(m + 46 + grow, 192, m + 20, 208 + grow, m, 212 + grow);
+      if (s === -1) g.bezierCurveTo(m - 20, 208 + grow, m - 46 - grow, 192, m - 50 - grow, 160);
+      if (s === -1) g.bezierCurveTo(m - 54 - grow, 122, m - 34 - grow, 88 - grow, m, 78 - grow * 1.5);
+    }
+    g.fill();
+  }
+
   g.globalCompositeOperation = 'destination-in';
-  const f = g.createLinearGradient(0, 200, 0, h);
-  f.addColorStop(0, '#000000ff');
-  f.addColorStop(1, '#00000000');
-  g.fillStyle = f;
+  const fade = g.createLinearGradient(0, 270, 0, h - 10);
+  fade.addColorStop(0, '#000000ff');
+  fade.addColorStop(0.55, '#00000099');
+  fade.addColorStop(1, '#00000000');
+  g.fillStyle = fade;
   g.fillRect(0, 0, w, h);
+  return c;
+}
+
+export const NIM = 48; // px in the world covered by one Nim texture
+
+/** Nim as a glossy body. The sky of the current room is mirrored in it, upside down as in a real drop. */
+export function paintNim(form: 'water' | 'ice', t: Theme): HTMLCanvasElement {
+  const K = 4, [c, g] = canvas(NIM * K, NIM * K);
+  g.scale(K, K);
+  g.translate(NIM / 2, NIM / 2);
+  g.lineJoin = 'round';
+  return form === 'water' ? (waterBody(g, t), c) : (iceBody(g, t), c);
+}
+
+function waterBody(g: CanvasRenderingContext2D, t: Theme) {
+  const drop = () => {
+    g.beginPath();
+    g.moveTo(0, -20);
+    g.bezierCurveTo(3, -12, 14, -7, 14, 2);
+    g.bezierCurveTo(14, 9.5, 8, 13, 0, 13);
+    g.bezierCurveTo(-8, 13, -14, 9.5, -14, 2);
+    g.bezierCurveTo(-14, -7, -3, -12, 0, -20);
+    g.closePath();
+  };
+  const body = g.createRadialGradient(2, 5, 1, 0, 0, 20);
+  body.addColorStop(0, '#8ff0e4');
+  body.addColorStop(0.45, '#3fb6b6');
+  body.addColorStop(0.8, '#1a7787');
+  body.addColorStop(1, '#0c4457');
+  drop();
+  g.fillStyle = body;
+  g.fill();
+  g.save();
+  g.clip();
+  // mirrored surroundings: ground above, bright horizon and sky below
+  const env = g.createLinearGradient(0, -15, 0, 13);
+  env.addColorStop(0, alpha(t.ink, 0.65));
+  env.addColorStop(0.42, alpha(t.wash, 0.25));
+  env.addColorStop(0.62, alpha(t.sky[2], 0.1));
+  env.addColorStop(0.9, alpha(t.sky[2], 0.75));
+  env.addColorStop(1, alpha(t.sky[1], 0.5));
+  g.fillStyle = env;
+  g.fillRect(-20, -22, 40, 40);
+  g.fillStyle = alpha(t.ink, 0.28); // the horizon line, bent by the curve of the drop
+  g.beginPath();
+  g.moveTo(-15, -4);
+  g.quadraticCurveTo(0, 1, 15, -4);
+  g.quadraticCurveTo(0, -3, -15, -4);
+  g.fill();
+  const caustic = g.createRadialGradient(4, 9, 0, 4, 9, 9); // light gathered at the bottom
+  caustic.addColorStop(0, '#f4fff4e6');
+  caustic.addColorStop(1, '#f4fff400');
+  g.fillStyle = caustic;
+  g.fillRect(-14, -2, 30, 18);
+  g.restore();
+  g.lineWidth = 1.1;
+  g.strokeStyle = '#0a3a4acc';
+  drop();
+  g.stroke();
+  g.lineWidth = 1.2; // bright inner rim on the shaded side
+  g.strokeStyle = '#d6fffab3';
+  g.beginPath();
+  g.moveTo(12, 0.5);
+  g.bezierCurveTo(12.3, 7, 7.5, 11.2, 1, 11.4);
+  g.stroke();
+}
+
+function iceBody(g: CanvasRenderingContext2D, t: Theme) {
+  const outer = [0, 1, 2, 3, 4, 5].map((i) => [Math.cos((i / 6) * Math.PI * 2 + Math.PI / 6) * 15.5, Math.sin((i / 6) * Math.PI * 2 + Math.PI / 6) * 15.5]);
+  const inner = outer.map(([x, y]) => [x * 0.56, y * 0.56]);
+  // every facet mirrors a different piece of the room
+  const tones = [t.sky[1], t.wash, t.sky[1], '#ffffff', '#ffffff', t.sky[2]], light = [0.35, 0.5, 0.45, 0.65, 0.95, 0.6];
+  const poly = (pts: number[][]) => { g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); };
+  poly(outer);
+  g.fillStyle = '#8fc4e2';
+  g.fill();
+  outer.forEach((p, i) => {
+    const n = (i + 1) % 6, q = outer[n], f = g.createLinearGradient(p[0], p[1], inner[n][0], inner[n][1]);
+    f.addColorStop(0, alpha(tones[i], light[i]));
+    f.addColorStop(1, alpha('#d8f1ff', light[i] * 0.55));
+    poly([p, q, inner[n], inner[i]]);
+    g.fillStyle = f;
+    g.fill();
+  });
+  const face = g.createLinearGradient(-8, -9, 8, 9);
+  face.addColorStop(0, '#f6fdff');
+  face.addColorStop(0.42, '#c3e6f7');
+  face.addColorStop(0.5, '#eefaff');
+  face.addColorStop(0.58, '#a6d3ec');
+  face.addColorStop(1, '#6faed3');
+  poly(inner);
+  g.fillStyle = face;
+  g.fill();
+  g.strokeStyle = '#ffffffcc';
+  g.lineWidth = 0.7;
+  g.stroke();
+  inner.forEach((p, i) => { g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(outer[i][0], outer[i][1]); g.stroke(); });
+  g.lineWidth = 1.3;
+  poly(outer);
+  g.stroke();
+}
+
+/** Steam as mother-of-pearl: a soft ball, bright on one side, with a hint of the room's colours. */
+export function paintPearl(t: Theme): HTMLCanvasElement {
+  const n = 96, r = n / 2, [c, g] = canvas(n, n), soft = g.createRadialGradient(r, r, 0, r, r, r);
+  soft.addColorStop(0, '#ffe9e2ff');
+  soft.addColorStop(0.5, '#f7cdc3cc');
+  soft.addColorStop(1, '#f2b5a700');
+  g.fillStyle = soft;
+  g.fillRect(0, 0, n, n);
+  g.globalCompositeOperation = 'source-atop';
+  for (const [x, y, size, color, a] of [[r * 0.65, r * 0.6, 34, '#ffffff', 0.95], [r * 1.35, r * 1.4, 36, t.sky[1], 0.45], [r * 1.4, r * 0.7, 26, '#d9c8ff', 0.6], [r * 0.6, r * 1.4, 26, '#c5f2ea', 0.55]] as const) {
+    const f = g.createRadialGradient(x, y, 0, x, y, size);
+    f.addColorStop(0, alpha(color, a));
+    f.addColorStop(1, alpha(color, 0));
+    g.fillStyle = f;
+    g.fillRect(0, 0, n, n);
+  }
   return c;
 }

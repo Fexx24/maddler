@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { T, type RoomObject } from '../core/room';
 import type { Form, Input, Sim, SimEvent } from '../core/sim';
 import { HALF, STEP, TILE } from '../core/tuning';
-import { paintBlock, paintHills, paintMaddler, paintPaper, paintPuff, paintSky, paintTerrain, RES, themeOf, type Theme } from './paint';
+import { NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPaper, paintPuff, paintSky, paintTerrain, RES, themeOf, type Theme } from './paint';
 
 export const VIEW = { w: 960, h: 540 };
 const FORM_COLOR: Record<Form, number> = { water: 0x4fc4bf, ice: 0xcfe9f6, steam: 0xf2b5a7 };
@@ -41,6 +41,13 @@ export class WorldScene extends Phaser.Scene {
   private morph = 0;
   private maddler = 0;
   private robe!: Phaser.GameObjects.Image;
+  private ring!: Phaser.GameObjects.Graphics;
+  private eyes!: Phaser.GameObjects.Graphics;
+  private eyeGlow: Phaser.GameObjects.Image[] = [];
+  /** Plates and doors, drawn over the rock so that snow and grass never cover them. */
+  private fixtures!: Phaser.GameObjects.Graphics;
+  private body!: Phaser.GameObjects.Image;
+  private mirror!: Phaser.GameObjects.Image;
   private painted = 0;
 
   constructor() { super('world'); }
@@ -55,10 +62,16 @@ export class WorldScene extends Phaser.Scene {
     this.textures.addCanvas('paper', paintPaper(VIEW.w, VIEW.h));
 
     this.textures.addCanvas('robe', paintMaddler());
-    this.robe = this.add.image(0, 0, 'robe').setOrigin(0.5, 0).setDepth(4.5).setVisible(false);
+    this.robe = this.add.image(0, 0, 'robe').setOrigin(0.5, 150 / 560).setDepth(4.5).setVisible(false);
+    this.ring = this.add.graphics().setDepth(4.4);
+    this.eyes = this.add.graphics().setDepth(4.7);
+    for (let i = 0; i < 2; i++) this.eyeGlow.push(this.add.image(0, 0, 'puff').setTint(0xffb65c).setBlendMode('ADD').setDepth(4.6));
+    this.fixtures = this.add.graphics().setDepth(7.5);
     this.back = this.add.graphics().setDepth(5);
     this.halo = this.add.image(0, 0, 'puff').setDepth(9).setBlendMode('ADD');
     for (let i = 0; i < 6; i++) this.mist.push(this.add.image(0, 0, 'puff').setDepth(10).setVisible(false));
+    this.mirror = this.add.image(0, 0, 'puff').setDepth(8).setOrigin(0.5, 0);
+    this.body = this.add.image(0, 0, 'puff').setDepth(10.5);
     this.hero = this.add.graphics().setDepth(11);
     this.front = this.add.graphics().setDepth(12);
     this.motes = this.add.particles(0, 0, 'dot', {
@@ -80,7 +93,6 @@ export class WorldScene extends Phaser.Scene {
     this.theme = themeOf(room);
     const old = this.textures_;
     this.roomLayer.forEach((o) => o.destroy());
-    old.forEach((k) => this.textures.remove(k));
     this.textures_ = [];
     this.roomLayer = [];
     this.hills = [];
@@ -106,6 +118,15 @@ export class WorldScene extends Phaser.Scene {
       this.blocks.set(i, img);
       this.roomLayer.push(img);
     });
+    // Nim mirrors the colours of the room, so his look is painted anew for each one.
+    const skin = (name: string, c: HTMLCanvasElement) => { this.textures.addCanvas(`${name}${n}`, c); this.textures_.push(`${name}${n}`); };
+    skin('water', paintNim('water', this.theme));
+    skin('ice', paintNim('ice', this.theme));
+    skin('pearl', paintPearl(this.theme));
+    this.mist.forEach((m) => m.setTexture(`pearl${n}`));
+    this.body.setTexture(`water${n}`);
+    this.mirror.setTexture(`water${n}`);
+
     const light = (o: RoomObject, color: number, size: number, a: number) => {
       const img = this.add.image(o.x + o.w / 2, o.y + o.h / 2, 'puff').setTint(color).setAlpha(a).setBlendMode('ADD').setDepth(4).setScale(size / 64);
       img.setData('id', o.id).setData('a', a);
@@ -119,6 +140,7 @@ export class WorldScene extends Phaser.Scene {
       if (o.type === 'shop') light(o, 0xffc070, 230, 0.55);
       if (o.type === 'ability') light(o, 0xffffff, 200, 0.7);
     }
+    old.forEach((k) => this.textures.remove(k)); // only now, nothing uses them any more
     this.motes.killAll();
     this.motes.setParticleTint(num(this.theme.glow));
     this.cameras.main.setBounds(0, 0, room.w, room.h);
@@ -195,6 +217,7 @@ export class WorldScene extends Phaser.Scene {
     this.morph = Math.max(0, this.morph - dt * 4);
 
     this.back.clear();
+    this.fixtures.clear();
     this.front.clear();
     this.drawMaddler(x, y, dt);
     for (const o of sim.room.objects) this.drawObject(o, t, dt);
@@ -271,8 +294,10 @@ export class WorldScene extends Phaser.Scene {
         return;
       }
       case 'plate': {
-        const on = sim.isOn(o.name);
-        g.fillStyle(ink).fillRect(cx - 17, bottom - 3, 34, 4).fillStyle(on ? 0x9ff0ea : FORM_COLOR.ice).fillRoundedRect(cx - 14, bottom - (on ? 4 : 8), 28, on ? 4 : 6, 2);
+        const on = sim.isOn(o.name), f = this.fixtures, w = o.w + 2;
+        f.fillStyle(ink).fillRoundedRect(cx - w / 2, bottom - 4, w, 8, 2);
+        f.fillStyle(on ? 0x9ff0ea : 0x7fa9c4).fillRoundedRect(cx - w / 2 + 3, bottom - (on ? 5 : 9), w - 6, on ? 4 : 7, 2);
+        f.fillStyle(0xffffff, 0.8).fillRect(cx - w / 2 + 5, bottom - (on ? 5 : 9), w - 10, 1.5);
         return;
       }
       case 'wheel': {
@@ -321,13 +346,17 @@ export class WorldScene extends Phaser.Scene {
 
   private doorOpen = new Map<number, number>();
   private drawDoor(o: RoomObject, dt: number) {
-    const { sim } = this.hooks, g = this.back, id = this.painted * 100 + o.id;
+    const { sim } = this.hooks, g = this.fixtures, id = this.painted * 100 + o.id;
     const target = sim.isDoorClosed(o) ? 0 : 1, was = this.doorOpen.get(id) ?? target;
     const k = Phaser.Math.Clamp(was + Math.sign(target - was) * dt * 5, 0, 1);
     this.doorOpen.set(id, k);
-    const h = o.h * (1 - k * 0.92);
-    g.fillStyle(num(this.theme.ink)).fillRect(o.x + 6, o.y, 20, h);
-    g.fillStyle(num(this.theme.wash)).fillRect(o.x + 9, o.y, 14, Math.max(0, h - 3));
+    const h = o.h * (1 - k * 0.92), wash = num(this.theme.wash), edge = num(this.theme.edge);
+    // fills its whole column, exactly like its hitbox
+    g.fillStyle(num(this.theme.ink)).fillRect(o.x, o.y - 2, o.w, h + 2);
+    g.fillStyle(wash).fillRect(o.x + 3, o.y, o.w - 6, Math.max(0, h - 4));
+    g.fillStyle(edge, 0.35).fillRect(o.x + 3, o.y, 2, Math.max(0, h - 4));
+    g.lineStyle(1.5, num(this.theme.ink), 0.7);
+    for (let y = o.y + 14; y < o.y + h - 6; y += 16) g.lineBetween(o.x + 3, y, o.x + o.w - 3, y);
     const needs = String(o.props.needs).split(',');
     if (k < 0.5) needs.forEach((n, i) => {
       const cy = o.y + (o.h * (i + 1)) / (needs.length + 1);
@@ -354,31 +383,45 @@ export class WorldScene extends Phaser.Scene {
     const lean = Phaser.Math.Clamp(p.vx / 40, -5, 5), pop = 1 + this.morph * 0.25;
     this.halo.setPosition(x, y).setTint(FORM_COLOR[p.form]).setAlpha(0.32 + this.morph * 0.4).setScale(1.7 + this.morph);
     this.mist.forEach((m) => m.setVisible(p.form === 'steam'));
+    const solid = p.form !== 'steam', n = this.painted;
+    this.body.setVisible(solid);
     let eyeY = y - 1, eye = 0x0e2430;
+    // Highlights slide across the body as Nim moves through the room, like the reflection of a fixed light.
+    const gx = -((x / sim.room.w) * 2 - 1) * 5 - lean * 0.5, gy = -((y / sim.room.h) * 2 - 1) * 2.5;
 
     if (p.form === 'water') {
-      const w = 13.5 * sx * pop, h = 13 * sy * pop, base = y + HALF, wob = p.grounded ? Math.sin(t * 5) * 0.8 : 0;
-      const pts: Phaser.Math.Vector2[] = [];
-      for (let i = 0; i <= 28; i++) {
-        const a = (i / 28) * Math.PI * 2 - Math.PI / 2, up = Math.max(0, -Math.sin(a));
-        const tip = up ** 6 * 7; // pointed top of the drop, trailing behind the movement
-        pts.push(new Phaser.Math.Vector2(x + Math.cos(a) * w * (1 - up ** 3 * 0.45) - lean * up * up, base - h + Math.sin(a) * (h + wob) - tip));
-      }
-      g.fillStyle(0x1f7f8c).fillPoints(pts, true);
-      g.fillStyle(0x4fc4bf).fillPoints(pts.map((v) => new Phaser.Math.Vector2(x + (v.x - x) * 0.86 - 0.6, base - h + (v.y - base + h) * 0.86 - 0.8)), true);
-      g.fillStyle(0xd9fff8, 0.85).fillEllipse(x - 5, base - h * 1.35, 5, 6.5);
-      eyeY = base - h * 0.95;
+      const wob = p.grounded ? Math.sin(t * 5) * 0.03 : 0, h = sy * pop + wob, foot = y + HALF;
+      this.body.setTexture(`water${n}`).setScale((sx * pop - wob) * (NIM / this.body.width), h * (NIM / this.body.height))
+        .setPosition(x, foot - 13 * h).setRotation(Phaser.Math.Clamp(-p.vx / 1400, -0.16, 0.16));
+      const mid = foot - 11 * h;
+      eyeY = mid + 1;
+      g.fillStyle(0xffffff, 0.95).fillEllipse(x + gx * 0.7 - 5, mid - 5.5 + gy, 6.5, 4.2);
+      g.fillStyle(0xffffff, 0.75).fillCircle(x + gx * 0.7 - 8.6, mid - 0.5 + gy, 1.3);
     } else if (p.form === 'ice') {
-      this.crystal(g, x, y - 1, 14.5 * pop, p.stomping ? t * 14 : p.vx / 900, 0xb5dcf0, 0.96);
+      const tilt = p.stomping ? t * 14 : p.vx / 900;
+      this.body.setTexture(`ice${n}`).setScale(pop * (NIM / this.body.width)).setPosition(x, y - 2).setRotation(tilt);
+      // a band of light that sweeps over the ice, faster while sliding
+      const sweep = ((t * 0.35 + x / 260) % 1) * 2 - 0.5;
+      if (sweep > 0 && sweep < 1) {
+        const bx = x - 10 + sweep * 20, a = Math.sin(sweep * Math.PI) * 0.6, top = 12 - Math.abs(bx - x) * 0.55;
+        g.fillStyle(0xffffff, a).fillPoints([[1, -top], [4, -top], [-1, top], [-4, top]].map(([dx, dy]) => new Phaser.Math.Vector2(bx + dx, y - 2 + dy)), true);
+      }
+      const s = 2.2 + Math.sin(t * 3) * 1.2, hx = x - 7 + gx * 0.4, hy = y - 11; // glint
+      g.fillStyle(0xffffff, 0.95).fillTriangle(hx - s * 2, hy, hx + s * 2, hy, hx, hy - 1).fillTriangle(hx, hy - s * 2, hx, hy + s * 2, hx + 1, hy);
     } else {
       const left = sim.forcedForm() === 'steam' ? 1 : Phaser.Math.Clamp(p.steamLeft / 1.2, 0.25, 1);
       this.mist.forEach((m, i) => {
-        const a = t * (1.4 + i * 0.13) + i * 1.05, r = i === 0 ? 0 : 9;
-        m.setPosition(x + Math.cos(a) * r - lean * 0.6 * (i / 5), y + Math.sin(a) * r * 0.75).setScale((i === 0 ? 0.62 : 0.4) * pop)
-          .setTint(i % 2 ? 0xffe9e0 : 0xf6c6ba).setAlpha(0.8 * left);
+        const a = t * (1.4 + i * 0.13) + i * 1.05, d = i === 0 ? 0 : 9;
+        m.setPosition(x + Math.cos(a) * d - lean * 0.6 * (i / 5), y + Math.sin(a) * d * 0.75)
+          .setScale((i === 0 ? 0.42 : 0.25) * pop).setAlpha((i === 0 ? 0.95 : 0.7) * left);
       });
+      g.fillStyle(0xffffff, 0.55 * left).fillEllipse(x - 5 + gx, y - 7 + gy, 8, 4);
       eye = 0x5a2c3a;
     }
+    // faint reflection on the ground
+    this.mirror.setVisible(solid && p.grounded);
+    if (solid) this.mirror.setTexture(`${p.form}${n}`).setFlipY(true).setPosition(x, y + HALF - 9).setAlpha(p.form === 'ice' ? 0.3 : 0.22)
+      .setScale(this.body.scaleX, Math.abs(this.body.scaleY) * 0.6);
 
     const look = p.facing * 2.6, blink = t % 4.2 < 0.12 ? 0.6 : 4.6;
     g.fillStyle(eye).fillEllipse(x + look - 3.8, eyeY, 3, blink).fillEllipse(x + look + 3.8, eyeY, 3, blink);
@@ -391,28 +434,42 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** Maddler: a robe of ink and mist, a crown of ice, two eyes that follow you. Visible while he speaks. */
+  /** Maddler, visible while he speaks. The broken ring behind him is the circle of water he stopped. */
   private drawMaddler(px: number, py: number, dt: number) {
     const { sim } = this.hooks, bossFight = sim.boss.index >= 0 && !sim.isDone('boss');
-    const want = bossFight ? 1 : this.hooks.speaking() ? 0.85 : 0;
+    const want = bossFight ? 1 : this.hooks.speaking() ? 0.9 : 0;
     this.maddler += (want - this.maddler) * Math.min(1, dt * 2.5);
-    const k = this.maddler, g = this.back, t = this.time_;
-    this.robe.setVisible(k > 0.02);
-    if (k < 0.02) return;
-    const x = sim.room.w / 2 + Math.sin(t * 0.5) * 24, y = 165 + Math.sin(t * 0.8) * 8;
-    this.robe.setPosition(x, y - 72).setAlpha(k).setScale(1 + Math.sin(t * 1.1) * 0.012, 1 + Math.sin(t * 0.9) * 0.018);
-    for (let i = -3; i <= 3; i++) {
-      const bx = x + i * 17, foot = y - 46 + i * i * 3.6, h = [92, 52, 70, 38][Math.abs(i)] + Math.sin(t * 1.4 + i) * 3, tip = bx + i * 9;
-      g.fillStyle(0x8fbfe0, k * 0.8).fillTriangle(bx - 8, foot, bx + 8, foot, tip, foot - h);
-      g.fillStyle(0xeaf7ff, k * 0.85).fillTriangle(bx - 8, foot, bx - 1, foot, tip, foot - h);
+    const k = this.maddler, g = this.eyes, ring = this.ring, t = this.time_, on = k > 0.02;
+    this.robe.setVisible(on);
+    this.eyeGlow.forEach((e) => e.setVisible(on));
+    g.clear();
+    ring.clear();
+    if (!on) return;
+    const x = sim.room.w / 2 + Math.sin(t * 0.5) * 22, y = 185 + Math.sin(t * 0.8) * 7;
+    this.robe.setPosition(x, y).setAlpha(k).setScale((1 / RES) * (1 + Math.sin(t * 1.1) * 0.01), (1 / RES) * (1 + Math.sin(t * 0.9) * 0.012));
+
+    // the ring tries to turn, catches, and slips back
+    const strain = t * 0.5 + Math.sin(t * 0.5 * Math.PI) * 0.22, R = 128, cy = y - 8;
+    for (const [w, a] of [[15, 0.07], [8, 0.14], [3, 0.75]]) {
+      ring.lineStyle(w, 0xb9c6ff, a * k);
+      for (let i = 0; i < 3; i++) {
+        const from = strain + (i / 3) * Math.PI * 2 + 0.2;
+        ring.beginPath().arc(x, cy, R, from, from + (Math.PI * 2) / 3 - 0.4).strokePath();
+      }
     }
-    const a = Math.atan2(py - y, px - x), open = t % 5.3 < 0.16 ? 0.1 : 1;
-    for (const s of [-1, 1]) {
-      // slanted almond eyes: the outer corner sits higher than the inner one
-      const at = (u: number, v: number) => new Phaser.Math.Vector2(x + s * (12 + u * 36), y - 6 - u * 13 + v * open);
-      const pts = [at(0, 4), at(0.3, -3), at(0.65, -5), at(1, -3), at(0.75, 6), at(0.4, 8)];
-      g.fillStyle(0xffd98a, k).fillPoints(pts, true);
-      if (open === 1) g.fillStyle(0x140a18, k).fillEllipse(x + s * 31 + Math.cos(a) * 6, y - 11 + Math.sin(a) * 2.5, 4.5, 12);
-    }
+    (['water', 'ice', 'steam'] as Form[]).forEach((f, i) => {
+      const a = strain + (i / 3) * Math.PI * 2, ox = x + Math.cos(a) * R, oy = cy + Math.sin(a) * R;
+      ring.fillStyle(FORM_COLOR[f], 0.2 * k).fillCircle(ox, oy, 15).fillStyle(FORM_COLOR[f], k).fillCircle(ox, oy, 7.5).fillStyle(0xffffff, 0.85 * k).fillCircle(ox - 2.4, oy - 2.6, 2);
+    });
+
+    const a = Math.atan2(py - y, px - x), blink = t % 5.3 < 0.16 ? 0.08 : 1;
+    [-1, 1].forEach((s, i) => {
+      const ex = x + s * 20 + Math.cos(a) * 3, ey = y - 2 + Math.sin(a) * 2.5;
+      this.eyeGlow[i].setPosition(ex, ey).setAlpha(k * (0.6 + Math.sin(t * 7 + i) * 0.06) * blink).setScale(1.05);
+      // narrow, slanted, glowing from within: no pupils, only a hotter core
+      const eye = (len: number, high: number) => [[-1, 0.15], [-0.3, -0.75], [0.4, -0.95], [1, -0.55], [0.5, 0.5], [-0.3, 0.75]]
+        .map(([u, v]) => new Phaser.Math.Vector2(ex + s * u * len, ey - u * 3.6 + v * high * blink));
+      g.fillStyle(0xffb454, k).fillPoints(eye(14, 5.5), true).fillStyle(0xfff3cf, k).fillPoints(eye(9.5, 3), true);
+    });
   }
 }

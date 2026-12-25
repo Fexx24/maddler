@@ -4,7 +4,7 @@ export type Lang = 'de' | 'en';
 
 interface Texts {
   ui: Record<
-    'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'sound' | 'on' | 'off' |
+    'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'sound' | 'music' | 'on' | 'off' |
     'language' | 'coins' | 'slots' | 'noCards' | 'equipped' | 'equip' | 'full' | 'soldOut' | 'toWell' | 'menu' | 'read' | 'trade' |
     'gotCard' | 'gotCoins' | 'gotAbility' | 'rotate' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
@@ -24,7 +24,7 @@ const de: Texts = {
     play: 'Aufwachen', resume: 'Weiterfließen', newGame: 'Neu beginnen', confirmNew: 'Wirklich? Dein Spielstand geht verloren.',
     subtitle: 'Drei Gestalten. Ein Tropfen. Kein Entkommen vor der Frage.',
     cards: 'Karten', shop: 'Die Sammlerin', close: 'Schließen', next: 'Weiter', back: 'Zurück ins Spiel',
-    sound: 'Ton', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', slots: 'Plätze',
+    sound: 'Ton', music: 'Musik', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', slots: 'Plätze',
     noCards: 'Noch keine Karten. Sie liegen in Truhen, und die Sammlerin im Markt verkauft auch welche.',
     equipped: 'Ablegen', equip: 'Ausrüsten', full: 'Kein Platz frei', soldOut: 'Ausverkauft', toWell: 'Zurück zur Quelle',
     menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotAbility: 'Neue Fähigkeit',
@@ -93,7 +93,7 @@ const en: Texts = {
     play: 'Wake up', resume: 'Keep flowing', newGame: 'Start over', confirmNew: 'Are you sure? Your progress will be lost.',
     subtitle: 'Three forms. One drop. No escaping the question.',
     cards: 'Cards', shop: 'The Collector', close: 'Close', next: 'Next', back: 'Back to the game',
-    sound: 'Sound', on: 'on', off: 'off', language: 'Language', coins: 'Coins', slots: 'Slots',
+    sound: 'Sound', music: 'Music', on: 'on', off: 'off', language: 'Language', coins: 'Coins', slots: 'Slots',
     noCards: 'No cards yet. Look for chests, or ask the Collector at the market.',
     equipped: 'Unequip', equip: 'Equip', full: 'No free slot', soldOut: 'Sold out', toWell: 'Back to the well',
     menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotAbility: 'New ability',

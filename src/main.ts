@@ -10,7 +10,7 @@ import { VIEW, WorldScene, type Hooks } from './game/WorldScene';
 import { loadWorld } from './rooms';
 import './style.css';
 import { Controls } from './ui/controls';
-import { sfx, unlockAudio } from './ui/sfx';
+import { setMusic, sfx, unlockAudio } from './ui/sfx';
 import { loadSave, save } from './ui/store';
 import { UI } from './ui/ui';
 
@@ -110,6 +110,8 @@ const hooks: Hooks = {
   speaking: () => ui.speaking,
   frame: () => {
     controls.pollGamepad();
+    const riddles = sim.boss.index >= 0 && !sim.isDone('boss');
+    setMusic({ theme: sim.room.theme, grip: started && (ui.speaking || riddles) });
     const near = started && !ui.open ? sim.nearby() : undefined;
     ui.hud(sim.progress.coins, sim.player.form, sim.player.energy, near && (near.type === 'shop' ? 'trade' : 'read'));
   },

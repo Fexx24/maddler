@@ -4,7 +4,7 @@ import { CARDS, type CardId } from '../data/cards';
 import { SHOP } from '../data/shop';
 import { TEXT } from '../data/text';
 import { FORMS } from './controls';
-import { sfx } from './sfx';
+import { applyMusicSetting, sfx } from './sfx';
 import { saveSettings, settings } from './store';
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -193,6 +193,7 @@ export class UI {
     const row = el('div', 'row');
     row.append(back, this.button(u.toWell, () => { this.close(); act.well(); }),
       this.button(`${u.sound}: ${settings.sound ? u.on : u.off}`, () => { settings.sound = !settings.sound; saveSettings(); redraw(); }),
+      this.button(`${u.music}: ${settings.music ? u.on : u.off}`, () => { settings.music = !settings.music; saveSettings(); applyMusicSetting(); redraw(); }),
       this.langButton(redraw));
     this.show('menu', [el('h2', '', `${u.cards} (${u.slots}: ${p.equipped.length}/${slots(p)})`), this.cardList(p, redraw), row, el('p', 'keys', u.keys)]);
   }
