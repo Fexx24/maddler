@@ -24,6 +24,9 @@ export class Music {
   private mood: Mood = MOODS.spring;
   private beat = 0;
   private next: number;
+  /** Until when Maddler's layer is audible and therefore worth computing. */
+  private gripUntil = 0;
+  private gripPlanned = 0;
 
   constructor(private ctx: BaseAudioContext) {
     const gain = (v: number, to: AudioNode) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
@@ -33,7 +36,7 @@ export class Music {
     limiter.connect(ctx.destination);
     this.out = gain(0, limiter);
     this.room = ctx.createConvolver();
-    this.room.buffer = this.hall(4.5);
+    this.room.buffer = this.hall(2.8);
     this.room.connect(gain(0.55, this.out));
     this.calm = gain(1, this.out);
     this.calm.connect(this.room);
@@ -62,6 +65,8 @@ export class Music {
   /** Swells quickly when Maddler starts to speak and lets go slowly. */
   setGrip(on: boolean) {
     const t = this.ctx.currentTime;
+    this.gripUntil = on ? Infinity : t + 7;
+    if (on) this.schedule(); // join in at once, in step with the bars already planned
     this.grip.gain.setTargetAtTime(on ? 1 : 0, t, on ? 0.35 : 1.8);
     this.calm.gain.setTargetAtTime(on ? 0.3 : 1, t, on ? 0.5 : 2.5);
   }
@@ -70,9 +75,18 @@ export class Music {
   schedule(ahead = 1.2) {
     // After a pause (hidden tab) carry on from now instead of catching up.
     if (this.next < this.ctx.currentTime) this.next = this.ctx.currentTime + 0.05;
-    while (this.next < this.ctx.currentTime + ahead) {
+    const end = this.ctx.currentTime + ahead;
+    while (this.next < end) {
       this.playBeat(this.beat++, this.next);
       this.next += BEAT;
+    }
+    // Maddler's layer runs on the same beat grid but is only planned while it can be heard.
+    if (this.gripUntil < this.ctx.currentTime) return;
+    let beat = this.beat, t = this.next;
+    while (t - BEAT > Math.max(this.gripPlanned, this.ctx.currentTime + 0.02)) { t -= BEAT; beat--; }
+    for (; t < this.next - 0.001; t += BEAT, beat++) {
+      this.playGrip(beat, t);
+      this.gripPlanned = t + 0.001;
     }
   }
 
@@ -88,8 +102,11 @@ export class Music {
       this.bell(n, t + late, 0.05);
       if (Math.random() < 0.45) this.bell(n + 12, t + late + BEAT * 0.75, 0.018);
     }
+  }
 
-    // Maddler: heartbeat, a circling figure that never resolves, and a tense high shimmer
+  private playGrip(beat: number, t: number) {
+    const m = this.mood;
+    // heartbeat, a circling figure that never resolves, and a tense high shimmer
     this.thump(t, 0.5);
     this.thump(t + BEAT * 0.28, 0.27);
     const low = m.root - 12, figure = [0, 7, 1, 7, 0, 6, 3, 1];

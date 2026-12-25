@@ -36,6 +36,7 @@ export class UI {
   private voiceTimer = 0;
   private toastTimer = 0;
   private shown = '';
+  private hinted = '';
   onPause: (paused: boolean) => void = () => {};
 
   constructor() {
@@ -101,6 +102,8 @@ export class UI {
   /** One line of guidance at the bottom of the picture. Empty text hides it. */
   hint(step?: keyof typeof TEXT.de.steps) {
     const text = step ? this.t.steps[step][document.body.classList.contains('touch') ? 1 : 0] : '';
+    if (text === this.hinted) return; // called every frame, the page should only change when needed
+    this.hinted = text;
     if (text) $('hint').textContent = text;
     $('hint').classList.toggle('on', !!text);
   }

@@ -83,6 +83,8 @@ export function paintSky(room: Room): HTMLCanvasElement {
   }
   const sx = w * (0.3 + rand() * 0.4), sy = h * (0.25 + rand() * 0.2);
   for (const [r, a] of [[260, 0.16], [150, 0.18], [62, 0.42]]) blot(g, sx, sy, r, t.glow, a);
+  vignette(g, w, h);
+  grain(g, w, h);
   return c;
 }
 
@@ -109,6 +111,8 @@ export function paintHills(room: Room, depth: number): HTMLCanvasElement {
   g.fill();
   g.globalCompositeOperation = 'source-atop';
   for (let i = 0; i < 26; i++) wash(g, rand() * w, base + rand() * h * 0.4, 30 + rand() * 90, rand() < 0.5 ? t.sky[2] : t.sky[0], 0.18, rand);
+  vignette(g, w, h);
+  grain(g, w, h);
   return c;
 }
 
@@ -166,6 +170,8 @@ export function paintTerrain(room: Room): HTMLCanvasElement {
       if (tile === T.grate) grate(g, t, px, py, rock(x, y - 1) || rock(x, y + 1) || room.tiles[(y - 1) * room.cols + x] === T.grate);
       if (tile === T.thorn) thorns(g, t, px, py, rand);
     }
+  vignette(g, room.w, room.h);
+  grain(g, room.w, room.h);
   return c;
 }
 
@@ -243,21 +249,33 @@ export function paintBlock(cracked: boolean): HTMLCanvasElement {
   return c;
 }
 
-/** Paper grain laid over the whole picture. */
-export function paintPaper(w: number, h: number): HTMLCanvasElement {
-  const rand = rng('paper'), [c, g] = canvas(w, h), img = g.createImageData(c.width, c.height);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const v = rand();
-    img.data[i] = img.data[i + 1] = img.data[i + 2] = v > 0.5 ? 255 : 0;
-    img.data[i + 3] = Math.abs(v - 0.5) * 22;
+let paper: HTMLCanvasElement | undefined;
+/** Paper grain, painted into the pictures themselves. As a layer of its own it would cost a full screen per frame. */
+function grain(g: CanvasRenderingContext2D, w: number, h: number) {
+  if (!paper) {
+    const rand = rng('paper'), [c, p] = canvas(256, 256), img = p.createImageData(256, 256);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = rand();
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v > 0.5 ? 255 : 0;
+      img.data[i + 3] = Math.abs(v - 0.5) * 22;
+    }
+    p.putImageData(img, 0, 0);
+    paper = c;
   }
-  g.putImageData(img, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = g.createPattern(paper, 'repeat')!;
+  g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over';
+}
+
+function vignette(g: CanvasRenderingContext2D, w: number, h: number) {
   const f = g.createRadialGradient(w / 2, h / 2, h * 0.45, w / 2, h / 2, w * 0.62);
   f.addColorStop(0, '#0a121c00');
-  f.addColorStop(1, '#0a121c55');
+  f.addColorStop(1, '#0a121c66');
+  g.globalCompositeOperation = 'source-atop';
   g.fillStyle = f;
   g.fillRect(0, 0, w, h);
-  return c;
+  g.globalCompositeOperation = 'source-over';
 }
 
 export function paintPuff(size: number, hard: boolean): HTMLCanvasElement {

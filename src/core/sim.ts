@@ -31,6 +31,7 @@ export type SimEvent =
   | { type: 'voice'; key: string }
   | { type: 'room'; from: string }
   | { type: 'riddle'; index: number }
+  | { type: 'wrong' }
   | { type: 'won' };
 
 /** The form that answers each of Maddler's riddles. Texts are in data/text.ts. */
@@ -330,11 +331,13 @@ export class Sim {
     }
   }
 
-  die() {
+  die(wrong = false) {
     const p = this.player;
     this.events.push({ type: 'die', x: p.x, y: p.y });
-    const from = this.room.id;
+    const from = this.room.id, fight = this.boss.index;
     this.respawn();
+    // Maddler does not leave: the same question again, from the well in his room.
+    if (this.room.id === from && fight >= 0 && fight < RIDDLES.length) this.boss = { index: fight, cooldown: wrong ? 2.8 : 1 };
     if (this.room.id !== from) this.events.push({ type: 'room', from });
   }
 
@@ -405,7 +408,10 @@ export class Sim {
           break;
         case 'orb':
           if (Number(o.props.index) !== this.boss.index || this.boss.cooldown > 0) break;
-          if (p.form !== RIDDLES[this.boss.index]) return this.die();
+          if (p.form !== RIDDLES[this.boss.index]) {
+            this.die(true);
+            return void this.events.push({ type: 'wrong' });
+          }
           p.energy = this.maxEnergy;
           this.boss = { index: this.boss.index + 1, cooldown: 1.2 };
           this.events.push({ type: 'switch', ...at });
@@ -429,12 +435,13 @@ export class Sim {
     if (this.boss.index < 0) {
       const arena = this.room.objects.find((o) => o.type === 'arena');
       if (arena && !this.isDone('boss') && this.inside(arena)) {
-        this.boss = { index: 0, cooldown: 1 };
-        this.events.push({ type: 'riddle', index: 0 });
+        this.boss = { index: 0, cooldown: 0.6 };
+        const well = this.room.objects.find((o) => o.type === 'well');
+        if (well) this.progress.checkpoint = { room: this.room.id, x: well.x + well.w / 2, y: well.y + well.h - HALF };
       }
     } else if (this.boss.cooldown > 0 && this.boss.index < RIDDLES.length) {
       this.boss.cooldown -= STEP;
-      if (this.boss.cooldown <= 0 && this.boss.index > 0) this.events.push({ type: 'riddle', index: this.boss.index });
+      if (this.boss.cooldown <= 0) this.events.push({ type: 'riddle', index: this.boss.index });
     }
   }
 

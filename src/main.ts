@@ -5,8 +5,8 @@ import Phaser from 'phaser';
 import { newProgress, type Checkpoint } from './core/progress';
 import { Sim, type SimEvent } from './core/sim';
 import { HALF } from './core/tuning';
-import { RES, themeOf } from './game/paint';
-import { VIEW, WorldScene, type Hooks } from './game/WorldScene';
+import { themeOf } from './game/paint';
+import { savedZoom, VIEW, WorldScene, type Hooks } from './game/WorldScene';
 import { loadWorld } from './rooms';
 import './style.css';
 import { Controls } from './ui/controls';
@@ -94,6 +94,7 @@ function onEvent(e: SimEvent) {
     case 'extinguish': sfx.steam(); break;
     case 'well': sfx.well(); break;
     case 'voice': ui.voice(t.voices[e.key]); break;
+    case 'wrong': ui.voice(t.wrong, true); break;
     case 'riddle': ui.voice(t.riddles[e.index], true); break;
     case 'room': document.body.style.background = themeOf(sim.room).ink; ui.hush(); break;
     case 'ability': ui.reward(t.ui.gotAbility, ...t.abilities[e.ability]); break;
@@ -105,7 +106,7 @@ function onEvent(e: SimEvent) {
     case 'won': ui.hush(); ui.story(t.ending); break;
   }
   if (e.type === 'die' && ui.speaking) ui.hush();
-  if (!['form', 'denied', 'jump', 'land', 'splash', 'stomp', 'riddle'].includes(e.type)) persist();
+  if (!['form', 'denied', 'jump', 'land', 'splash', 'stomp', 'riddle', 'wrong'].includes(e.type)) persist();
 }
 
 let started = false;
@@ -143,13 +144,14 @@ const hooks: Hooks = {
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: VIEW.w * RES,
-  height: VIEW.h * RES,
+  width: VIEW.w * savedZoom(),
+  height: VIEW.h * savedZoom(),
   backgroundColor: themeOf(sim.room).ink,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { keyboard: false, mouse: false, touch: false, gamepad: false },
   audio: { noAudio: true },
   banner: false,
+  powerPreference: 'high-performance',
 });
 game.scene.add('world', scene, true, hooks);
 document.body.style.background = themeOf(sim.room).ink;

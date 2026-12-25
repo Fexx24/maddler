@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import { T, type RoomObject } from '../core/room';
+import { T, type Room, type RoomObject } from '../core/room';
 import type { Form, Input, Sim, SimEvent } from '../core/sim';
 import { HALF, STEP, TILE } from '../core/tuning';
 import { breeze, driftFleck, growBlades, paintMistBank, paintTree, scatter, type Blade, type Fleck } from './nature';
-import { NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPaper, paintPuff, paintSky, paintSmoke, paintTerrain, RES, ridge, rng, themeOf, type Theme } from './paint';
+import { NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPuff, paintSky, paintSmoke, paintTerrain, RES, ridge, rng, themeOf, type Theme } from './paint';
 
 export const VIEW = { w: 960, h: 540 };
 const FORM_COLOR: Record<Form, number> = { water: 0x4fc4bf, ice: 0xcfe9f6, steam: 0xf2b5a7 };
@@ -12,6 +12,21 @@ const num = (hex: string) => parseInt(hex.slice(1), 16);
 
 /** The drop is drawn in thin horizontal slices, so its tip can bend and trail behind. */
 const SLICES = 64;
+
+/**
+ * Internal resolution as a multiple of 960x540. Starts with what the screen can show and steps down
+ * when the device cannot keep up. The found level is remembered, so the next visit starts smoothly.
+ */
+const ZOOMS = [2, 1.5, 1.2, 1];
+const ZOOM_KEY = 'maddler.zoom2';
+export function savedZoom(): number {
+  let kept = 0;
+  try { kept = Number(localStorage.getItem(ZOOM_KEY)); } catch { /* storage blocked */ }
+  if (ZOOMS.includes(kept)) return kept;
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const width = Math.min(innerWidth - (touch ? 276 : 0), (innerHeight * 16) / 9) * Math.min(devicePixelRatio, touch ? 2 : 3);
+  return ZOOMS.filter((z) => z * VIEW.w >= width * 0.95).pop() ?? 2;
+}
 
 export interface Hooks {
   sim: Sim;
@@ -42,7 +57,7 @@ export class WorldScene extends Phaser.Scene {
   private air!: Phaser.GameObjects.Graphics;
   private grass!: Phaser.GameObjects.Graphics;
   private flecks: Fleck[] = [];
-  private blades: Blade[] = [];
+  private blades: (Blade & { tint: number })[] = [];
   private trees: { img: Phaser.GameObjects.Image; x: number; y: number; depth: number; stiff: number }[] = [];
   private banks: { img: Phaser.GameObjects.Image; speed: number }[] = [];
   private smoke: { img: Phaser.GameObjects.Image; age: number; life: number; x: number; y: number; spin: number }[] = [];
@@ -52,8 +67,7 @@ export class WorldScene extends Phaser.Scene {
   private bend = { v: 0, speed: 0 };
   private roll = { v: 0, speed: 0 };
   private look = { x: 0, y: 0 };
-  private gait = 0;
-  private lastDrop = 0;
+  private slid = 0;
   private slices: Phaser.GameObjects.Image[] = [];
   private morph = 0;
   private maddler = 0;
@@ -76,7 +90,6 @@ export class WorldScene extends Phaser.Scene {
     this.textures.addCanvas('dot', paintPuff(24, true));
     this.textures.addCanvas('brittle', paintBlock(false));
     this.textures.addCanvas('cracked', paintBlock(true));
-    this.textures.addCanvas('paper', paintPaper(VIEW.w, VIEW.h));
 
     this.textures.addCanvas('robe', paintMaddler());
     this.robe = this.add.image(0, 0, 'robe').setOrigin(0.5, 150 / 560).setDepth(4.5).setVisible(false);
@@ -100,9 +113,9 @@ export class WorldScene extends Phaser.Scene {
     this.burst = this.add.particles(0, 0, 'dot', {
       lifespan: { min: 300, max: 700 }, speed: { min: 30, max: 170 }, gravityY: 260, scale: { start: 0.35, end: 0 }, emitting: false,
     }).setDepth(13);
-    this.add.image((VIEW.w * RES) / 2, (VIEW.h * RES) / 2, 'paper').setDepth(20).setScrollFactor(0);
 
-    this.cameras.main.setZoom(RES);
+
+    this.cameras.main.setZoom(savedZoom());
     this.showRoom();
   }
 
@@ -126,7 +139,13 @@ export class WorldScene extends Phaser.Scene {
       return img;
     };
     image('sky', paintSky(room), 0).setPosition(-40, -40);
-    for (let d = 0; d < 3; d++) this.hills.push(image(`hill${d}`, paintHills(room, d), 1 + d));
+    for (let d = 0; d < 3; d++) {
+      const top = ridge(room, d), hill = image(`hill${d}`, paintHills(room, d), 1 + d);
+      let high = hill.height;
+      for (let x = 0; x <= hill.width; x += 8) high = Math.min(high, top(x));
+      hill.setCrop(0, high - 8, hill.width, hill.height - high + 8); // nothing but air above the ridge
+      this.hills.push(hill);
+    }
     const rand = rng(room.id + 'trees');
     this.trees = [];
     this.banks = [];
@@ -145,9 +164,9 @@ export class WorldScene extends Phaser.Scene {
         this.banks.push({ img, speed: 9 + d * 8 + rand() * 6 });
       }
     }
-    this.blades = growBlades(room, this.theme);
+    this.blades = growBlades(room, this.theme).map((b) => ({ ...b, tint: num(b.color) }));
     this.flecks = scatter(room, 44);
-    image('rock', paintTerrain(room), 6).setScale(1 / RES);
+    this.addRock(room, n);
 
     room.tiles.forEach((t, i) => {
       if (t !== T.brittle && t !== T.cracked) return;
@@ -191,6 +210,29 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.fadeIn(260, 10, 18, 28);
   }
 
+  /** The rock as patches of 5 x 4 tiles. Patches without rock are left out, which saves most of the screen. */
+  private addRock(room: Room, n: number) {
+    const key = `rock${n}`, W = 5, H = 4, S = TILE * RES;
+    const tex = this.textures.addCanvas(key, paintTerrain(room))!;
+    this.textures_.push(key);
+    const used = (c: number, r: number) => {
+      // one tile of margin, because edges, icicles and brush strokes reach beyond their tile
+      for (let y = Math.max(0, r - 1); y < Math.min(room.rows, r + H + 1); y++)
+        for (let x = Math.max(0, c - 1); x < Math.min(room.cols, c + W + 1); x++) {
+          const t = room.tiles[y * room.cols + x];
+          if (t === T.solid || t === T.grate || t === T.thorn) return true;
+        }
+      return false;
+    };
+    for (let r = 0; r < room.rows; r += H)
+      for (let c = 0; c < room.cols; c += W) {
+        if (!used(c, r)) continue;
+        const name = `${c},${r}`;
+        tex.add(name, 0, c * S, r * S, Math.min(W, room.cols - c) * S, Math.min(H, room.rows - r) * S);
+        this.roomLayer.push(this.add.image(c * TILE, r * TILE, key, name).setOrigin(0).setScale(1 / RES).setDepth(6));
+      }
+  }
+
   private follow(x: number, y: number) {
     this.cameras.main.centerOn(x, y);
     const { w, h } = this.hooks.sim.room;
@@ -198,13 +240,42 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private clock = performance.now();
+  private zoom = savedZoom();
+  private pace = { frames: 0, time: 0, before: 0, settled: false };
+
+  /** Measures two seconds of play at a time and lowers the resolution if that makes the game smoother. */
+  private watchPace(seconds: number) {
+    const w = this.pace;
+    if (w.settled || seconds > 0.2) return; // long gaps are pauses, not slowness
+    w.frames++;
+    w.time += seconds;
+    if (w.time < 2) return;
+    const fps = w.frames / w.time, level = ZOOMS.indexOf(this.zoom);
+    w.frames = w.time = 0;
+    if (w.before && fps < w.before * 1.08) {
+      // No gain: the limit is elsewhere, for example a power-saving mode that caps at 30. Take the better picture.
+      this.setZoom(ZOOMS[Math.max(0, level - 1)]);
+      w.settled = true;
+    } else if (fps < 50 && level < ZOOMS.length - 1) {
+      w.before = fps;
+      this.setZoom(ZOOMS[level + 1]);
+    } else w.before = 0;
+  }
+
+  private setZoom(zoom: number) {
+    this.zoom = zoom;
+    this.scale.setGameSize(VIEW.w * zoom, VIEW.h * zoom);
+    this.cameras.main.setSize(VIEW.w * zoom, VIEW.h * zoom).setZoom(zoom);
+    try { localStorage.setItem(ZOOM_KEY, String(zoom)); } catch { /* storage blocked */ }
+  }
 
   update() {
     // Own clock: Phaser smooths and caps its delta, which turns low frame rates into slow motion.
-    const now = performance.now(), dt = Math.min((now - this.clock) / 1000, 0.25), { sim } = this.hooks;
+    const now = performance.now(), dt = Math.min((now - this.clock) / 1000, 0.25), before = this.clock, { sim } = this.hooks;
     this.clock = now;
     this.hooks.frame();
     if (this.hooks.running()) {
+      this.watchPace((now - before) / 1000);
       this.acc += dt;
       while (this.acc >= STEP && this.hooks.running()) {
         this.acc -= STEP;
@@ -287,16 +358,16 @@ export class WorldScene extends Phaser.Scene {
       if (b.img.x > room.w + 20) b.img.x = -b.img.displayWidth;
     }
 
-    const g = this.grass;
+    const g = this.grass, gusts = Array.from({ length: room.cols }, (_, i) => breeze(i * TILE, t));
     g.clear();
     for (const b of this.blades) {
       const size = Math.abs(b.len), dx = b.x - nx, near = Math.abs(dx) < 24 && Math.abs(b.y - (ny + HALF)) < 14 ? 1 - Math.abs(dx) / 24 : 0;
       // spring towards the wind; Nim pushes blades aside and drags them along
-      const want = b.lean + breeze(b.x, t) * size * 0.75 * calm + near * (Math.sign(dx) * 7 + p.vx * 0.045);
+      const want = b.lean + gusts[Math.max(0, Math.min(gusts.length - 1, b.x >> 5))] * size * 0.75 * calm + near * (Math.sign(dx) * 7 + p.vx * 0.045);
       b.speed += ((want - b.bend) * 120 - b.speed * 11) * Math.min(dt, 0.033);
       b.bend += b.speed * Math.min(dt, 0.033);
       const mx = b.x + b.bend * 0.3, my = b.y - b.len * 0.55, ex = b.x + b.bend, ey = b.y - b.len + Math.min(size * 0.5, Math.abs(b.bend) * 0.25) * Math.sign(b.len);
-      g.lineStyle(b.width, num(b.color), b.alpha).lineBetween(b.x, b.y, mx, my).lineStyle(b.width * 0.7, num(b.color), b.alpha).lineBetween(mx, my, ex, ey);
+      g.lineStyle(b.width, b.tint, b.alpha).lineBetween(b.x, b.y, mx, my).lineStyle(b.width * 0.7, b.tint, b.alpha).lineBetween(mx, my, ex, ey);
     }
 
     const a = this.air, kind = this.theme.growth, glow = num(this.theme.glow);
@@ -484,21 +555,18 @@ export class WorldScene extends Phaser.Scene {
     this.look.x += (p.facing * glance * (2.4 + Math.min(1, Math.abs(p.vx) / 170) * 2) - this.look.x) * ease;
     this.look.y += (Phaser.Math.Clamp(p.vy / 130, -2.6, 2.8) - this.look.y) * ease;
 
-    this.gait += (Math.abs(p.vx) * dt) / 17;
-    if (!p.grounded || !this.hooks.running()) return;
-    // a splash with every hop, shavings while sliding
-    const beat = Math.floor(this.gait / Math.PI);
-    if (beat !== this.lastDrop && Math.abs(p.vx) > 70) this.spray(p.x - p.facing * 8, p.y + HALF - 2, FORM_COLOR[p.form], p.form === 'ice' ? 3 : 2);
-    this.lastDrop = beat;
+    if (p.form !== 'ice' || !p.grounded || !this.hooks.running()) return;
+    this.slid += Math.abs(p.vx) * dt;
+    if (this.slid < 50) return;
+    this.slid = 0;
+    if (Math.abs(p.vx) > 70) this.spray(p.x - p.facing * 8, p.y + HALF - 2, FORM_COLOR.ice, 3); // shavings
   }
 
   private drawHero(x: number, y: number, t: number) {
     const { sim } = this.hooks, p = sim.player, g = this.hero;
     g.clear();
-    const running = p.form === 'water' && p.grounded ? Math.min(1, Math.abs(p.vx) / 170) : 0;
-    const step = Math.abs(Math.sin(this.gait)), hop = step * running * 5.5; // little hops while running
-    const breath = p.grounded && !running ? Math.sin(t * 2.4) * 0.035 : 0;
-    const long = Phaser.Math.Clamp(this.stretch.v + (step - 0.55) * running * 0.2 + breath, -0.4, 0.45);
+    const breath = p.grounded && Math.abs(p.vx) < 20 ? Math.sin(t * 2.4) * 0.035 : 0;
+    const long = Phaser.Math.Clamp(this.stretch.v + breath, -0.4, 0.45);
     const sy = 1 + long, sx = 1 / Math.sqrt(sy) - Math.min(0, long) * 0.25;
     const lean = Phaser.Math.Clamp(p.vx / 40, -5, 5), pop = 1 + this.morph * 0.25;
     this.halo.setPosition(x, y).setTint(FORM_COLOR[p.form]).setAlpha(0.32 + this.morph * 0.4).setScale(1.7 + this.morph);
@@ -511,7 +579,7 @@ export class WorldScene extends Phaser.Scene {
     const gx = -((x / sim.room.w) * 2 - 1) * 5 - lean * 0.5, gy = -((y / sim.room.h) * 2 - 1) * 2.5;
 
     if (p.form === 'water') {
-      const foot = y + HALF - hop, h = sy * pop, w = sx * pop, tall = NIM / SLICES;
+      const foot = y + HALF, h = sy * pop, w = sx * pop, tall = NIM / SLICES;
       this.slices.forEach((q, k) => {
         const v = k * tall - NIM / 2, up = Phaser.Math.Clamp((13 - v) / 33, 0, 1); // 0 at the foot, 1 at the tip
         q.setPosition(x + this.bend.v * up * up, foot + (v - 13) * h).setScale((w * NIM) / q.width, ((tall + 0.35) * h) / q.height);
@@ -544,7 +612,7 @@ export class WorldScene extends Phaser.Scene {
     }
     // faint reflection on the ground
     this.mirror.setVisible(solid && p.grounded);
-    if (solid) this.mirror.setTexture(`${p.form}${n}`).setFlipY(true).setPosition(x, y + HALF - 9 + hop).setAlpha((p.form === 'ice' ? 0.3 : 0.22) * (1 - hop / 12))
+    if (solid) this.mirror.setTexture(`${p.form}${n}`).setFlipY(true).setPosition(x, y + HALF - 9).setAlpha(p.form === 'ice' ? 0.3 : 0.22)
       .setScale(sx * (NIM / this.mirror.width), sy * 0.6 * (NIM / this.mirror.height));
 
     const blink = t % 4.2 < 0.12 || this.stretch.v < -0.2 ? 0.8 : p.vy > 250 && !p.grounded ? 5.8 : 4.6; // squints on impact, wide-eyed while falling

@@ -18,6 +18,8 @@ interface Texts {
   intro: string[];
   tablets: Record<string, string>;
   voices: Record<string, string>;
+  /** Maddler after a wrong answer. */
+  wrong: string;
   riddles: string[];
   ending: string[];
 }
@@ -95,6 +97,7 @@ const de: Texts = {
     cold: 'Ich gebe dir vier Atemzüge. Mehr hat mir damals auch niemand gegeben.',
     deep: 'Du bist in meinen Keller gefallen. Drei Schlösser, und ich habe vergessen, warum. Lass sie zu. Bitte.',
   },
+  wrong: 'Falsch. Aber ich bin noch hier, und die Frage auch.',
   riddles: [
     'Ich trage Schiffe, doch kein Fuß steht auf mir. Ich finde immer den Weg nach unten.',
     'Lass mich fallen, und ich zerbreche. Halt mich fest, und ich verschwinde.',
@@ -181,6 +184,7 @@ const en: Texts = {
     cold: 'I will give you four breaths. Nobody gave me more than that, back then.',
     deep: 'You fell into my cellar. Three locks, and I forget why. Leave them shut. Please.',
   },
+  wrong: 'Wrong. But I am still here, and so is the question.',
   riddles: [
     'I carry ships, yet no foot stands on me. I always find the way down.',
     'Drop me and I shatter. Hold me tight and I vanish.',
