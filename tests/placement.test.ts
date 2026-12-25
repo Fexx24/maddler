@@ -17,12 +17,14 @@ it.each(rooms.map((r) => [r.id, r] as const))('%s: objects stand properly and do
     return [c - w, c + w];
   };
   for (const o of placed) {
+    if (o.type === 'door' && o.w > o.h) continue; // a hatch
     const c = o.x + o.w / 2, bottom = o.y + o.h;
     if (![T.solid, T.cracked, T.brittle].some((t) => t === tile(r, c, bottom + 1))) problems.push(`${name(o)} floats`);
     if (o.type === 'door' && tile(r, c, o.y - 1) !== T.solid) problems.push(`${name(o)} has no frame above`);
     for (const b of placed) {
       if (b.id <= o.id || o.y >= b.y + b.h || b.y >= bottom) continue;
       const [a0, a1] = span(o), [b0, b1] = span(b);
+      if (o.type === 'plate' && b.type === 'plate') continue; // may form a row
       if (a0 < b1 + 4 && b0 < a1 + 4) problems.push(`${name(o)} overlaps ${name(b)}`);
     }
   }

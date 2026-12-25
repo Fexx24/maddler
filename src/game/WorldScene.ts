@@ -3,12 +3,11 @@ import { T, type Room, type RoomObject } from '../core/room';
 import type { Form, Input, Sim, SimEvent } from '../core/sim';
 import { HALF, STEP, TILE } from '../core/tuning';
 import { breeze, driftFleck, growBlades, paintMistBank, paintTree, scatter, type Blade, type Fleck } from './nature';
-import { NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPuff, paintSky, paintSmoke, paintTerrain, RES, ridge, rng, themeOf, type Theme } from './paint';
+import { NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPuff, paintSky, paintSmoke, paintTerrain, paintThing, RES, ridge, rng, themeOf, type Theme } from './paint';
+import { countdown, drawChase, drawDuel, drawLift, drawLight, drawSponge, drawThing, drawWaters, FORM_COLOR, heart, lookOf, num, poolStrips, THING_SCALE, type Layers, type Look, type Strip } from './things';
 
 export const VIEW = { w: 960, h: 540 };
-const FORM_COLOR: Record<Form, number> = { water: 0x4fc4bf, ice: 0xcfe9f6, steam: 0xf2b5a7 };
 const GOLD = 0xe9c46a;
-const num = (hex: string) => parseInt(hex.slice(1), 16);
 
 /** The drop is drawn in thin horizontal slices, so its tip can bend and trail behind. */
 const SLICES = 64;
@@ -50,8 +49,8 @@ export class WorldScene extends Phaser.Scene {
   private blocks = new Map<number, Phaser.GameObjects.Image>();
   private textures_: string[] = [];
   private theme!: Theme;
-  private back!: Phaser.GameObjects.Graphics;
-  private front!: Phaser.GameObjects.Graphics;
+  back!: Phaser.GameObjects.Graphics;
+  front!: Phaser.GameObjects.Graphics;
   private hero!: Phaser.GameObjects.Graphics;
   private mist: Phaser.GameObjects.Image[] = [];
   private halo!: Phaser.GameObjects.Image;
@@ -81,7 +80,13 @@ export class WorldScene extends Phaser.Scene {
   private eyes!: Phaser.GameObjects.Graphics;
   private eyeGlow: Phaser.GameObjects.Image[] = [];
   /** Plates and doors, drawn over the rock so that snow and grass never cover them. */
-  private fixtures!: Phaser.GameObjects.Graphics;
+  fixtures!: Phaser.GameObjects.Graphics;
+  /** Light, lightning and everything else that shines. */
+  shine!: Phaser.GameObjects.Graphics;
+  /** Crates, stones, blocks and mirrors of the room, in the order of `sim.bodies.list`. */
+  private things: { img?: Phaser.GameObjects.Image; seenX: number; seenY: number }[] = [];
+  private strips: Strip[] = [];
+  private fume: Phaser.GameObjects.Image[] = [];
   private body!: Phaser.GameObjects.Image;
   private mirror!: Phaser.GameObjects.Image;
   private painted = 0;
@@ -105,6 +110,8 @@ export class WorldScene extends Phaser.Scene {
     this.eyes = this.add.graphics().setDepth(4.7);
     for (let i = 0; i < 2; i++) this.eyeGlow.push(this.add.image(0, 0, 'puff').setTint(0xffb65c).setBlendMode('ADD').setDepth(4.6));
     this.fixtures = this.add.graphics().setDepth(7.5);
+    this.shine = this.add.graphics().setDepth(8.6).setBlendMode('ADD');
+    for (let i = 0; i < 12; i++) this.fume.push(this.add.image(0, 0, `smoke${i % 3}`).setDepth(12.5).setVisible(false));
     this.back = this.add.graphics().setDepth(5);
     this.halo = this.add.image(0, 0, 'puff').setDepth(9).setBlendMode('ADD');
     for (let i = 0; i < 6; i++) this.mist.push(this.add.image(0, 0, 'puff').setDepth(10).setVisible(false));
@@ -174,11 +181,25 @@ export class WorldScene extends Phaser.Scene {
     this.flecks = scatter(room, 44);
     this.addRock(room, n);
 
+    const kinds = new Set(sim.bodies.list.map(lookOf).filter((k) => k !== undefined));
+    if (room.tiles.includes(T.rubble)) kinds.add('rubble' as never);
+    for (const kind of kinds) { this.textures.addCanvas(`${kind}${n}`, paintThing(kind as 'crate', this.theme)); this.textures_.push(`${kind}${n}`); }
+    this.things = sim.bodies.list.map((b) => {
+      const look = lookOf(b);
+      if (!look) return { seenX: b.x, seenY: b.y };
+      const img = this.add.image(b.x, b.y, `${look}${n}`).setDepth(7.6);
+      img.setScale(THING_SCALE(img.width));
+      this.roomLayer.push(img);
+      return { img, seenX: b.x, seenY: b.y };
+    });
+    this.strips = poolStrips(room);
+
     room.tiles.forEach((t, i) => {
-      if (t !== T.brittle && t !== T.cracked) return;
+      if (t !== T.brittle && t !== T.cracked && t !== T.rubble) return;
       const x = i % room.cols, y = Math.floor(i / room.cols);
       if (sim.isBroken(x, y)) return;
-      const img = this.add.image((x + 0.5) * TILE, (y + 0.5) * TILE, t === T.brittle ? 'brittle' : 'cracked').setScale(1 / RES).setDepth(7);
+      const img = this.add.image((x + 0.5) * TILE, (y + 0.5) * TILE, t === T.brittle ? 'brittle' : t === T.cracked ? 'cracked' : `rubble${n}`).setDepth(7);
+      img.setScale(t === T.rubble ? THING_SCALE(img.width) : 1 / RES);
       this.blocks.set(i, img);
       this.roomLayer.push(img);
     });
@@ -208,6 +229,7 @@ export class WorldScene extends Phaser.Scene {
       if (o.type === 'tablet') light(o, num(this.theme.glow), 120, 0.35);
       if (o.type === 'shop') light(o, 0xffc070, 230, 0.55);
       if (o.type === 'ability') light(o, 0xffffff, 200, 0.7);
+      if (o.type === 'lift') light(o, num(this.theme.glow), 90, 0.18);
     }
     old.forEach((k) => this.textures.remove(k)); // only now, nothing uses them any more
     this.cameras.main.setBounds(0, 0, room.w, room.h);
@@ -226,7 +248,7 @@ export class WorldScene extends Phaser.Scene {
       for (let y = Math.max(0, r - 1); y < Math.min(room.rows, r + H + 1); y++)
         for (let x = Math.max(0, c - 1); x < Math.min(room.cols, c + W + 1); x++) {
           const t = room.tiles[y * room.cols + x];
-          if (t === T.solid || t === T.grate || t === T.thorn) return true;
+          if (t === T.solid || t === T.grate || t === T.thorn || t === T.vent || t === T.cloud) return true;
         }
       return false;
     };
@@ -288,6 +310,7 @@ export class WorldScene extends Phaser.Scene {
       while (this.acc >= STEP && this.hooks.running()) {
         this.acc -= STEP;
         this.prev = { x: sim.player.x, y: sim.player.y };
+        sim.bodies.list.forEach((b, i) => { const s = this.things[i]; if (s) { s.seenX = b.x; s.seenY = b.y; } });
         sim.step(this.hooks.input());
         const events = sim.events;
         sim.events = [];
@@ -345,9 +368,15 @@ export class WorldScene extends Phaser.Scene {
     this.back.clear();
     this.fixtures.clear();
     this.front.clear();
+    this.shine.clear();
     this.drawMaddler(x, y, dt);
-    for (const o of sim.room.objects) this.drawObject(o, t, dt);
-    this.drawPool(t);
+    const layers: Layers = this, cam = this.cameras.main.worldView, look: Look = { theme: this.theme, t, dt, view: { x: cam.x, y: cam.y, w: cam.width || VIEW.w, h: cam.height || VIEW.h } };
+    for (const o of sim.room.objects) if (!drawThing(sim, o, layers, look)) this.drawObject(o, t, dt);
+    this.drawBodies(mix, layers, look);
+    drawWaters(sim, this.strips, layers, look);
+    drawLight(sim, layers, look);
+    drawDuel(sim, layers, look);
+    this.drawChase(layers, look);
     this.drawHero(x, y, t);
     for (const l of this.glows) {
       const o = l.getData('id') as number, gone = sim.isDone(o) || (l.getData('ability') as boolean);
@@ -410,18 +439,31 @@ export class WorldScene extends Phaser.Scene {
   /** Less movement for people who asked their system for it. */
   private stillness = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.15 : 1;
 
-  private drawPool(t: number) {
-    const { room } = this.hooks.sim, g = this.front;
-    room.tiles.forEach((tile, i) => {
-      if (tile !== T.pool) return;
-      const x = (i % room.cols) * TILE, y = Math.floor(i / room.cols) * TILE, surface = room.tiles[i - room.cols] !== T.pool;
-      g.fillStyle(0x2f8fa3, 0.5);
-      if (!surface) return void g.fillRect(x, y, TILE, TILE);
-      const wave = (px: number) => y + 3 + Math.sin(px / 17 + t * 2) * 1.8;
-      const pts = [0, 8, 16, 24, 32].map((d) => new Phaser.Math.Vector2(x + d, wave(x + d)));
-      g.fillPoints([...pts, new Phaser.Math.Vector2(x + TILE, y + TILE), new Phaser.Math.Vector2(x, y + TILE)], true);
-      g.lineStyle(2, 0xbdf0ea, 0.8).strokePoints(pts);
+  /** Crates, stones, blocks, mirrors, sponges and lifts. Positions are smoothed, so slow drifting never stutters. */
+  private drawBodies(mix: number, layers: Layers, look: Look) {
+    const { sim } = this.hooks;
+    sim.bodies.list.forEach((b, i) => {
+      const s = this.things[i];
+      if (!s) return;
+      if (b.kind === 'sponge') return drawSponge(b, layers, look);
+      if (b.kind === 'lift') return drawLift(sim, b, layers, look);
+      const img = s.img!, back = 1 - mix, gone = b.n > 0;
+      const x = gone ? b.o.x + 16 : b.x - (Math.abs(b.x - s.seenX) < 14 ? (b.x - s.seenX) * back : 0), y = gone ? b.o.y + b.o.h - b.hh : b.y - (Math.abs(b.y - s.seenY) < 14 ? (b.y - s.seenY) * back : 0);
+      const afloat = !gone && b.kind !== 'stone' && b.rest && sim.water(b.x, b.y + b.hh - 4);
+      img.setPosition(x, y + (afloat ? Math.sin(look.t * 1.8 + i) * 0.8 : 0)).setRotation(afloat ? Math.sin(look.t * 1.3 + i * 2) * 0.035 : 0);
+      img.setAlpha(gone ? 0.16 + Math.sin(look.t * 6) * 0.06 : b.kind === 'block' ? 0.94 : 1); // a pale outline shows where it returns
     });
+  }
+
+  private drawChase(layers: Layers, look: Look) {
+    const { sim } = this.hooks, y = sim.chase, cam = this.cameras.main.worldView;
+    this.fume.forEach((q, i) => {
+      q.setVisible(y !== undefined);
+      if (y === undefined) return;
+      const s = (look.t * 0.35 + i / 12) % 1;
+      q.setPosition(cam.x + ((i * 0.618) % 1) * cam.width + Math.sin(look.t + i) * 30, y + 26 - s * 70).setScale(1.5 + s).setAlpha(Math.sin(s * Math.PI) * 0.9).setRotation(i + look.t * 0.3);
+    });
+    if (y !== undefined) drawChase(y, sim, layers, look);
   }
 
   private drawObject(o: RoomObject, t: number, dt: number) {
@@ -489,6 +531,7 @@ export class WorldScene extends Phaser.Scene {
           g.lineBetween(cx + Math.cos(a) * 3, cy + Math.sin(a) * 3, cx + Math.cos(b) * 15, cy + Math.sin(b) * 15);
         }
         g.fillStyle(on ? 0xffffff : ink).fillCircle(cx, cy, 4);
+        countdown(this.front, sim, o, cx, cy, 21);
         return;
       }
       case 'door': this.drawDoor(o, dt); return;
@@ -497,6 +540,7 @@ export class WorldScene extends Phaser.Scene {
         this.crystal(g, cx, cy - 4 + Math.sin(t * 2) * 3, 12, t * 0.6, 0xe8f8ff, 1);
         return;
       case 'zone': {
+        if (!sim.active(o)) return;
         const heat = o.props.kind === 'heat', f = this.front;
         f.fillStyle(heat ? 0xff7a3c : 0xbfe4ff, 0.1).fillRect(o.x, o.y, o.w, o.h);
         for (let i = 0; i < o.w / 14; i++) {
@@ -507,8 +551,9 @@ export class WorldScene extends Phaser.Scene {
         return;
       }
       case 'wind': {
-        const wx = Number(o.props.x ?? 0), wy = Number(o.props.y ?? 0), f = this.front, long = Math.abs(wx) > Math.abs(wy);
-        for (let i = 0; i < 12; i++) {
+        if (!sim.active(o)) return;
+        const wx = Number(o.props.x ?? 0), wy = Number(o.props.y ?? 0), f = this.front, long = Math.abs(wx) > Math.abs(wy), many = Math.min(26, Math.max(12, Math.round((o.w * o.h) / 9000)));
+        for (let i = 0; i < many; i++) {
           const k = (t * 0.55 + i * 0.618) % 1, cross = ((i * 0.381) % 1) * (long ? o.h : o.w);
           f.lineStyle(1.6, 0xffffff, Math.sin(k * Math.PI) * 0.4);
           if (long) { const px = wx < 0 ? o.x + o.w * (1 - k) : o.x + o.w * k; f.lineBetween(px, o.y + cross, px + 30, o.y + cross); }
@@ -647,7 +692,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Maddler, visible while he speaks. The broken ring behind him is the circle of water he stopped. */
   private drawMaddler(px: number, py: number, dt: number) {
-    const { sim } = this.hooks, bossFight = sim.boss.index >= 0 && !sim.isDone('boss');
+    const { sim } = this.hooks, bossFight = !!sim.duel || (sim.boss.index >= 0 && !sim.isDone('boss'));
     const want = bossFight ? 1 : this.hooks.speaking() ? 0.9 : 0;
     this.maddler += (want - this.maddler) * Math.min(1, dt * 2.5);
     const k = this.maddler, g = this.eyes, ring = this.ring, t = this.time_, on = k > 0.02;
@@ -657,7 +702,9 @@ export class WorldScene extends Phaser.Scene {
     g.clear();
     ring.clear();
     if (!on) return;
-    const x = sim.room.w / 2 + Math.sin(t * 0.5) * 22, top = Phaser.Math.Clamp(py - VIEW.h / 2, 0, sim.room.h - VIEW.h), y = top + 185 + Math.sin(t * 0.8) * 7;
+    const top = Phaser.Math.Clamp(py - VIEW.h / 2, 0, sim.room.h - VIEW.h), fight = sim.duel && heart(sim.of('duel')[0]);
+    // While he speaks he may be in a room wider than the picture, so he appears where the camera looks.
+    const cam = this.cameras.main.worldView, x = (fight?.x ?? cam.centerX) + Math.sin(t * 0.5) * 22, y = (fight?.y ?? top + 185) + Math.sin(t * 0.8) * 7;
     this.robe.setPosition(x, y).setAlpha(k * 0.92).setScale(0.82 + Math.sin(t * 1.1) * 0.012, 0.82 + Math.sin(t * 0.9) * 0.015);
     // smoke boils out of the column, rises, spreads and is torn away by the breeze
     for (const s of this.smoke) {

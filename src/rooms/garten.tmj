@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 24, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 20, "properties": [{"name": "theme", "type": "string", "value": "coral"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 24, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 22, "properties": [{"name": "theme", "type": "string", "value": "coral"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 44, "height": 24, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -33,6 +33,7 @@
 {"id": 5, "name": "", "type": "sponge", "x": 864, "y": 640, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "tall", "type": "int", "value": 3}]}, 
 {"id": 6, "name": "", "type": "wind", "x": 640, "y": 128, "width": 256, "height": 416, "rotation": 0, "visible": true, "properties": [{"name": "x", "type": "int", "value": 0}, {"name": "y", "type": "int", "value": 260}]}, 
 {"id": 18, "name": "", "type": "crate", "x": 928, "y": 480, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
+{"id": 20, "name": "", "type": "well", "x": 1120, "y": 512, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 8, "name": "", "type": "sponge", "x": 1024, "y": 512, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "tall", "type": "int", "value": 3}]}, 
 {"id": 9, "name": "c", "type": "plate", "x": 1152, "y": 440.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}, 
 {"id": 10, "name": "", "type": "door", "x": 1344, "y": 352, "width": 32, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "c"}]}, 
@@ -40,7 +41,7 @@
 {"id": 11, "name": "", "type": "coin", "x": 456.0, "y": 392.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 12, "name": "", "type": "coin", "x": 776.0, "y": 264.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 13, "name": "", "type": "coin", "x": 808.0, "y": 264.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
-{"id": 14, "name": "", "type": "coin", "x": 1096.0, "y": 520.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
+{"id": 21, "name": "", "type": "coin", "x": 1064.0, "y": 520.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 15, "name": "", "type": "coin", "x": 1256.0, "y": 392.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 16, "name": "", "type": "coin", "x": 104.0, "y": 616.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 17, "name": "", "type": "tablet", "x": 640, "y": 624.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "sponge"}]}]}]}

@@ -11,7 +11,7 @@ export const ROUTES: Record<string, { room: string; abilities: string[]; goals: 
       W @10,18/w @14,16/w @11,14/w @14,12/w @8,9/w W&@1,9 @17,7/w @7,5/w @14,3/w >leuchtturm/w W K0@4,18/w K0@19,18/w @21,10/w @8,10/w +sea:light >hafen W
       @33,8 >wrack +sea:tide @26,7 @22,5 @15,2/w >garten W @10,17/w -x/i K0@7,19/i K0@13,20/w K0@24,20/w W&K0@24,20 @27,17/w @28,15/w K1@32,15/w @34,16/w K1@32,13/w +c
       >pumpwerk W K0@17,13 +k +m K0@27,8 -m +sea:flow >garten >wrack >hafen W @10,18 @8,9 W&@1,9
-      +sea:tide >mole @33,8 >riff @6,5/w W&@1,5 @4,8/w K0@7,5/ws +sea:tide K0@28,6&+sea:tide/w -sea:tide/w +r W @33,17 W&@29,18 @36,18/w @36,11/s +sea:moon/s
+      +sea:tide >mole @33,8 >riff @6,5/w W&@1,5 @4,8/w K0@7,5/ws +sea:tide K0@28,6&+sea:tide/w -sea:tide/w +r W&+r W&@9,9&+r ^31,3&+r/s @33,17&+r W&@29,18&+r @36,18&+r/w @36,11/s +sea:moon/s
       >mole >strand W >grotte W @4,21/w >erinnerung W +sea:end`.split(/\s+/),
   },
   glacier: {

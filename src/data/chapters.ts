@@ -10,8 +10,8 @@ export interface Chapter {
 
 export const CHAPTERS: Chapter[] = [
   { id: 'ring', theme: 'spring', rooms: ['quelle', 'frost', 'nebel', 'markt', 'schmiede', 'kaelte', 'tiefe', 'tor'], goal: 'tor:boss' },
-  { id: 'sea', theme: 'deep', rooms: [], goal: '' },
-  { id: 'glacier', theme: 'frost', rooms: [], goal: '' },
-  { id: 'clouds', theme: 'mist', rooms: [], goal: '' },
-  { id: 'question', theme: 'ember', rooms: [], goal: '' },
+  { id: 'sea', theme: 'sea', rooms: ['strand', 'mole', 'hafen', 'wrack', 'zisterne', 'strahl', 'garten', 'pumpwerk', 'leuchtturm', 'riff', 'grotte', 'erinnerung'], goal: 'sea:end' },
+  { id: 'glacier', theme: 'glacier', rooms: ['moraene', 'see', 'stollen', 'kluft', 'rutsche', 'gipfel', 'spiegel', 'kammer', 'tiefeis', 'herz'], goal: 'glacier:end' },
+  { id: 'clouds', theme: 'sky', rooms: ['aufstieg', 'warte', 'windkanal', 'rohre', 'nest', 'insel', 'gewitter', 'amboss', 'lichtweg', 'auge', 'wort'], goal: 'clouds:end' },
+  { id: 'question', theme: 'question', rooms: ['tiefgang', 'stufen', 'frage'], goal: 'question:end' },
 ];

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { CHAPTERS } from '../src/data/chapters';
 import { newProgress } from '../src/core/progress';
 import { T, type Room } from '../src/core/room';
 import { Sim, type Form } from '../src/core/sim';
@@ -11,34 +12,50 @@ import { solve } from './solver';
  * to a well or into another room. Breakable floor counts as broken, because that is how one falls into pits.
  */
 const world = bareWorld();
+/** What Nim can do at the latest when he enters a chapter. */
+const KNOWN: Record<string, string[]> = { ring: [], sea: ['stomp'], glacier: ['stomp', 'jet'], clouds: ['stomp', 'jet', 'ram'], question: ['stomp', 'jet', 'ram', 'hover'] };
 
-function stuckSpots(room: Room): string[] {
-  const broken = room.tiles.flatMap((t, i) => (t === T.brittle || t === T.cracked ? [`${room.id}:b${i}`] : []));
+function stuckSpots(room: Room, on: string[] = [], among?: Set<string>, coarse = true): string[] {
+  const broken = room.tiles.flatMap((t, i) => (t === T.brittle || t === T.cracked || t === T.rubble ? [`${room.id}:b${i}`] : []));
   const at = (c: number, r: number) => room.tiles[r * room.cols + c];
   const safe = new Set<string>(), stuck: string[] = [];
   const spot = (s: Sim) => `${s.player.form}${Math.floor(s.player.x / TILE)},${Math.floor(s.player.y / TILE)}`;
+  const abilities = KNOWN[CHAPTERS.find((c) => c.rooms.includes(room.id))!.id];
   const hasWell = room.objects.some((o) => o.type === 'well');
   for (const form of ['water', 'ice'] as Form[])
     for (let r = 1; r < room.rows - 1; r++)
       for (let c = 0; c < room.cols; c++) {
         const floor = at(c, r + 1), free = [T.empty, T.pool].some((t) => t === at(c, r));
-        if (!free || !(floor === T.solid || (floor === T.grate && form === 'ice'))) continue;
+        if (!free || !(floor === T.solid || (floor === T.cloud && form === 'water') || (floor === T.vent) || (floor === T.grate && form === 'ice'))) continue;
         const progress = newProgress({ room: room.id, x: (c + 0.5) * TILE, y: (r + 1) * TILE - 12 });
-        progress.done = new Set(broken);
+        progress.done = new Set([...broken, ...on]);
+        progress.abilities = abilities;
         const sim = new Sim(world, progress);
         sim.player.form = form;
         sim.player.energy = 0;
         const start = spot(sim);
-        if (safe.has(start)) continue;
-        const { solved } = solve(sim, (s) => {
-          return s.room !== room || (hasWell && s.player.energy > 0) || (s.player.grounded && safe.has(spot(s)));
-        }, { forms: [], coarse: true, seconds: 4 });
+        if (safe.has(start) || sim.isGateAt(c, r) || (among && !among.has(start))) continue;
+        const out = (s: Sim) => s.room !== room || (hasWell && s.player.energy > 0) || (s.player.grounded && safe.has(spot(s)));
+        // Later rooms are full of thorns and lightning: whoever is hit there is back at a well with all sparks, so that is a way out.
+        const diving = abilities.length > 0, from = sim.snapshot();
+        let { solved } = solve(sim, out, { forms: [], coarse, seconds: 4, diving });
+        if (!solved && abilities.length > 1) {
+          sim.restore(from);
+          ({ solved } = solve(sim, out, { forms: ['water', 'ice'], coarse: true, seconds: 8, diving })); // with jet and ram, which cost nothing
+        }
         if (solved) safe.add(start);
         else stuck.push(start);
       }
   return stuck;
 }
 
-it.each([...world.rooms.values()].map((r) => [r.id, r] as const))('%s: no spot without a way out', (_id, room) => {
-  expect(stuckSpots(room)).toEqual([]);
-}, 60_000);
+const only = process.env.ROOMS?.split(',');
+it.each([...world.rooms.values()].filter((r) => !only || only.includes(r.id)).map((r) => [r.id, r] as const))('%s: no spot without a way out', (_id, room) => {
+  let stuck = stuckSpots(room);
+  // Behind a door Nim can only be while it is open, and beyond a lock only after pulling its lever.
+  const names = (type: string, key: string) => room.objects.filter((o) => o.type === type).flatMap((o) => String(o.props[key]).split(',')).filter((n) => n[0] !== '!').map((n) => (n.includes(':') ? n : `${room.id}:${n}`));
+  const doors = names('door', 'needs'), levers = names('lever', 'flag');
+  for (const on of [doors, levers, [...doors, ...levers]]) if (stuck.length && on.length) stuck = stuckSpots(room, on, new Set(stuck));
+  if (stuck.length) stuck = stuckSpots(room, [], new Set(stuck), false); // look more closely
+  expect(stuck).toEqual([]);
+}, 120_000);

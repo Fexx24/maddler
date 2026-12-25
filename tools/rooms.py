@@ -130,6 +130,21 @@ def world():
     path.write_text(json.dumps(dict(type='world', onlyShowAdjacentMaps=False, maps=maps), indent=1))
 
 
+def seal():
+    """Closes every opening that leads against the wall of the next room. Only the bottom may open into nothing."""
+    def solid(wx, wy):
+        for r in Room.all.values():
+            if 0 <= wx - r.wx < r.cols and 0 <= wy - r.wy < r.rows: return r.t[wy - r.wy][wx - r.wx] == '#'
+        return None  # no room
+    for r in Room.all.values():
+        for y in range(r.rows):
+            for x, dx in ((0, -1), (r.cols - 1, 1)):
+                if r.t[y][x] != '#' and solid(r.wx + x + dx, r.wy + y) in (True, None): r.t[y][x] = '#'
+        for x in range(r.cols):
+            if r.t[0][x] != '#' and solid(r.wx + x, r.wy - 1) in (True, None): r.t[0][x] = '#'
+            if r.t[-1][x] != '#' and solid(r.wx + x, r.wy + r.rows) is True: r.t[-1][x] = '#'
+
+
 CHAPTER1 = ['quelle', 'frost', 'nebel', 'markt', 'schmiede', 'kaelte', 'tiefe', 'tor']
 
 if __name__ == '__main__':
@@ -137,6 +152,7 @@ if __name__ == '__main__':
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     for name in ['sea', 'glacier', 'clouds', 'question']:
         if (Path(__file__).resolve().parent / f'{name}.py').exists(): importlib.import_module(name)
+    seal()
     for r in Room.all.values(): r.save()
     world()
     if '--show' in sys.argv:

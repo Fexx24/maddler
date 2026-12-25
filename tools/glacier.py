@@ -9,7 +9,7 @@ DOUBTS = 'glacier:d1,glacier:d2,glacier:d3'
 # Blocks glide until something stops them: one fills the pit for the other, one stops the other on the plate.
 # Later the sun shines in: a mirror from the shelf sends the light down the hatch to the third doubt.
 r = Room('moraene', 0, 300, 40, 18, 'frost')
-r.air(1, 3, 15, 12).air(16, 3, 17, 9).air(17, 13, 23, 3).start(3, 14).well(2, 14).tablet('blocks', 5, 14)
+r.air(1, 3, 15, 12).air(16, 3, 17, 9).air(17, 13, 23, 3).start(3, 14).well(1, 14).tablet('blocks', 5, 14)
 r.air(10, 15, 1, 1).block(6, 14).block(8, 14).wind(12, 3, 8, 6, 0, 260)
 r.block(21, 11).block(25, 11).plate('a', 31, 11, hold=True).air(17, 12, 2, 1).door('a', 17, 12, 1, 2).wheel('a', 21, 14)
 r.rock(20, 8, 4, 1).mirror('/', 22, 7).sun('down', 19, 3, when='glacier:sun').glass('/', 17, 11).lens('glacier:d3', 17, 15, keep=True)
@@ -28,7 +28,7 @@ r.air(0, 13, 30, 3).air(4, 5, 31, 8).air(30, 13, 5, 3)
 r.wheel('c1', 4, 11, time=2.5).rock(3, 5, 1, 8).block(7, 15).heat(10, 13, 3, 3, when='!c1').rock(15, 13, 4, 3).rubble(15, 15, 4, 1)
 r.block(17, 12).wheel('c2', 18, 10, time=2.6).heat(22, 13, 3, 3, when='!c2').rock(27, 13, 2, 3).rubble(27, 15, 2, 1)
 r.wind(12, 5, 9, 6, 0, 260).wind(24, 5, 6, 6, 0, 260).brittle(30, 16, 4, 1).air(30, 17, 4, 3)
-r.rubble(35, 13, 2, 3).air(37, 13, 3, 3).coins((16, 12), (22, 6), (32, 14), (38, 15)).tablet('melt', 2, 15).well(1, 15)
+r.rubble(35, 13, 2, 3).air(37, 13, 3, 3).coins((16, 12), (22, 6), (32, 14), (38, 15)).tablet('melt', 3, 15).well(1, 15)
 
 r = Room('kluft', 84, 320, 40, 20, 'cave')
 r.air(30, 0, 4, 2).air(27, 2, 12, 11).well(29, 12).ability('ram', 36, 12)
@@ -66,7 +66,7 @@ r.air(1, 5, 42, 3).air(1, 9, 42, 15).air(1, 24, 12, 1).air(43, 21, 1, 3).air(6, 
 r.sun('right', 1, 6, when='glacier:sun').rock(12, 7, 5, 1).stone(14, 6).lens('glacier:d2', 41, 6, keep=True).door('q1,q2', 28, 5, 3)
 r.air(16, 24, 1, 1).air(20, 24, 1, 1).plate('q2', 16, 24, hold=True).plate('q1', 20, 24, hold=True).block(30, 23).rock(31, 15, 4, 1).block(33, 14)
 r.air(36, 24, 3, 1).air(36, 8, 3, 1).lift('up', 36, 24, 3, 1, 0, -16, 90).lever('up', 32, 20).lever('up', 33, 5)
-r.air(4, 25, 4, 1).door('glacier:hatch', 4, 25, 1, 4).wheel('glacier:hatch', 10, 23).coins((2, 7), (3, 7), (18, 12), (27, 12), (12, 20)).tablet('tunnel', 40, 23).well(40, 7)
+r.air(4, 25, 4, 1).door('glacier:hatch', 4, 25, 1, 4).wheel('glacier:hatch', 10, 23).coins((2, 7), (3, 7), (18, 12), (27, 12), (12, 20)).tablet('tunnel', 39, 23).well(40, 7)
 
 # Under the thawed lake: one ray for two lenses.
 r = Room('tiefeis', 40, 322, 44, 20, 'cave')

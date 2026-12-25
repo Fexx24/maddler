@@ -2,7 +2,9 @@ import { T, type Room } from '../core/room';
 import { TILE } from '../core/tuning';
 
 /** Paints rooms as watercolour at load time. No image files involved. */
-export interface Theme { sky: [string, string, string]; ink: string; wash: string; edge: string; glow: string; growth: 'moss' | 'snow' | 'mist' | 'ember' | 'deep' }
+export interface Theme { sky: [string, string, string]; ink: string; wash: string; edge: string; glow: string; growth: 'moss' | 'snow' | 'mist' | 'ember' | 'deep';
+  /** Shape of the distant layers. Default: hills with trees. */
+  far?: 'waves' | 'peaks' | 'clouds' | 'pillars' }
 
 export const THEMES: Record<string, Theme> = {
   spring: { sky: ['#173340', '#3f7f80', '#c9cfa4'], ink: '#10232b', wash: '#28505a', edge: '#86c79b', glow: '#f5e3ad', growth: 'moss' },
@@ -10,6 +12,21 @@ export const THEMES: Record<string, Theme> = {
   mist: { sky: ['#2b2a4c', '#80688c', '#edbfae'], ink: '#1f1d36', wash: '#4c4468', edge: '#e6b3ac', glow: '#ffd9c4', growth: 'mist' },
   ember: { sky: ['#2a131f', '#83343a', '#ef9a55'], ink: '#1e0e18', wash: '#552634', edge: '#f2a35c', glow: '#ffc07a', growth: 'ember' },
   deep: { sky: ['#070f1f', '#173552', '#3f7f8f'], ink: '#060c18', wash: '#1b3450', edge: '#6aa3bd', glow: '#8fd3df', growth: 'deep' },
+  // chapter 2: waves that stopped in the middle of breaking
+  sea: { sky: ['#14304a', '#4f8f9c', '#e6d3ad'], ink: '#0e2231', wash: '#2a5266', edge: '#9fd0c4', glow: '#ffe7b8', growth: 'mist', far: 'waves' },
+  wreck: { sky: ['#1d2a3a', '#5a7f80', '#c9b48c'], ink: '#17191f', wash: '#4a4236', edge: '#c2a878', glow: '#ffdf9e', growth: 'deep', far: 'waves' },
+  coral: { sky: ['#1c2c4e', '#5e8fa6', '#f0b9a0'], ink: '#1a1a33', wash: '#5b3f5e', edge: '#ef9f8e', glow: '#ffd3bd', growth: 'moss', far: 'waves' },
+  // chapter 3: ice above, light far away
+  glacier: { sky: ['#122a4a', '#4f86b8', '#d6ecf2'], ink: '#102540', wash: '#2f6190', edge: '#f4fbff', glow: '#eafaff', growth: 'snow', far: 'peaks' },
+  cave: { sky: ['#0b1930', '#25507a', '#6fa8c4'], ink: '#0a172b', wash: '#274a72', edge: '#b9def0', glow: '#c6f0ff', growth: 'snow', far: 'pillars' },
+  aurora: { sky: ['#0d1a3a', '#2f6f7e', '#a8e0b8'], ink: '#0f1c38', wash: '#34537e', edge: '#eefaf6', glow: '#c9ffd9', growth: 'snow', far: 'peaks' },
+  // chapter 4: nothing below but clouds
+  sky: { sky: ['#33507e', '#8fb0cc', '#fbe3c4'], ink: '#28365a', wash: '#5f7399', edge: '#f6ead8', glow: '#fff0cf', growth: 'mist', far: 'clouds' },
+  pipes: { sky: ['#2c2c44', '#7a6a78', '#e2b083'], ink: '#1f1c2b', wash: '#55434a', edge: '#d99a68', glow: '#ffd7a3', growth: 'ember', far: 'clouds' },
+  storm: { sky: ['#171a33', '#474a78', '#a79bb8'], ink: '#14152a', wash: '#3b3c63', edge: '#b7aed6', glow: '#dcd3ff', growth: 'mist', far: 'clouds' },
+  // memories, and the end
+  memory: { sky: ['#3a3557', '#a5868f', '#ffe3bd'], ink: '#2b2743', wash: '#6d5a70', edge: '#ffdcae', glow: '#fff1cc', growth: 'mist', far: 'clouds' },
+  question: { sky: ['#07070f', '#241f45', '#6d5d93'], ink: '#08070f', wash: '#2a2348', edge: '#9d8fd0', glow: '#cbbcff', growth: 'deep', far: 'pillars' },
 };
 export const themeOf = (room: Room) => THEMES[room.theme] ?? THEMES.spring;
 
@@ -70,6 +87,30 @@ function rough(g: CanvasRenderingContext2D, x: number, y: number, r: number, ran
   g.fill();
 }
 
+/** What only one kind of sky has: standing foam, northern lights, or the pieces of a broken circle. */
+function omen(g: CanvasRenderingContext2D, t: Theme, name: string, w: number, h: number, rand: Rng) {
+  if (name === 'aurora' || name === 'glacier')
+    for (let b = 0; b < 3; b++) {
+      const y0 = h * (0.12 + b * 0.1), p = rand() * 9;
+      for (let x = 0; x < w; x += 5) {
+        const y = y0 + Math.sin(x / 150 + p) * 34 + Math.sin(x / 47 + p * 2) * 9, len = 60 + 50 * Math.sin(x / 83 + p) + rand() * 26;
+        const f = g.createLinearGradient(0, y - len, 0, y + 14);
+        f.addColorStop(0, alpha(t.glow, 0)); f.addColorStop(0.8, alpha(b % 2 ? '#8fe8d8' : t.glow, name === 'aurora' ? 0.17 : 0.07)); f.addColorStop(1, alpha(t.glow, 0));
+        g.fillStyle = f;
+        g.fillRect(x, y - len, 5.5, len + 14);
+      }
+    }
+  if (name === 'question')
+    for (let i = 0; i < 11; i++) {
+      const r = 60 + rand() * 260, from = rand() * 7;
+      g.strokeStyle = alpha(i % 3 ? t.edge : t.glow, 0.05 + rand() * 0.1);
+      g.lineWidth = 2 + rand() * 9;
+      g.beginPath();
+      g.arc(w * (0.15 + rand() * 0.7), h * (0.2 + rand() * 0.5), r, from, from + 0.5 + rand() * 1.6);
+      g.stroke();
+    }
+}
+
 export function paintSky(room: Room): HTMLCanvasElement {
   const t = themeOf(room), rand = rng(room.id + 'sky'), w = room.w + 80, h = room.h + 80;
   const [c, g] = canvas(w, h);
@@ -83,6 +124,7 @@ export function paintSky(room: Room): HTMLCanvasElement {
   }
   const sx = w * (0.3 + rand() * 0.4), sy = h * (0.25 + rand() * 0.2);
   for (const [r, a] of [[260, 0.16], [150, 0.18], [62, 0.42]]) blot(g, sx, sy, r, t.glow, a);
+  omen(g, t, room.theme, w, h, rand);
   vignette(g, w, h);
   grain(g, w, h);
   return c;
@@ -91,7 +133,15 @@ export function paintSky(room: Room): HTMLCanvasElement {
 /** Height of the ridge of one layer of hills, in the coordinates of its picture. */
 export function ridge(room: Room, depth: number) {
   const rand = rng(room.id + 'hill' + depth), p = [rand() * 9, rand() * 9, rand() * 9], base = (room.h + 80) * (0.42 + depth * 0.17);
-  return (x: number) => base + Math.sin(x / 170 + p[0]) * 46 + Math.sin(x / 61 + p[1]) * 17 + Math.sin(x / 23 + p[2]) * 5;
+  const swell = (x: number) => Math.sin(x / 170 + p[0]) * 46;
+  switch (themeOf(room).far) {
+    // steep on one side, hollow on the other, as if about to break
+    case 'waves': return (x: number) => { const k = ((x / (210 + depth * 60) + p[0]) % 1 + 1) % 1; return base + 26 - 96 * k ** 2.6 * (k > 0.93 ? (1 - k) / 0.07 : 1) + Math.sin(x / 41 + p[1]) * 4; };
+    case 'peaks': return (x: number) => base + 20 - Math.abs(((x / 155 + p[0]) % 2 + 2) % 2 - 1) * 92 - Math.abs(((x / 53 + p[1]) % 2 + 2) % 2 - 1) * 26 + Math.sin(x / 11) * 2;
+    case 'clouds': return (x: number) => base - Math.abs(Math.sin(x / 74 + p[1])) * 42 - Math.abs(Math.sin(x / 31 + p[2])) * 15 + swell(x) * 0.6 + 30;
+    case 'pillars': return (x: number) => base + 70 - 170 * Math.max(0, Math.sin(x / (52 + depth * 14) + p[0])) ** 6 - 60 * Math.max(0, Math.sin(x / 31 + p[1])) ** 4;
+  }
+  return (x: number) => base + swell(x) + Math.sin(x / 61 + p[1]) * 17 + Math.sin(x / 23 + p[2]) * 5;
 }
 
 /** Layers of distant hills, each fading into mist at its foot. depth 0 = furthest. */
@@ -169,6 +219,8 @@ export function paintTerrain(room: Room): HTMLCanvasElement {
       if (t.growth === 'snow' && rock(x, y) && inside(x, y + 1) && !rock(x, y + 1) && rand() < 0.55) icicles(g, t, px, py + TILE, rand);
       if (tile === T.grate) grate(g, t, px, py, rock(x, y - 1) || rock(x, y + 1) || room.tiles[(y - 1) * room.cols + x] === T.grate);
       if (tile === T.thorn) thorns(g, t, px, py, rand);
+      if (tile === T.vent) pipe(g, room, x, y);
+      if (tile === T.cloud) cloud(g, t, px, py, rand, room.tiles[y * room.cols + x - 1] === T.cloud, room.tiles[y * room.cols + x + 1] === T.cloud);
     }
   vignette(g, room.w, room.h);
   grain(g, room.w, room.h);
@@ -226,6 +278,146 @@ function thorns(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, ran
   g.moveTo(x, y + TILE - 3);
   g.quadraticCurveTo(x + 16, y + TILE - 11, x + TILE, y + TILE - 3);
   g.stroke();
+}
+
+/** A copper pipe with a dark inside, so that steam stays visible while it passes. Collars mark its open ends. */
+function pipe(g: CanvasRenderingContext2D, room: Room, x: number, y: number) {
+  const at = (dx: number, dy: number) => { const c = x + dx, r = y + dy; return c < 0 || r < 0 || c >= room.cols || r >= room.rows ? T.solid : room.tiles[r * room.cols + c]; };
+  const joined = (dx: number, dy: number) => at(dx, dy) === T.vent, px = x * TILE, py = y * TILE;
+  const across = joined(-1, 0) || joined(1, 0) || (!joined(0, -1) && !joined(0, 1) && at(0, -1) === T.solid && at(0, 1) === T.solid);
+  g.save();
+  g.translate(px + TILE / 2, py + TILE / 2);
+  g.fillStyle = '#1a1016e0';
+  g.fillRect(-16, -16, 32, 32);
+  const wall = (turn: number) => {
+    g.save();
+    g.rotate(turn);
+    const f = g.createLinearGradient(0, -17, 0, -10);
+    f.addColorStop(0, '#5d2f22');
+    f.addColorStop(0.35, '#e9a26c');
+    f.addColorStop(1, '#7c3f2a');
+    g.fillStyle = f;
+    g.fillRect(-16, -17, 32, 7);
+    g.fillStyle = '#2a1418';
+    g.fillRect(-3, -17, 6, 7); // seam
+    g.fillStyle = '#f7cda0';
+    g.fillRect(-1.5, -16.5, 1.4, 6);
+    g.restore();
+  };
+  const sides: [number, number, number][] = [[0, -1, 0], [1, 0, Math.PI / 2], [0, 1, Math.PI], [-1, 0, -Math.PI / 2]];
+  for (const [dx, dy, turn] of sides) {
+    if (joined(dx, dy)) continue;
+    if (at(dx, dy) === T.solid || (dx !== 0) !== across) { wall(turn); continue; }
+    // open end: collar and thin bars that only steam gets through
+    g.save();
+    g.rotate(turn);
+    g.fillStyle = '#7c3f2a';
+    g.fillRect(-17, -19, 5, 9);
+    g.fillRect(12, -19, 5, 9);
+    g.fillStyle = '#e9a26c';
+    for (const k of [-8, -3, 2, 7]) g.fillRect(k, -17, 1.4, 6);
+    g.restore();
+  }
+  g.restore();
+}
+
+/** Soft on top, frayed below. Runs of clouds melt into each other. */
+function cloud(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, rand: Rng, left: boolean, right: boolean) {
+  const dark = t.sky[1], from = left ? -4 : 3, to = right ? 36 : 29;
+  for (let i = 0; i < 9; i++) wash(g, x + from + rand() * (to - from), y + 12 + rand() * 12, 9 + rand() * 7, i % 3 ? '#ffffff' : dark, 0.5, rand);
+  for (let i = 0; i < 6; i++) {
+    const px = x + from + ((i + 0.5) / 6) * (to - from), r = 6 + rand() * 3.5;
+    const f = g.createRadialGradient(px, y + r, 0, px, y + r, r * 1.25);
+    f.addColorStop(0, '#ffffffff');
+    f.addColorStop(0.65, '#ffffffd0');
+    f.addColorStop(1, '#ffffff00');
+    g.fillStyle = f;
+    g.fillRect(px - r * 1.3, y - 2, r * 2.6, r * 2.4);
+  }
+  g.fillStyle = '#ffffffe6'; // the line one stands on
+  g.fillRect(x + (left ? 0 : 5), y + 0.5, TILE - (left ? 0 : 5) - (right ? 0 : 5), 2);
+}
+
+/** Things that move. Painted once, drawn as sprites. All of them are shown at 40 x 40 px around their centre. */
+export const THING = 40;
+export function paintThing(kind: 'crate' | 'stone' | 'block' | 'mirror/' | 'mirror\\' | 'rubble', t: Theme): HTMLCanvasElement {
+  const rand = rng('thing' + kind), K = 3, [c, g] = canvas(THING * K, THING * K);
+  g.scale(K, K);
+  g.translate(THING / 2, THING / 2);
+  g.lineJoin = g.lineCap = 'round';
+  const line = (pts: number[][], color: string, width: number) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x, y)); g.stroke(); };
+  if (kind === 'crate') {
+    g.fillStyle = '#6e4630';
+    g.fillRect(-14, -14, 28, 28);
+    g.save();
+    g.beginPath(); g.rect(-14, -14, 28, 28); g.clip();
+    for (let i = 0; i < 4; i++) {
+      g.fillStyle = ['#a9744a', '#b98457', '#9c6840', '#b07b50'][i];
+      g.fillRect(-13, -13 + i * 6.6, 26, 5.8);
+      for (let k = 0; k < 4; k++) line([[-13 + rand() * 12, -11 + i * 6.6 + rand() * 3], [2 + rand() * 11, -11 + i * 6.6 + rand() * 3]], '#5b362433', 0.7);
+    }
+    for (let i = 0; i < 6; i++) wash(g, rand() * 28 - 14, rand() * 28 - 14, 9, rand() < 0.5 ? '#ffe2b0' : '#3b2018', 0.22, rand);
+    g.restore();
+    line([[-11.5, 11.5], [11.5, -11.5]], '#70462e', 4.4);
+    line([[-11.5, 11], [11, -11.5]], '#c69262', 2.6);
+    line([[-12.6, -12.6], [12.6, -12.6], [12.6, 12.6], [-12.6, 12.6], [-12.6, -12.6]], '#c08a5a', 2.8);
+    line([[-14, -14], [14, -14], [14, 14], [-14, 14], [-14, -14]], '#3b2218', 1.4);
+    line([[-12.5, -13.2], [12.5, -13.2]], '#ffe3b8', 1);
+    g.fillStyle = '#3b2218';
+    for (const [x, y] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) { g.beginPath(); g.arc(x, y, 1.1, 0, 7); g.fill(); }
+  } else if (kind === 'stone') {
+    const pts = [[-14, 16], [-14, -5], [-9.5, -13.5], [-1, -16], [9, -14], [14, -6], [14, 16]];
+    g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x, y)); g.closePath();
+    const f = g.createLinearGradient(-8, -16, 8, 16);
+    f.addColorStop(0, '#9b97a6'); f.addColorStop(0.5, '#6c6879'); f.addColorStop(1, '#3a3747');
+    g.fillStyle = f; g.fill();
+    g.save(); g.clip();
+    for (let i = 0; i < 16; i++) blot(g, rand() * 30 - 15, rand() * 34 - 17, 4 + rand() * 9, rand() < 0.5 ? '#c9c4d4' : '#2a2738', 0.2);
+    wash(g, -4, -14, 16, t.edge, 0.5, rand);
+    g.restore();
+    line([[-5, -12], [-2, -4], [-7, 3], [-3, 10]], '#2a273899', 1.2);
+    line([[6, -3], [4, 4], [9, 9]], '#2a273877', 1);
+    g.strokeStyle = '#1d1a28'; g.lineWidth = 1.6;
+    g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.stroke();
+    line([[-13, -5.5], [-9, -12.5], [-1, -14.8], [8, -13]], '#e8e4f0aa', 1.3);
+  } else if (kind === 'block') {
+    const f = g.createLinearGradient(-14, -16, 14, 16);
+    f.addColorStop(0, '#f3fcffee'); f.addColorStop(0.4, '#a9dcf4d8'); f.addColorStop(0.55, '#d9f4ffe0'); f.addColorStop(1, '#5fa6d2e6');
+    g.fillStyle = f;
+    g.fillRect(-14, -16, 28, 32);
+    line([[-14, -16], [-8.5, -10.5], [-8.5, 10], [-14, 16]], '#ffffff88', 1);
+    line([[14, -16], [8.5, -10.5], [8.5, 10], [14, 16]], '#3f86b488', 1);
+    line([[-8.5, -10.5], [8.5, -10.5]], '#ffffffcc', 1);
+    line([[-8.5, 10], [8.5, 10]], '#4a90be88', 1);
+    line([[-4, 5], [3, -6]], '#ffffffdd', 2.4);
+    line([[1, 6], [5, 0]], '#ffffffaa', 1.4);
+    for (let i = 0; i < 7; i++) { g.fillStyle = '#ffffffaa'; g.beginPath(); g.arc(rand() * 16 - 8, rand() * 18 - 9, 0.5 + rand() * 1.1, 0, 7); g.fill(); }
+    line([[-14, -16], [14, -16], [14, 16], [-14, 16], [-14, -16]], '#eefaff', 1.8);
+  } else if (kind === 'rubble') {
+    g.fillStyle = '#241f30';
+    g.fillRect(-16, -16, 32, 32);
+    const row = [[-16, -16, 13, 10], [-2, -16, 18, 11], [-16, -5, 19, 11], [4, -4, 12, 10], [-16, 7, 11, 9], [-4, 7, 20, 9]];
+    for (const [x, y, w, h] of row) {
+      g.fillStyle = ['#8a8296', '#766e85', '#9a92a5'][Math.floor(rand() * 3)];
+      g.beginPath(); g.roundRect(x + 0.7, y + 0.7, w - 1.4, h - 1.4, 3.4); g.fill();
+      blot(g, x + w * 0.4, y + 2, w * 0.5, '#ffffff', 0.16);
+    }
+    for (let i = 0; i < 5; i++) wash(g, rand() * 32 - 16, rand() * 32 - 16, 10, rand() < 0.5 ? t.wash : t.edge, 0.25, rand);
+    line([[-3, -16], [1, -7], [-5, 1], [0, 9], [-3, 16]], '#120f1a', 2);
+    line([[1, -7], [9, -3]], '#120f1a', 1.6);
+    line([[-5, 1], [-12, 6]], '#120f1a', 1.6);
+  } else {
+    // a mirror in a wooden frame; the shining line is the side that turns the light
+    const s = kind === 'mirror/' ? 1 : -1;
+    g.fillStyle = '#2b2733d8';
+    g.fillRect(-14, -14, 28, 28);
+    line([[-12.4, -12.4], [12.4, -12.4], [12.4, 12.4], [-12.4, 12.4], [-12.4, -12.4]], '#8d6a45', 3);
+    line([[-14, -14], [14, -14], [14, 14], [-14, 14], [-14, -14]], '#36241b', 1.2);
+    line([[-10.5 * s, 10.5], [10.5 * s, -10.5]], '#1c4660', 7);
+    line([[-10.5 * s, 10.5], [10.5 * s, -10.5]], '#bfeaff', 4.6);
+    line([[-10 * s, 9.2], [9.2 * s, -10]], '#ffffff', 1.5);
+  }
+  return c;
 }
 
 /** Cracked blocks are separate sprites because they can break. */

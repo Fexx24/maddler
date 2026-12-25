@@ -53,9 +53,10 @@ export function replay(sim: Sim, path: Input[], goal: (s: Sim) => boolean, each?
 /**
  * Exhaustive search over real inputs that expands rarely visited places first.
  * With `score` it prefers states with a low score, which is much faster when something has to be pushed far.
+ * With `diving` a death counts as reaching the goal.
  * `goal` runs after every step; deaths and leaving `rooms` are dead ends.
  */
-export function solve(sim: Sim, goal: (s: Sim) => boolean, opts: { rooms?: string[]; forms?: Form[]; seconds?: number; coarse?: boolean; score?: (s: Sim) => number; dead?: (s: Sim) => boolean } = {}): Solution {
+export function solve(sim: Sim, goal: (s: Sim) => boolean, opts: { rooms?: string[]; forms?: Form[]; seconds?: number; coarse?: boolean; score?: (s: Sim) => number; dead?: (s: Sim) => boolean; diving?: boolean } = {}): Solution {
   const actions = ACTIONS.map((a, i) => ({ a, i })).filter(({ a }) => !a.form || !opts.forms || opts.forms.includes(a.form));
   const nodes = [{ snap: sim.snapshot(), parent: -1, action: -1 }];
   const seen = new Set([keyOf(sim, opts.coarse)]);
@@ -78,6 +79,7 @@ export function solve(sim: Sim, goal: (s: Sim) => boolean, opts: { rooms?: strin
       for (let f = 0; f < HOLD && !dead && !won; f++) {
         sim.step(f === 0 ? act : { ...act, form: undefined });
         dead = sim.events.some((e) => e.type === 'die' || (e.type === 'denied' && f === 0)) || !!opts.dead?.(sim);
+        if (opts.diving && sim.events.some((e) => e.type === 'die')) return { solved: true, exhausted: false, states: nodes.length, path: [] };
         won = !dead && goal(sim);
       }
       if (won) {

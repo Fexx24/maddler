@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 40, "height": 22, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 22, "properties": [{"name": "theme", "type": "string", "value": "coral"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 40, "height": 22, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 23, "properties": [{"name": "theme", "type": "string", "value": "coral"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 40, "height": 22, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -37,6 +37,7 @@
 {"id": 11, "name": "", "type": "well", "x": 928, "y": 576, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 20, "name": "", "type": "well", "x": 32, "y": 160, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 21, "name": "", "type": "well", "x": 288, "y": 288, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
+{"id": 22, "name": "", "type": "sun", "x": 128, "y": 64, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "dir", "type": "string", "value": "down"}]}, 
 {"id": 12, "name": "", "type": "chest", "x": 96, "y": 576, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "card", "type": "string", "value": "guard"}]}, 
 {"id": 13, "name": "", "type": "coin", "x": 392.0, "y": 264.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 14, "name": "", "type": "coin", "x": 552.0, "y": 264.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 

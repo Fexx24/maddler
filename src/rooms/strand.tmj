@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 36, "height": 17, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 15, "properties": [{"name": "theme", "type": "string", "value": "sea"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 36, "height": 17, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 17, "properties": [{"name": "theme", "type": "string", "value": "sea"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 36, "height": 17, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -22,7 +22,7 @@
 {"id": 1, "name": "", "type": "door", "x": 96, "y": 384, "width": 32, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "sea:moon,sea:flow,sea:light"}]}, 
 {"id": 2, "name": "", "type": "start", "x": 256, "y": 448, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 3, "name": "", "type": "well", "x": 192, "y": 448, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
-{"id": 4, "name": "", "type": "tablet", "x": 160, "y": 432.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "gate2"}]}, 
+{"id": 16, "name": "", "type": "tablet", "x": 288, "y": 432.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "gate2"}]}, 
 {"id": 5, "name": "", "type": "crate", "x": 640, "y": 352, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 6, "name": "a", "type": "plate", "x": 352, "y": 472.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}, 
 {"id": 7, "name": "", "type": "door", "x": 800, "y": 224, "width": 32, "height": 160, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "a"}]}, 
