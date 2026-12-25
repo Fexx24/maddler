@@ -47,7 +47,7 @@ function blot(g: CanvasRenderingContext2D, x: number, y: number, r: number, colo
 }
 
 /** A wash without a rim, stretched and turned at random so it never reads as a circle. */
-function wash(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, a: number, rand: Rng) {
+export function wash(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, a: number, rand: Rng) {
   g.save();
   g.translate(x, y);
   g.rotate((rand() - 0.5) * 0.7);
@@ -86,12 +86,17 @@ export function paintSky(room: Room): HTMLCanvasElement {
   return c;
 }
 
+/** Height of the ridge of one layer of hills, in the coordinates of its picture. */
+export function ridge(room: Room, depth: number) {
+  const rand = rng(room.id + 'hill' + depth), p = [rand() * 9, rand() * 9, rand() * 9], base = (room.h + 80) * (0.42 + depth * 0.17);
+  return (x: number) => base + Math.sin(x / 170 + p[0]) * 46 + Math.sin(x / 61 + p[1]) * 17 + Math.sin(x / 23 + p[2]) * 5;
+}
+
 /** Layers of distant hills, each fading into mist at its foot. depth 0 = furthest. */
 export function paintHills(room: Room, depth: number): HTMLCanvasElement {
-  const t = themeOf(room), rand = rng(room.id + 'hill' + depth), w = room.w + 160, h = room.h + 80;
+  const t = themeOf(room), rand = rng(room.id + 'ground' + depth), top = ridge(room, depth), w = room.w + 160, h = room.h + 80;
   const [c, g] = canvas(w, h);
-  const base = h * (0.42 + depth * 0.17), p = [rand() * 9, rand() * 9, rand() * 9];
-  const top = (x: number) => base + Math.sin(x / 170 + p[0]) * 46 + Math.sin(x / 61 + p[1]) * 17 + Math.sin(x / 23 + p[2]) * 5;
+  const base = h * (0.42 + depth * 0.17);
   const f = g.createLinearGradient(0, base - 60, 0, h);
   f.addColorStop(0, alpha(depth === 2 ? t.wash : t.sky[1], 0.55 + depth * 0.12));
   f.addColorStop(0.55, alpha(t.sky[1], 0.3));
@@ -102,18 +107,6 @@ export function paintHills(room: Room, depth: number): HTMLCanvasElement {
   for (let x = 0; x <= w; x += 4) g.lineTo(x, top(x) + rand() * 2.5);
   g.lineTo(w, h);
   g.fill();
-  // slender shapes on the ridge: trees, spires or pipes depending on how they are read
-  g.strokeStyle = g.fillStyle;
-  for (let i = 0; i < 9 + depth * 4; i++) {
-    const x = rand() * w, y = top(x) + 6, len = (24 + rand() * 60) * (0.6 + depth * 0.35), lean = (rand() - 0.5) * 14;
-    g.lineWidth = 1.5 + rand() * 2 + depth;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.quadraticCurveTo(x, y - len * 0.6, x + lean, y - len);
-    g.stroke();
-    if (t.growth !== 'ember' && t.growth !== 'deep')
-      for (let k = 0; k < 5; k++) rough(g, x + lean * (0.5 + k * 0.12) + (rand() - 0.5) * 18, y - len * (0.6 + k * 0.11), 4 + rand() * 8, rand);
-  }
   g.globalCompositeOperation = 'source-atop';
   for (let i = 0; i < 26; i++) wash(g, rand() * w, base + rand() * h * 0.4, 30 + rand() * 90, rand() < 0.5 ? t.sky[2] : t.sky[0], 0.18, rand);
   return c;
@@ -169,7 +162,7 @@ export function paintTerrain(room: Room): HTMLCanvasElement {
     for (let x = 0; x < room.cols; x++) {
       const px = x * TILE, py = y * TILE, tile = room.tiles[y * room.cols + x];
       if (rock(x, y) && inside(x, y - 1) && !rock(x, y - 1)) topping(g, t, px, py, rand);
-      if (rock(x, y) && inside(x, y + 1) && !rock(x, y + 1) && rand() < 0.55) hanging(g, t, px, py + TILE, rand);
+      if (t.growth === 'snow' && rock(x, y) && inside(x, y + 1) && !rock(x, y + 1) && rand() < 0.55) icicles(g, t, px, py + TILE, rand);
       if (tile === T.grate) grate(g, t, px, py, rock(x, y - 1) || rock(x, y + 1) || room.tiles[(y - 1) * room.cols + x] === T.grate);
       if (tile === T.thorn) thorns(g, t, px, py, rand);
     }
@@ -184,36 +177,17 @@ function topping(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, ra
   g.lineTo(x + TILE + 1, y - 0.5);
   for (let i = 8; i >= 0; i--) g.lineTo(x + (i / 8) * TILE + (i === 8 ? 1 : i === 0 ? -1 : 0), y + thick * (0.45 + rand() * 0.8));
   g.fill();
-  if (t.growth !== 'moss') return;
-  g.lineWidth = 1.3;
-  for (let i = 0; i < 7; i++) {
-    const gx = x + rand() * TILE, len = 3 + rand() * 7;
-    g.strokeStyle = alpha(rand() < 0.3 ? t.glow : t.edge, 0.85);
-    g.beginPath();
-    g.moveTo(gx, y + 1);
-    g.quadraticCurveTo(gx, y - len * 0.6, gx + (rand() - 0.5) * 6, y - len);
-    g.stroke();
-  }
 }
 
-function hanging(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, rand: Rng) {
+function icicles(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, rand: Rng) {
+  g.fillStyle = alpha(t.edge, 0.7);
   for (let i = 0; i < 3; i++) {
     const gx = x + 3 + rand() * 26, len = 4 + rand() * 13;
-    if (t.growth === 'snow') {
-      g.fillStyle = alpha(t.edge, 0.7);
-      g.beginPath();
-      g.moveTo(gx - 2.5, y - 1);
-      g.lineTo(gx + 2.5, y - 1);
-      g.lineTo(gx, y + len);
-      g.fill();
-    } else {
-      g.strokeStyle = alpha(t.growth === 'moss' ? t.edge : t.wash, 0.6);
-      g.lineWidth = 1.4;
-      g.beginPath();
-      g.moveTo(gx, y - 1);
-      g.quadraticCurveTo(gx + 3, y + len * 0.5, gx, y + len);
-      g.stroke();
-    }
+    g.beginPath();
+    g.moveTo(gx - 2.5, y - 1);
+    g.lineTo(gx + 2.5, y - 1);
+    g.lineTo(gx, y + len);
+    g.fill();
   }
 }
 
@@ -297,90 +271,39 @@ export function paintPuff(size: number, hard: boolean): HTMLCanvasElement {
 }
 
 /**
- * Maddler: a hooded figure, painted as one clear silhouette with a lit rim, that dissolves into mist.
- * Eyes and the broken ring behind him are drawn live. Drawn at double size; the face is at (320, 150).
+ * Maddler's core: a tall billow of smoke without head, neck or shoulders. The scene adds moving smoke on top,
+ * two eyes and the broken ring.
  */
 export function paintMaddler(): HTMLCanvasElement {
-  const rand = rng('maddler'), w = 640, h = 560, m = w / 2, [c, g] = canvas(w * RES, h * RES);
-  g.scale(RES, RES);
-  g.lineCap = g.lineJoin = 'round';
-
-  const side = (s: number) => {
-    g.bezierCurveTo(m + s * 40, 44, m + s * 74, 92, m + s * 76, 150); // hood
-    g.bezierCurveTo(m + s * 77, 186, m + s * 62, 204, m + s * 72, 220); // neck
-    g.bezierCurveTo(m + s * 122, 232, m + s * 158, 262, m + s * 176, 330); // shoulder
-    g.bezierCurveTo(m + s * 196, 410, m + s * 214, 480, m + s * 268, h); // sleeve
-  };
-  const figure = () => {
-    g.beginPath();
-    g.moveTo(m, 34);
-    side(1);
-    g.lineTo(m - 268, h); // along the hem, then the left side from bottom to top
-    g.bezierCurveTo(m - 214, 480, m - 196, 410, m - 176, 330);
-    g.bezierCurveTo(m - 158, 262, m - 122, 232, m - 72, 220);
-    g.bezierCurveTo(m - 62, 204, m - 77, 186, m - 76, 150);
-    g.bezierCurveTo(m - 74, 92, m - 40, 44, m, 34);
-    g.closePath();
-  };
-
-  const body = g.createLinearGradient(0, 30, 0, h);
-  body.addColorStop(0, '#2a2450');
-  body.addColorStop(0.3, '#17142f');
-  body.addColorStop(1, '#0c0b1c');
-  g.fillStyle = body;
-  figure();
-  g.fill();
-
-  g.save();
-  figure();
-  g.clip();
-  for (let i = 0; i < 60; i++) wash(g, m + (rand() - 0.5) * 460, 40 + rand() * 500, 30 + rand() * 70, rand() < 0.5 ? '#3d3570' : '#080714', 0.16, rand);
-  // long folds that fall from the neck and spread towards the hem
-  for (let i = 0; i < 34; i++) {
-    const k = (i / 33) * 2 - 1 + (rand() - 0.5) * 0.05, y = 232 + Math.abs(k) * 48, light = i % 3 === 0;
-    for (let n = 0; n < 4; n++) {
-      g.strokeStyle = alpha(light ? '#7d74bd' : '#04030b', light ? 0.07 : 0.13);
-      g.lineWidth = 2 + n * 4;
-      g.beginPath();
-      g.moveTo(m + k * 66, y);
-      g.bezierCurveTo(m + k * 112, y + 80, m + k * 168, y + 170, m + k * 240, h);
-      g.stroke();
-    }
+  const rand = rng('maddler'), w = 640, h = 560, [c, g] = canvas(w, h);
+  const half = (y: number) => 24 + 74 * Math.min(1, y / 130) ** 0.7 + Math.max(0, (y - 130) / 430) ** 0.8 * 150 + Math.sin(y / 34) * 11;
+  const drift = (y: number) => Math.sin(y / 72) * 16; // the column meanders
+  for (let i = 0; i < 1900; i++) {
+    const y = 30 + rand() ** 0.75 * (h - 60), spread = rand() + rand() - 1, fade = 1 - Math.max(0, (y - 230) / 300);
+    g.fillStyle = alpha(rand() < 0.14 ? '#3a3166' : rand() < 0.2 ? '#1c1a3c' : '#090816', (0.07 + 0.2 * fade) * (1 - Math.abs(spread) * 0.5));
+    rough(g, w / 2 + drift(y) + spread * half(y), y, 9 + rand() * 20 + (y / h) * 16, rand);
   }
-  // moonlight along the outline: wide and faint first, then narrow and bright
-  for (const [width, a] of [[26, 0.05], [15, 0.08], [7, 0.16], [2.6, 0.5]]) {
-    g.strokeStyle = alpha('#a9b6f2', a);
-    g.lineWidth = width;
-    for (const s of [-1, 1]) {
-      g.beginPath();
-      g.moveTo(m, 34);
-      side(s);
-      g.stroke();
-    }
+  for (let i = 0; i < 60; i++) {
+    const y = 40 + rand() * 380, s = rand() < 0.5 ? -1 : 1;
+    wash(g, w / 2 + drift(y) + s * half(y) * (0.5 + rand() * 0.6), y, 26 + rand() * 40, rand() < 0.5 ? '#4c447f' : '#0a0918', 0.2, rand);
   }
-  g.restore();
-
-  // the hollow of the hood, with a soft inner fold around it
-  for (const [grow, color, a] of [[13, '#4a4286', 0.5], [7, '#1b1738', 0.9], [0, '#030208', 1]] as const) {
-    g.fillStyle = alpha(color, a);
-    g.beginPath();
-    g.moveTo(m, 78 - grow * 1.5);
-    for (const s of [1, -1]) {
-      if (s === 1) g.bezierCurveTo(m + 34 + grow, 88 - grow, m + 54 + grow, 122, m + 50 + grow, 160);
-      if (s === 1) g.bezierCurveTo(m + 46 + grow, 192, m + 20, 208 + grow, m, 212 + grow);
-      if (s === -1) g.bezierCurveTo(m - 20, 208 + grow, m - 46 - grow, 192, m - 50 - grow, 160);
-      if (s === -1) g.bezierCurveTo(m - 54 - grow, 122, m - 34 - grow, 88 - grow, m, 78 - grow * 1.5);
-    }
-    g.fill();
-  }
-
   g.globalCompositeOperation = 'destination-in';
-  const fade = g.createLinearGradient(0, 270, 0, h - 10);
-  fade.addColorStop(0, '#000000ff');
-  fade.addColorStop(0.55, '#00000099');
-  fade.addColorStop(1, '#00000000');
-  g.fillStyle = fade;
+  const f = g.createLinearGradient(0, 260, 0, h - 20);
+  f.addColorStop(0, '#000000ff');
+  f.addColorStop(1, '#00000000');
+  g.fillStyle = f;
   g.fillRect(0, 0, w, h);
+  return c;
+}
+
+/** One torn puff of smoke. */
+export function paintSmoke(seed: number): HTMLCanvasElement {
+  const rand = rng('smoke' + seed), n = 128, [c, g] = canvas(n, n);
+  for (let i = 0; i < 70; i++) {
+    const a = rand() * 7, d = rand() ** 0.7 * 34;
+    g.fillStyle = alpha(rand() < 0.3 ? '#41396f' : '#0f0d22', 0.05 + 0.13 * (1 - d / 40));
+    rough(g, n / 2 + Math.cos(a) * d, n / 2 + Math.sin(a) * d * 0.8, 8 + rand() * 16, rand);
+  }
   return c;
 }
 
@@ -424,12 +347,6 @@ function waterBody(g: CanvasRenderingContext2D, t: Theme) {
   env.addColorStop(1, alpha(t.sky[1], 0.5));
   g.fillStyle = env;
   g.fillRect(-20, -22, 40, 40);
-  g.fillStyle = alpha(t.ink, 0.28); // the horizon line, bent by the curve of the drop
-  g.beginPath();
-  g.moveTo(-15, -4);
-  g.quadraticCurveTo(0, 1, 15, -4);
-  g.quadraticCurveTo(0, -3, -15, -4);
-  g.fill();
   const caustic = g.createRadialGradient(4, 9, 0, 4, 9, 9); // light gathered at the bottom
   caustic.addColorStop(0, '#f4fff4e6');
   caustic.addColorStop(1, '#f4fff400');

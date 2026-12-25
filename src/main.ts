@@ -11,7 +11,7 @@ import { loadWorld } from './rooms';
 import './style.css';
 import { Controls } from './ui/controls';
 import { setMusic, sfx, unlockAudio } from './ui/sfx';
-import { loadSave, save } from './ui/store';
+import { loadSave, save, settings } from './ui/store';
 import { UI } from './ui/ui';
 
 const world = loadWorld();
@@ -44,6 +44,17 @@ function interact() {
   else ui.story([ui.t.tablets[String(o.props.key)]]);
 }
 
+/** Hands-on lesson at the very beginning: one instruction at a time, done when the player has done it. */
+const LESSON = ['move', 'jump', 'ice', 'steam', 'well', 'done'] as const;
+let lesson = -1;
+function learn(done: (typeof LESSON)[number]) {
+  if (LESSON[lesson] !== done) return;
+  lesson = done === 'done' ? -1 : lesson + 1;
+  if (LESSON[lesson] === 'done') setTimeout(() => learn('done'), 5000);
+}
+
+const showGuide = (button: string, done?: () => void) => ui.guide(sim.maxEnergy, button, done);
+
 function backToWell() {
   sim.die();
   const events = sim.events;
@@ -60,7 +71,7 @@ controls.onCommand = (c) => {
     else if (c === 'menu' && started) ui.close();
   } else if (c === 'interact') interact();
   else if (c === 'well') backToWell();
-  else if (c === 'menu') ui.menu(sim.progress, { well: backToWell, changed: persist });
+  else if (c === 'menu') ui.menu(sim.progress, { well: backToWell, changed: persist, guide: () => showGuide(ui.t.ui.close) });
 };
 document.getElementById('prompt')!.addEventListener('click', interact);
 document.getElementById('menuButton')!.addEventListener('click', () => controls.onCommand('menu'));
@@ -68,9 +79,12 @@ for (const type of ['pointerdown', 'keydown']) addEventListener(type, unlockAudi
 
 function onEvent(e: SimEvent) {
   const t = ui.t;
+  if (e.type === 'jump' || e.type === 'well') learn(e.type);
+  if (e.type === 'form' && !e.forced && e.form !== 'water') learn(e.form);
+  if (e.type === 'room') lesson = -1;
   switch (e.type) {
     case 'form': sfx[e.form](); break;
-    case 'denied': sfx.denied(); ui.toast(t.denied[e.reason]); break;
+    case 'denied': sfx.denied(); ui.toast(t.denied[e.reason]); if (e.reason === 'energy') ui.noSparks(); break;
     case 'jump': case 'land': case 'die': case 'coin': case 'break': case 'switch': case 'door': sfx[e.type](); break;
     case 'stomp': sfx.land(); break;
     case 'splash': sfx.water(); break;
@@ -93,13 +107,16 @@ function onEvent(e: SimEvent) {
 let started = false;
 function start(fresh: boolean) {
   started = true;
-  if (!fresh) return;
+  if (!fresh) {
+    if (!settings.guideSeen) showGuide(ui.t.ui.close);
+    return;
+  }
   sim.progress = newProgress(startPoint());
   sim.respawn();
   sim.events = [];
   scene.showRoom();
   persist();
-  ui.story(ui.t.intro);
+  ui.story(ui.t.intro, () => showGuide(ui.t.ui.try, () => { lesson = 0; }));
 }
 
 const hooks: Hooks = {
@@ -112,8 +129,10 @@ const hooks: Hooks = {
     controls.pollGamepad();
     const riddles = sim.boss.index >= 0 && !sim.isDone('boss');
     setMusic({ theme: sim.room.theme, grip: started && (ui.speaking || riddles) });
+    if (lesson === 0 && Math.abs(sim.player.vx) > 100) learn('move');
+    ui.hint(ui.open || sim.nearby() ? undefined : LESSON[lesson]);
     const near = started && !ui.open ? sim.nearby() : undefined;
-    ui.hud(sim.progress.coins, sim.player.form, sim.player.energy, near && (near.type === 'shop' ? 'trade' : 'read'));
+    ui.hud(sim.progress.coins, sim.player.form, sim.player.energy, sim.maxEnergy, near && (near.type === 'shop' ? 'trade' : 'read'));
   },
 };
 

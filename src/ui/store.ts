@@ -10,13 +10,13 @@ const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } ca
 export const loadSave = () => deserialize(read(SAVE));
 export const save = (p: Progress) => write(SAVE, serialize(p));
 
-export interface Settings { lang: Lang; sound: boolean; music: boolean }
+export interface Settings { lang: Lang; sound: boolean; music: boolean; guideSeen: boolean }
 
 export const settings: Settings = (() => {
-  const fallback: Settings = { lang: navigator.language.startsWith('de') ? 'de' : 'en', sound: true, music: true };
+  const fallback: Settings = { lang: navigator.language.startsWith('de') ? 'de' : 'en', sound: true, music: true, guideSeen: false };
   try {
     const s = JSON.parse(read(SETTINGS) ?? '{}');
-    return { lang: s.lang === 'de' || s.lang === 'en' ? s.lang : fallback.lang, sound: s.sound !== false, music: s.music !== false };
+    return { lang: s.lang === 'de' || s.lang === 'en' ? s.lang : fallback.lang, sound: s.sound !== false, music: s.music !== false, guideSeen: s.guideSeen === true };
   } catch { return fallback; }
 })();
 export const saveSettings = () => write(SETTINGS, JSON.stringify(settings));

@@ -6,8 +6,11 @@ interface Texts {
   ui: Record<
     'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'sound' | 'music' | 'on' | 'off' |
     'language' | 'coins' | 'slots' | 'noCards' | 'equipped' | 'equip' | 'full' | 'soldOut' | 'toWell' | 'menu' | 'read' | 'trade' |
-    'gotCard' | 'gotCoins' | 'gotAbility' | 'rotate' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump', string>;
+    'gotCard' | 'gotCoins' | 'gotAbility' | 'rotate' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' | 'sparks' | 'try', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
+  /** Per form: what it can do, what to watch out for. */
+  guide: { title: string; forms: Record<'water' | 'ice' | 'steam', [can: string, but: string]>; sparksTitle: string; sparks: string };
+  steps: Record<'move' | 'jump' | 'ice' | 'steam' | 'well' | 'done', [keyboard: string, touch: string]>;
   denied: Record<'energy' | 'zone' | 'space' | 'air', string>;
   cards: Record<CardId, [name: string, effect: string]>;
   shop: Record<string, [name: string, effect: string]>;
@@ -30,11 +33,29 @@ const de: Texts = {
     menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotAbility: 'Neue Fähigkeit',
     rotate: 'Dreh dein Gerät ins Querformat.', controls: 'Steuerung',
     keys: 'A/D oder Pfeile: bewegen · Leertaste: springen · 1/2/3: Wasser/Eis/Dampf · S: tauchen, stampfen · E: lesen, handeln · R: zurück zur Quelle · Esc: Menü',
-    left: 'Links', right: 'Rechts', down: 'Runter', jump: 'Springen',
+    left: 'Links', right: 'Rechts', down: 'Runter', jump: 'Springen', guide: 'Gestalten', sparks: 'Funken', try: 'Ausprobieren',
   },
   forms: { water: 'Wasser', ice: 'Eis', steam: 'Dampf' },
+  guide: {
+    title: 'Nims drei Gestalten',
+    forms: {
+      water: ['Springt am höchsten, passt durch Gitter, löscht Feuer und kann tauchen.', 'Dornen sind tödlich. Zu leicht für Druckplatten.'],
+      ice: ['Schwer: drückt Platten, widersteht Dornen und Wind, rutscht mit Schwung.', 'Springt kaum und passt nicht durch Gitter.'],
+      steam: ['Steigt von selbst auf, durch Gitter hindurch, und dreht Turbinen.', 'Hält nur gut zwei Sekunden, dann wird er kostenlos wieder zu Wasser. Feuer ist tödlich.'],
+    },
+    sparksTitle: 'Jeder Wechsel kostet einen Funken',
+    sparks: 'Die Sterne um Nim und oben links zeigen, wie oft du noch wechseln kannst. Eine Quelle füllt alle wieder auf. Hitze und Kälte verwandeln dich kostenlos.',
+  },
+  steps: {
+    move: ['Lauf mit A und D oder den Pfeiltasten.', 'Lauf mit den Pfeilen links.'],
+    jump: ['Spring mit der Leertaste.', 'Spring mit der großen Taste rechts.'],
+    ice: ['Drück 2 und werde zu Eis. Achte auf die Sterne: Einer erlischt.', 'Tippe den Würfel an und werde zu Eis. Achte auf die Sterne: Einer erlischt.'],
+    steam: ['Drück 3 und werde zu Dampf. Er steigt auf und regnet bald wieder ab.', 'Tippe die Wellen an und werde zu Dampf. Er steigt auf und regnet bald wieder ab.'],
+    well: ['Berühre die leuchtende Quelle. Sie füllt deine Funken auf.', 'Berühre die leuchtende Quelle. Sie füllt deine Funken auf.'],
+    done: ['Alle Funken sind zurück. Die Welt wartet rechts.', 'Alle Funken sind zurück. Die Welt wartet rechts.'],
+  },
   denied: {
-    energy: 'Keine Kraft mehr. Eine Quelle füllt dich auf.', zone: 'Hier bestimmt die Luft deine Gestalt.',
+    energy: 'Keine Funken mehr. Eine Quelle füllt dich auf.', zone: 'Hier bestimmt die Luft deine Gestalt.',
     space: 'Im Gitter kannst du nicht gefrieren.', air: 'Dampf braucht erst wieder festen Boden.',
   },
   cards: {
@@ -99,9 +120,27 @@ const en: Texts = {
     menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotAbility: 'New ability',
     rotate: 'Turn your device sideways.', controls: 'Controls',
     keys: 'A/D or arrows: move · Space: jump · 1/2/3: water/ice/steam · S: dive, slam · E: read, trade · R: back to the well · Esc: menu',
-    left: 'Left', right: 'Right', down: 'Down', jump: 'Jump',
+    left: 'Left', right: 'Right', down: 'Down', jump: 'Jump', guide: 'Forms', sparks: 'Sparks', try: 'Try it',
   },
   forms: { water: 'Water', ice: 'Ice', steam: 'Steam' },
+  guide: {
+    title: 'Nim’s three forms',
+    forms: {
+      water: ['Jumps highest, slips through grates, puts out fire and can dive.', 'Thorns are deadly. Too light for pressure plates.'],
+      ice: ['Heavy: presses plates, ignores thorns and wind, slides with momentum.', 'Barely jumps and does not fit through grates.'],
+      steam: ['Rises by itself, straight through grates, and turns turbines.', 'Lasts just over two seconds, then turns back into water for free. Fire is deadly.'],
+    },
+    sparksTitle: 'Every change costs one spark',
+    sparks: 'The stars around Nim and at the top left show how many changes you have left. A well refills them all. Heat and cold change you for free.',
+  },
+  steps: {
+    move: ['Move with A and D or the arrow keys.', 'Move with the arrows on the left.'],
+    jump: ['Jump with the space bar.', 'Jump with the large button on the right.'],
+    ice: ['Press 2 to become ice. Watch the stars: one goes out.', 'Tap the cube to become ice. Watch the stars: one goes out.'],
+    steam: ['Press 3 to become steam. It rises and soon rains back down.', 'Tap the waves to become steam. It rises and soon rains back down.'],
+    well: ['Touch the glowing well. It refills your sparks.', 'Touch the glowing well. It refills your sparks.'],
+    done: ['All sparks are back. The world is waiting to the right.', 'All sparks are back. The world is waiting to the right.'],
+  },
   denied: {
     energy: 'No sparks left. A well will refill you.', zone: 'Here the air decides your form.',
     space: 'You cannot freeze inside a grate.', air: 'Steam needs solid ground first.',

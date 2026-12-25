@@ -22,6 +22,7 @@ const ICONS: Record<Form | 'left' | 'right' | 'down' | 'jump', string> = {
   steam: '<path d="M7 20c-3-3 3-5 0-8s2-5 1-8M13 20c-3-3 3-5 0-8s2-5 1-8M19 20c-3-3 3-5 0-8s2-5 1-8"/>',
   left: '<path d="m15 5-7 7 7 7"/>', right: '<path d="m9 5 7 7-7 7"/>', down: '<path d="m5 9 7 7 7-7"/>', jump: '<path d="m5 15 7-7 7 7"/>',
 };
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1.5 3 7.5 7.5 3-7.5 3-3 7.5-3-7.5-7.5-3 7.5-3Z"/></svg>';
 const icon = (n: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
 /** All text and menus are HTML on top of the canvas: sharp, translatable, usable with screen readers. */
@@ -63,11 +64,14 @@ export class UI {
       b.setAttribute('aria-label', u[b.dataset.hold as 'left' | 'right' | 'down' | 'jump']));
   }
 
-  hud(coins: number, form: Form, energy: number, prompt: 'read' | 'trade' | undefined) {
-    const state = `${coins}|${form}|${energy}|${prompt}|${settings.lang}`;
+  hud(coins: number, form: Form, energy: number, max: number, prompt: 'read' | 'trade' | undefined) {
+    const state = `${coins}|${form}|${energy}/${max}|${prompt}|${settings.lang}`;
     if (state === this.shown) return;
     this.shown = state;
     $('coins').textContent = String(coins);
+    const s = $('sparks');
+    s.innerHTML = Array.from({ length: max }, (_, i) => `<i class="${i < energy ? 'full' : ''}">${STAR}</i>`).join('');
+    s.setAttribute('aria-label', `${this.t.ui.sparks}: ${energy}/${max}`);
     this.touch.querySelectorAll<HTMLElement>('[data-form]').forEach((b) => {
       b.classList.toggle('current', b.dataset.form === form);
       b.classList.toggle('empty', energy < 1 && b.dataset.form !== form);
@@ -90,6 +94,21 @@ export class UI {
   }
   hush() { clearTimeout(this.voiceTimer); $('voice').classList.remove('on'); }
   get speaking() { return $('voice').classList.contains('on'); }
+
+  /** One line of guidance at the bottom of the picture. Empty text hides it. */
+  hint(step?: keyof typeof TEXT.de.steps) {
+    const text = step ? this.t.steps[step][document.body.classList.contains('touch') ? 1 : 0] : '';
+    if (text) $('hint').textContent = text;
+    $('hint').classList.toggle('on', !!text);
+  }
+
+  /** Draws the eye to the spark display when there is none left. */
+  noSparks() {
+    const s = $('sparks');
+    s.classList.remove('shake');
+    void s.offsetWidth;
+    s.classList.add('shake');
+  }
 
   toast(text: string) {
     const t = $('toast');
@@ -165,6 +184,28 @@ export class UI {
     this.show('story', [el('p', '', page), next], done);
   }
 
+  /** What the three forms can do and what a change costs. Also available from the menu. */
+  guide(max: number, button: string, done?: () => void) {
+    settings.guideSeen = true;
+    saveSettings();
+    const g = this.t.guide, list = el('div', 'forms');
+    FORMS.forEach((f, i) => {
+      const item = el('div', `form ${f}`), sign = el('div', 'sign');
+      sign.innerHTML = icon(f);
+      const name = el('h3', '', this.t.forms[f]);
+      name.append(el('kbd', '', String(i + 1)));
+      item.append(sign, name, el('p', '', g.forms[f][0]), el('p', 'but', g.forms[f][1]));
+      list.append(item);
+    });
+    const cost = el('div', 'cost'), stars = el('div', 'stars'), words = el('div');
+    stars.innerHTML = Array.from({ length: max }, (_, i) => `<i class="${i < max - 1 ? 'full' : 'spent'}">${STAR}</i>`).join('');
+    words.append(el('h3', '', g.sparksTitle), el('p', '', g.sparks));
+    cost.append(stars, words);
+    const b = this.button(button, () => this.close(), 'primary');
+    b.dataset.focus = '';
+    this.show('guide', [el('h2', '', g.title), list, cost, b], done);
+  }
+
   reward(label: string, name: string, effect: string) {
     sfx.reward();
     const b = this.button(this.t.ui.close, () => this.close(), 'primary');
@@ -186,12 +227,13 @@ export class UI {
     return p.cards.length ? list : el('p', 'hint', u.noCards);
   }
 
-  menu(p: Progress, act: { well: () => void; changed: () => void }) {
+  menu(p: Progress, act: { well: () => void; changed: () => void; guide: () => void }) {
     const u = this.t.ui, redraw = () => { act.changed(); this.menu(p, act); };
     const back = this.button(u.back, () => this.close(), 'primary');
     back.dataset.focus = '';
     const row = el('div', 'row');
     row.append(back, this.button(u.toWell, () => { this.close(); act.well(); }),
+      this.button(u.guide, act.guide),
       this.button(`${u.sound}: ${settings.sound ? u.on : u.off}`, () => { settings.sound = !settings.sound; saveSettings(); redraw(); }),
       this.button(`${u.music}: ${settings.music ? u.on : u.off}`, () => { settings.music = !settings.music; saveSettings(); applyMusicSetting(); redraw(); }),
       this.langButton(redraw));

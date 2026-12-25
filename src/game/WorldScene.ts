@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { T, type RoomObject } from '../core/room';
 import type { Form, Input, Sim, SimEvent } from '../core/sim';
 import { HALF, STEP, TILE } from '../core/tuning';
-import { NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPaper, paintPuff, paintSky, paintTerrain, RES, themeOf, type Theme } from './paint';
+import { breeze, driftFleck, dropWidth, growBlades, paintMistBank, paintTree, scatter, Slosh, type Blade, type Fleck } from './nature';
+import { NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPaper, paintPuff, paintSky, paintSmoke, paintTerrain, RES, ridge, rng, themeOf, type Theme } from './paint';
 
 export const VIEW = { w: 960, h: 540 };
 const FORM_COLOR: Record<Form, number> = { water: 0x4fc4bf, ice: 0xcfe9f6, steam: 0xf2b5a7 };
@@ -35,7 +36,14 @@ export class WorldScene extends Phaser.Scene {
   private mist: Phaser.GameObjects.Image[] = [];
   private halo!: Phaser.GameObjects.Image;
   private glows: Phaser.GameObjects.Image[] = [];
-  private motes!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private air!: Phaser.GameObjects.Graphics;
+  private grass!: Phaser.GameObjects.Graphics;
+  private flecks: Fleck[] = [];
+  private blades: Blade[] = [];
+  private trees: { img: Phaser.GameObjects.Image; x: number; y: number; depth: number; stiff: number }[] = [];
+  private banks: { img: Phaser.GameObjects.Image; speed: number }[] = [];
+  private smoke: { img: Phaser.GameObjects.Image; age: number; life: number; x: number; y: number; spin: number }[] = [];
+  private slosh = new Slosh();
   private burst!: Phaser.GameObjects.Particles.ParticleEmitter;
   private squash = 0;
   private morph = 0;
@@ -63,6 +71,9 @@ export class WorldScene extends Phaser.Scene {
 
     this.textures.addCanvas('robe', paintMaddler());
     this.robe = this.add.image(0, 0, 'robe').setOrigin(0.5, 150 / 560).setDepth(4.5).setVisible(false);
+    for (let i = 0; i < 3; i++) this.textures.addCanvas(`smoke${i}`, paintSmoke(i));
+    for (let i = 0; i < 30; i++)
+      this.smoke.push({ img: this.add.image(0, 0, `smoke${i % 3}`).setDepth(i % 4 ? 4.55 : 4.45), age: i / 30, life: 3.5 + (i % 5) * 0.7, x: Math.random() * 2 - 1, y: Math.random(), spin: Math.random() - 0.5 });
     this.ring = this.add.graphics().setDepth(4.4);
     this.eyes = this.add.graphics().setDepth(4.7);
     for (let i = 0; i < 2; i++) this.eyeGlow.push(this.add.image(0, 0, 'puff').setTint(0xffb65c).setBlendMode('ADD').setDepth(4.6));
@@ -74,10 +85,8 @@ export class WorldScene extends Phaser.Scene {
     this.body = this.add.image(0, 0, 'puff').setDepth(10.5);
     this.hero = this.add.graphics().setDepth(11);
     this.front = this.add.graphics().setDepth(12);
-    this.motes = this.add.particles(0, 0, 'dot', {
-      lifespan: 7000, speedX: { min: -8, max: 8 }, speedY: { min: -12, max: 6 }, scale: { min: 0.05, max: 0.15 },
-      alpha: { onUpdate: (_p: unknown, _k: string, t: number) => Math.sin(t * Math.PI) * 0.5 }, emitting: false,
-    }).setDepth(13);
+    this.air = this.add.graphics().setDepth(13);
+    this.grass = this.add.graphics().setDepth(6.5);
     this.burst = this.add.particles(0, 0, 'dot', {
       lifespan: { min: 300, max: 700 }, speed: { min: 30, max: 170 }, gravityY: 260, scale: { start: 0.35, end: 0 }, emitting: false,
     }).setDepth(13);
@@ -108,6 +117,26 @@ export class WorldScene extends Phaser.Scene {
     };
     image('sky', paintSky(room), 0).setPosition(-40, -40);
     for (let d = 0; d < 3; d++) this.hills.push(image(`hill${d}`, paintHills(room, d), 1 + d));
+    const rand = rng(room.id + 'trees');
+    this.trees = [];
+    this.banks = [];
+    for (let d = 0; d < 3; d++) {
+      const top = ridge(room, d);
+      for (let v = 0; v < 3; v++) { const key = `tree${d}${v}_${n}`; this.textures.addCanvas(key, paintTree(this.theme, d, v)); this.textures_.push(key); }
+      for (let i = 0; i < 9 + d * 4; i++) {
+        const x = rand() * (room.w + 160), img = this.add.image(0, 0, `tree${d}${i % 3}_${n}`).setOrigin(0.5, 1).setDepth(1 + d - 0.05);
+        img.setScale((0.45 + rand() * 0.5) * (0.7 + d * 0.25)).setFlipX(rand() < 0.5).setAlpha(0.55 + d * 0.15);
+        this.trees.push({ img, x, y: top(x) + 8, depth: d, stiff: 0.6 + rand() * 0.8 });
+        this.roomLayer.push(img);
+      }
+      for (let i = 0; i < 2; i++) {
+        const img = image(`bank${d}${i}`, paintMistBank(this.theme, d * 2 + i), 1.4 + d);
+        img.setPosition(rand() * room.w, room.h * (0.36 + d * 0.17) + rand() * 50).setScale(1.1 + rand() * 0.7, 0.8 + rand() * 0.5).setAlpha(0.75);
+        this.banks.push({ img, speed: 9 + d * 8 + rand() * 6 });
+      }
+    }
+    this.blades = growBlades(room, this.theme);
+    this.flecks = scatter(room, 44);
     image('rock', paintTerrain(room), 6).setScale(1 / RES);
 
     room.tiles.forEach((t, i) => {
@@ -141,8 +170,6 @@ export class WorldScene extends Phaser.Scene {
       if (o.type === 'ability') light(o, 0xffffff, 200, 0.7);
     }
     old.forEach((k) => this.textures.remove(k)); // only now, nothing uses them any more
-    this.motes.killAll();
-    this.motes.setParticleTint(num(this.theme.glow));
     this.cameras.main.setBounds(0, 0, room.w, room.h);
     this.prev = { x: sim.player.x, y: sim.player.y };
     this.follow(sim.player.x, sim.player.y);
@@ -155,8 +182,12 @@ export class WorldScene extends Phaser.Scene {
     this.hills.forEach((img, d) => img.setPosition(-80 - ((x - w / 2) / w) * (24 + d * 40), -40 - ((y - h / 2) / h) * (8 + d * 12)));
   }
 
-  update(_t: number, delta: number) {
-    const { sim } = this.hooks, dt = Math.min(delta / 1000, 0.1);
+  private clock = performance.now();
+
+  update() {
+    // Own clock: Phaser smooths and caps its delta, which turns low frame rates into slow motion.
+    const now = performance.now(), dt = Math.min((now - this.clock) / 1000, 0.25), { sim } = this.hooks;
+    this.clock = now;
     this.hooks.frame();
     if (this.hooks.running()) {
       this.acc += dt;
@@ -212,7 +243,8 @@ export class WorldScene extends Phaser.Scene {
     const { sim } = this.hooks, p = sim.player, t = this.time_;
     const x = this.prev.x + (p.x - this.prev.x) * mix, y = this.prev.y + (p.y - this.prev.y) * mix;
     this.follow(x, y);
-    if (Math.random() < dt * 9) this.motes.emitParticleAt(Math.random() * sim.room.w, Math.random() * sim.room.h, 1);
+    this.drawNature(x, y, t, dt);
+    this.slosh.update(p.vx, p.vy, dt);
     this.squash *= Math.exp(-dt * 9);
     this.morph = Math.max(0, this.morph - dt * 4);
 
@@ -228,6 +260,45 @@ export class WorldScene extends Phaser.Scene {
       l.setAlpha(gone ? 0 : (l.getData('a') as number) * (0.85 + Math.sin(t * 3 + o) * 0.12));
     }
   }
+
+  /** Everything that lives without Nim: trees, mist, grass and whatever floats in the air. */
+  private drawNature(nx: number, ny: number, t: number, dt: number) {
+    const { room } = this.hooks.sim, calm = this.stillness, p = this.hooks.sim.player;
+    for (const tree of this.trees) {
+      const hill = this.hills[tree.depth], x = hill.x + tree.x;
+      tree.img.setPosition(x, hill.y + tree.y).setRotation(((breeze(x, t) - 0.3) * 0.16 + Math.sin(t * 2.3 * tree.stiff + tree.x) * 0.014) * tree.stiff * calm);
+    }
+    for (const b of this.banks) {
+      b.img.x += b.speed * (0.4 + breeze(b.img.x, t)) * dt * calm;
+      if (b.img.x > room.w + 20) b.img.x = -b.img.displayWidth;
+    }
+
+    const g = this.grass;
+    g.clear();
+    for (const b of this.blades) {
+      const size = Math.abs(b.len), dx = b.x - nx, near = Math.abs(dx) < 24 && Math.abs(b.y - (ny + HALF)) < 14 ? 1 - Math.abs(dx) / 24 : 0;
+      // spring towards the wind; Nim pushes blades aside and drags them along
+      const want = b.lean + breeze(b.x, t) * size * 0.75 * calm + near * (Math.sign(dx) * 7 + p.vx * 0.045);
+      b.speed += ((want - b.bend) * 120 - b.speed * 11) * Math.min(dt, 0.033);
+      b.bend += b.speed * Math.min(dt, 0.033);
+      const mx = b.x + b.bend * 0.3, my = b.y - b.len * 0.55, ex = b.x + b.bend, ey = b.y - b.len + Math.min(size * 0.5, Math.abs(b.bend) * 0.25) * Math.sign(b.len);
+      g.lineStyle(b.width, num(b.color), b.alpha).lineBetween(b.x, b.y, mx, my).lineStyle(b.width * 0.7, num(b.color), b.alpha).lineBetween(mx, my, ex, ey);
+    }
+
+    const a = this.air, kind = this.theme.growth, glow = num(this.theme.glow);
+    a.clear();
+    for (const f of this.flecks) {
+      driftFleck(f, room, this.theme, t, dt * calm);
+      if (kind === 'moss') {
+        const turn = t * 1.6 + f.phase, w = 3.4 * f.depth, c = Math.cos(turn) * w, s = Math.sin(turn * 0.7) * w * 0.6;
+        a.fillStyle(f.phase < 3 ? glow : num(this.theme.edge), 0.6).fillTriangle(f.x - c, f.y - s, f.x + c, f.y + s, f.x - s, f.y + c * 0.5);
+      } else if (kind === 'snow') a.fillStyle(0xffffff, 0.65 * f.depth).fillCircle(f.x, f.y, 1.7 * f.depth);
+      else a.fillStyle(glow, (0.45 + Math.sin(t * 2.5 + f.phase) * 0.3) * f.depth).fillCircle(f.x, f.y, (kind === 'ember' ? 1.5 : 1.8) * f.depth);
+    }
+  }
+
+  /** Less movement for people who asked their system for it. */
+  private stillness = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.15 : 1;
 
   private drawPool(t: number) {
     const { room } = this.hooks.sim, g = this.front;
@@ -395,6 +466,7 @@ export class WorldScene extends Phaser.Scene {
         .setPosition(x, foot - 13 * h).setRotation(Phaser.Math.Clamp(-p.vx / 1400, -0.16, 0.16));
       const mid = foot - 11 * h;
       eyeY = mid + 1;
+      this.drawSlosh(g, x, foot - 13 * h, sx * pop - wob, h, this.body.rotation, t);
       g.fillStyle(0xffffff, 0.95).fillEllipse(x + gx * 0.7 - 5, mid - 5.5 + gy, 6.5, 4.2);
       g.fillStyle(0xffffff, 0.75).fillCircle(x + gx * 0.7 - 8.6, mid - 0.5 + gy, 1.3);
     } else if (p.form === 'ice') {
@@ -429,8 +501,44 @@ export class WorldScene extends Phaser.Scene {
     // energy: sparks that orbit the body
     for (let i = 0; i < sim.maxEnergy; i++) {
       const a = t * 0.9 + (i / sim.maxEnergy) * Math.PI * 2, ex = x + Math.cos(a) * 25, ey = y - 2 + Math.sin(a) * 21;
-      if (i < p.energy) g.fillStyle(0x2a2410, 0.5).fillCircle(ex, ey, 3.9).fillStyle(0xffe6a0).fillCircle(ex, ey, 2.9);
-      else g.lineStyle(1.2, 0xffffff, 0.4).strokeCircle(ex, ey, 2.4);
+      this.spark(g, ex, ey, i < p.energy, 1 + Math.max(0, Math.sin(t * 3 + i * 2)) * 0.15);
+    }
+  }
+
+  /** The same four-pointed star as in the display at the top left. */
+  private spark(g: Phaser.GameObjects.Graphics, x: number, y: number, full: boolean, size: number) {
+    const star = (r: number) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+      const a = (i / 8) * Math.PI * 2, d = i % 2 ? r * 0.42 : r;
+      return new Phaser.Math.Vector2(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    });
+    if (full) g.fillStyle(0x2a2410, 0.55).fillPoints(star(7.4 * size), true).fillStyle(0xffe9a8).fillPoints(star(5.8 * size), true);
+    else g.lineStyle(1, 0xffffff, 0.45).strokePoints(star(4.6), true);
+  }
+
+  /** Water inside the drop, in the drop's own coordinates (see dropWidth). */
+  private drawSlosh(g: Phaser.GameObjects.Graphics, x: number, y: number, sx: number, sy: number, turn: number, t: number) {
+    const cos = Math.cos(turn), sin = Math.sin(turn);
+    const at = (u: number, v: number) => new Phaser.Math.Vector2(x + u * sx * cos - v * sy * sin, y + u * sx * sin + v * sy * cos);
+    const top: Phaser.Math.Vector2[] = [], back: Phaser.Math.Vector2[] = [], line: number[][] = [];
+    const reach = (s: number) => { let u = s * 13; for (let i = 0; i < 4; i++) u = s * (dropWidth(this.slosh.surface(u, t)) - 1.1); return u; };
+    const from = reach(-1), to = reach(1);
+    for (let i = 0; i <= 12; i++) {
+      const u = from + ((to - from) * i) / 12, v = this.slosh.surface(u, t);
+      line.push([u, v]);
+      top.push(at(u, v));
+      back.push(at(u, v - 2.6 * Math.sin((i / 12) * Math.PI))); // far edge of the surface
+    }
+    const body = [...top];
+    const right = line[12][1], left = line[0][1];
+    for (let i = 1; i <= 9; i++) { const v = right + ((12 - right) * i) / 9; body.push(at(Math.max(0, dropWidth(v) - 1.1), v)); }
+    for (let i = 9; i >= 1; i--) { const v = left + ((12 - left) * i) / 9; body.push(at(-Math.max(0, dropWidth(v) - 1.1), v)); }
+    g.fillStyle(0x46d3cc, 0.42).fillPoints(body, true);
+    g.fillStyle(0xc9fff6, 0.5).fillPoints([...top, ...back.reverse()], true);
+    g.lineStyle(1.1, 0xf2fffc, 0.9).strokePoints(top);
+    const stir = Math.min(1, Math.abs(this.slosh.tilt) * 2.5 + Math.abs(this.slosh.wave) * 0.3);
+    for (let i = 0; i < 4; i++) { // bubbles, more of them when stirred
+      const k = (t * (0.35 + i * 0.09) + i * 0.27) % 1, u = Math.sin(i * 2.4 + t * 0.8) * 7, b = at(u, 11 - k * (11 - this.slosh.surface(u, t)));
+      g.fillStyle(0xffffff, (0.25 + stir * 0.6) * Math.sin(k * Math.PI)).fillCircle(b.x, b.y, 0.8 + (i % 2) * 0.5);
     }
   }
 
@@ -442,11 +550,20 @@ export class WorldScene extends Phaser.Scene {
     const k = this.maddler, g = this.eyes, ring = this.ring, t = this.time_, on = k > 0.02;
     this.robe.setVisible(on);
     this.eyeGlow.forEach((e) => e.setVisible(on));
+    this.smoke.forEach((s) => s.img.setVisible(on));
     g.clear();
     ring.clear();
     if (!on) return;
     const x = sim.room.w / 2 + Math.sin(t * 0.5) * 22, y = 185 + Math.sin(t * 0.8) * 7;
-    this.robe.setPosition(x, y).setAlpha(k).setScale((1 / RES) * (1 + Math.sin(t * 1.1) * 0.01), (1 / RES) * (1 + Math.sin(t * 0.9) * 0.012));
+    this.robe.setPosition(x, y).setAlpha(k * 0.92).setScale(0.82 + Math.sin(t * 1.1) * 0.012, 0.82 + Math.sin(t * 0.9) * 0.015);
+    // smoke boils out of the column, rises, spreads and is torn away by the breeze
+    for (const s of this.smoke) {
+      s.age += dt / s.life;
+      if (s.age >= 1) { s.age %= 1; s.x = Math.random() * 2 - 1; s.y = Math.random(); s.spin = Math.random() - 0.5; }
+      const q = s.age, start = s.y * 250 - 60, w = 46 + Math.max(0, start) * 0.42;
+      s.img.setPosition(x + s.x * w * (1 + q * 0.35) + q * q * breeze(x, t) * 75 + Math.sin(t + s.spin * 9) * 6, y + start - q * 95)
+        .setScale(0.65 + q * 1.15 + s.y * 0.35).setRotation(s.spin * (2 + q * 2.4)).setAlpha(Math.sin(q * Math.PI) * 0.75 * k);
+    }
 
     // the ring tries to turn, catches, and slips back
     const strain = t * 0.5 + Math.sin(t * 0.5 * Math.PI) * 0.22, R = 128, cy = y - 8;
