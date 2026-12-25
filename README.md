@@ -55,3 +55,7 @@ gesprungen (nur mit Eisschlag), Wasser.
 | `ability` | `ability`: `stomp` |
 | `tablet`, `voice` | `key`: Schlüssel in `src/data/text.ts` |
 | `arena`, `orb` | Begegnung mit Maddler, `index` ist die Nummer des Rätsels |
+
+## GitHub Page
+
+`npm run pages` baut das Spiel nach `docs/`. Diesen Ordner zeigt GitHub Pages an, die öffentliche Seite ändert sich also erst, wenn ein neuer Build darin gepusht wird.
