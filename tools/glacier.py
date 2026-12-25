@@ -11,7 +11,7 @@ DOUBTS = 'glacier:d1,glacier:d2,glacier:d3'
 r = Room('moraene', 0, 300, 40, 18, 'frost')
 r.air(1, 3, 15, 12).air(16, 3, 17, 9).air(17, 13, 23, 3).start(3, 14).well(2, 14).tablet('blocks', 5, 14)
 r.air(10, 15, 1, 1).block(6, 14).block(8, 14).wind(12, 3, 8, 6, 0, 260)
-r.block(21, 11).block(25, 11).plate('a', 31, 11, hold=True).air(17, 12, 2, 1).door('a', 17, 12, 1, 2)
+r.block(21, 11).block(25, 11).plate('a', 31, 11, hold=True).air(17, 12, 2, 1).door('a', 17, 12, 1, 2).wheel('a', 21, 14)
 r.rock(20, 8, 4, 1).mirror('/', 22, 7).sun('down', 19, 3, when='glacier:sun').glass('/', 17, 11).lens('glacier:d3', 17, 15, keep=True)
 r.coins((13, 6), (29, 5), (30, 5), (26, 14), (27, 14)).voice('ice1', 12, 12, 2, 3)
 
@@ -32,7 +32,7 @@ r.rubble(35, 13, 2, 3).air(37, 13, 3, 3).coins((16, 12), (22, 6), (32, 14), (38,
 
 r = Room('kluft', 84, 320, 40, 20, 'cave')
 r.air(30, 0, 4, 2).air(27, 2, 12, 11).well(29, 12).ability('ram', 36, 12)
-r.air(1, 10, 25, 3).air(14, 7, 11, 3).rubble(25, 10, 2, 3).block(23, 12).stone(19, 12).rock(12, 12, 1, 1)
+r.air(1, 10, 25, 3).air(14, 7, 11, 3).rubble(25, 10, 2, 3).rock(22, 12, 3, 1).block(23, 11).stone(19, 12).rock(12, 12, 1, 1)
 r.plate('s1', 13, 12, hold=True).plate('s2', 14, 12, hold=True).door('s1,s2', 7, 10, 3).air(0, 10, 1, 3).wheel('s1', 2, 12).wheel('s2', 3, 12)
 r.coins((28, 4), (37, 5), (10, 11), (4, 10)).tablet('ram', 32, 12)
 
@@ -54,19 +54,19 @@ r.coins((30, 25), (25, 25), (20, 25), (34, 15), (35, 15), (26, 8)).chest(41, 15,
 
 # One ray, four turns: past a door, through rubble, and up to the shelf where a boulder is in the way.
 r = Room('spiegel', 84, 274, 40, 26, 'glacier')
-r.air(1, 2, 38, 22).air(39, 2, 1, 3).rock(34, 5, 5, 1).sun('down', 30, 2, when='glacier:sun').well(37, 23)
-r.rock(20, 8, 7, 1).rock(20, 6, 1, 2).plate('b', 21, 7, hold=True).block(25, 7).mirror('/', 22, 23)
+r.air(1, 2, 38, 22).air(39, 2, 1, 3).rock(34, 5, 5, 1).sun('down', 30, 2, when='glacier:sun').well(37, 23).well(6, 23).well(38, 4)
+r.rock(20, 8, 7, 1).rock(20, 6, 1, 2).plate('b', 21, 7).air(31, 24, 3, 1).lift('up', 31, 24, 3, 1, 0, -18, 90).lever('up', 34, 21).lever('up', 36, 2).block(25, 7).mirror('/', 22, 23)
 r.rock(14, 9, 1, 12).door('b', 14, 21, 3).rock(9, 13, 2, 8).rubble(9, 21, 2, 3).glass('\\', 4, 23).glass('/', 4, 6)
 r.rock(10, 7, 5, 1).stone(12, 6).rock(15, 12, 4, 1).rock(18, 11, 1, 1).lens('glacier:d1', 19, 6, keep=True).air(0, 21, 1, 3)
-r.coins((16, 11), (26, 12), (33, 15), (2, 23), (2, 22)).tablet('mirrors', 35, 4)
+r.coins((16, 11), (26, 12), (35, 15), (2, 23), (2, 22)).tablet('mirrors', 35, 4)
 
 # A tunnel of light above, two pits below. Where the boulder falls decides whether the blocks still get through.
 r = Room('kammer', 40, 274, 44, 26, 'glacier')
 r.air(1, 5, 42, 3).air(1, 9, 42, 15).air(1, 24, 12, 1).air(43, 21, 1, 3).air(6, 8, 3, 1).air(22, 8, 3, 1).well(41, 23)
-r.sun('right', 1, 6, when='glacier:sun').rock(13, 7, 3, 1).stone(14, 6).lens('glacier:d2', 41, 6, keep=True).door('q1,q2', 28, 5, 3)
+r.sun('right', 1, 6, when='glacier:sun').rock(12, 7, 5, 1).stone(14, 6).lens('glacier:d2', 41, 6, keep=True).door('q1,q2', 28, 5, 3)
 r.air(16, 24, 1, 1).air(20, 24, 1, 1).plate('q2', 16, 24, hold=True).plate('q1', 20, 24, hold=True).block(30, 23).rock(31, 15, 4, 1).block(33, 14)
 r.air(36, 24, 3, 1).air(36, 8, 3, 1).lift('up', 36, 24, 3, 1, 0, -16, 90).lever('up', 32, 20).lever('up', 33, 5)
-r.air(4, 25, 4, 1).door('glacier:hatch', 4, 25, 1, 4).wheel('glacier:hatch', 10, 23).coins((2, 7), (3, 7), (18, 12), (27, 12), (12, 20)).tablet('tunnel', 40, 23)
+r.air(4, 25, 4, 1).door('glacier:hatch', 4, 25, 1, 4).wheel('glacier:hatch', 10, 23).coins((2, 7), (3, 7), (18, 12), (27, 12), (12, 20)).tablet('tunnel', 40, 23).well(40, 7)
 
 # Under the thawed lake: one ray for two lenses.
 r = Room('tiefeis', 40, 322, 44, 20, 'cave')

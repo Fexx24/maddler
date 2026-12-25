@@ -5,7 +5,7 @@ from rooms import Room
 r = Room('strand', 0, 100, 36, 17, 'sea')
 r.air(1, 3, 35, 12).rock(16, 12, 20, 5).air(0, 12, 4, 3).rock(0, 1, 4, 11).rock(28, 1, 8, 6)
 r.door('sea:moon,sea:flow,sea:light', 3, 12, 3).start(8, 14).well(6, 14).tablet('gate2', 5, 14)
-r.crate(20, 11).plate('a', 11, 14, hold=True).door('a', 25, 7, 5).rock(25, 1, 1, 6)
+r.crate(20, 11).plate('a', 11, 14, hold=True).door('a', 25, 7, 5).wheel('a', 27, 9).rock(25, 1, 1, 6)
 r.air(28, 12, 6, 3).thorn(28, 14, 6, 1).rock(34, 12, 2, 5)
 r.coins((13, 8), (18, 9), (30, 10), (31, 10)).tablet('crate', 13, 14)
 r.voice('sea1', 9, 12, 2, 3)
@@ -14,20 +14,20 @@ r.voice('sea1', 9, 12, 2, 3)
 r = Room('mole', 36, 100, 40, 20, 'sea')
 r.air(0, 4, 40, 8).air(10, 12, 20, 1).pool(10, 13, 20, 6).rock(0, 12, 10, 8).rock(30, 10, 10, 10)
 r.rock(12, 15, 7, 1).rock(12, 15, 1, 4).rock(37, 1, 3, 6).air(32, 0, 3, 4).tide(32, 0, 3, 10, 0, 10, 'sea:flow')
-r.well(2, 11).crate(5, 11).plate('a', 8, 11, hold=True).door('a', 36, 7, 3).rock(36, 1, 1, 6)
+r.well(2, 11).crate(5, 11).plate('a', 8, 11, hold=True).door('a', 36, 7, 3).wheel('a', 38, 8).rock(36, 1, 1, 6)
 r.crate(14, 16).wind(22, 4, 8, 9, 0, 260).coins((13, 17), (15, 17), (24, 17), (25, 17))
 r.rock(18, 18, 1, 1)
 
 # Hub. At low tide the crate fits under the dividing wall, at high tide it reaches the quay on the right. One needs both.
 r = Room('hafen', 76, 100, 36, 26, 'sea')
 r.air(0, 3, 36, 7).air(10, 10, 22, 14).rock(20, 1, 2, 19).rock(32, 9, 4, 17).rock(0, 1, 36, 2)
-r.tide(10, 10, 22, 14, 3, 12, 'sea:tide').lever('sea:tide', 8, 7).well(1, 9).shop(5, 9)
+r.tide(10, 10, 22, 14, 3, 12, 'sea:tide').lever('sea:tide', 8, 7).well(1, 9).well(15, 23).well(33, 8).shop(5, 9)
 for x, y, w in [(10, 19, 2), (14, 17, 2), (10, 15, 2), (14, 13, 2), (10, 11, 1)]: r.rock(x, y, w, 1)
-r.crate(17, 23).wind(22, 3, 10, 9, 0, 260)
+r.crate(17, 23).wind(22, 3, 10, 9, 0, 260).wheel('quay', 34, 7).lift('quay', 30, 20, 2, 1, 0, -9, 90)
 r.air(11, 24, 3, 2).pool(11, 25, 3, 1).door('sea:hatch', 11, 24, 1, 3)
 r.coins((24, 22), (25, 22), (30, 14)).tablet('tide', 3, 9)
 # Up to the lighthouse: too far for a jump without the jet, and the wind presses steam down.
-r.rock(16, 8, 3, 1).rock(7, 6, 2, 1).pool(13, 0, 3, 4).wind(10, 3, 10, 7, 0, 260)
+r.rock(15, 8, 4, 1).rock(7, 6, 3, 1).pool(13, 0, 3, 4).wind(10, 3, 10, 7, 0, 260)
 
 # Two plates, one crate on each. The upper one can only be reached by a floating crate, the lower one only by a dry one.
 r = Room('wrack', 112, 100, 40, 20, 'wreck')
@@ -37,9 +37,9 @@ for x, y, w in [(6, 16, 1), (9, 14, 2), (6, 12, 1), (9, 10, 1)]: r.rock(x, y, w,
 r.rock(22, 11, 11, 1).rock(31, 3, 2, 8).plate('b', 29, 10, 2, hold=True)
 r.crate(12, 17).crate(27, 17).plate('a', 16, 17, hold=True)
 r.door('a,b', 32, 12, 6).air(34, 18, 3, 2).rock(38, 6, 2, 12)
-r.coins((24, 17), (25, 17), (26, 9))
+r.coins((24, 17), (25, 17), (26, 7))
 # Up to the garden, again only with the jet.
-r.rock(25, 9, 3, 1).rock(15, 7, 3, 1).rock(21, 5, 2, 1).pool(13, 0, 4, 4).wind(13, 3, 12, 6, 0, 260)
+r.rock(25, 8, 3, 1).rock(15, 7, 3, 1).rock(21, 6, 2, 1).pool(13, 0, 4, 4).wind(13, 3, 12, 6, 0, 260)
 
 # Three flooded channels. The first current can be stopped for a moment, the second does not touch steam, the third is full of lights that sting.
 r = Room('zisterne', 112, 120, 40, 22, 'deep')
@@ -87,7 +87,7 @@ r.air(1, 2, 31, 4).air(2, 12, 30, 7).air(32, 2, 3, 20).tide(32, 5, 3, 17, 0, 17,
 r.air(3, 6, 1, 3).air(4, 7, 1, 2).grate(4, 6).crate(3, 7).sponge(3, 8).air(8, 6, 22, 4).rock(30, 5, 2, 5)
 r.tide(8, 6, 22, 4, 0, 3, 'sea:tide').current(8, 6, 22, 4, 160, 0).lever('sea:tide', 6, 3)
 r.plate('r', 28, 9, 2, hold=True).air(35, 16, 1, 3).door('r', 35, 16, 3).air(36, 4, 3, 15).rock(36, 12, 1, 1).drifter(36, 8, 2, 0, 2.5).wheel('sea:moon', 37, 5, 'steam')
-r.well(29, 18).chest(3, 18, card='guard').coins((12, 8), (17, 8), (22, 8), (8, 18), (9, 18), (38, 12)).tablet('reef', 26, 18)
+r.well(29, 18).well(1, 5).well(9, 9).chest(3, 18, card='guard').coins((12, 8), (17, 8), (22, 8), (8, 18), (9, 18), (38, 12)).tablet('reef', 26, 18)
 
 # Behind the gate. Maddler's smoke rises, and there is only one way: up.
 r = Room('grotte', -44, 100, 44, 24, 'deep')

@@ -222,6 +222,7 @@ export class Bodies {
     } else if (wind && wind.y < 0) b.vy = approach(b.vy, wind.y + 110, 700 * STEP);
     else b.vy = Math.min(wet ? 130 : 640, b.vy + 1100 * STEP);
 
+    if (b.vx && b.rest && !wet && !light) this.dropIn(b);
     if (b.vx) {
       const want = b.vx * STEP;
       if (Math.abs(this.shiftX(b, want)) < Math.abs(want) - 0.01) {
@@ -241,6 +242,15 @@ export class Bodies {
     if (held && !b.rest && b.pushed) b.vx = b.pushed;
     b.pushed = 0;
     if (b.y > s.room.h + 40) this.destroy(b, 'melt'); // fell out of the world: comes back
+  }
+
+  /** Stones and blocks never race across a pit that is exactly as wide as they are. */
+  private dropIn(b: Body) {
+    const c = Math.floor((b.x + b.vx * STEP) / TILE), middle = (c + 0.5) * TILE, row = Math.floor((b.y + b.hh + 1) / TILE);
+    if ((b.x - middle) * (b.x + b.vx * STEP - middle) > 0 || this.solid(b, c, row) || !this.solid(b, c - 1, row) || !this.solid(b, c + 1, row)) return;
+    if (this.list.some((o) => o !== b && present(o) && o.y > b.y && Math.abs(o.x - middle) < b.hw + o.hw && o.y - o.hh < b.y + b.hh + 4)) return;
+    b.x = middle;
+    b.vx = 0;
   }
 
   // --- Nim against bodies ----------------------------------------------------
