@@ -141,6 +141,174 @@
    "y": 2688,
    "width": 1408,
    "height": 512
+  },
+  {
+   "fileName": "moraene.tmj",
+   "x": 0,
+   "y": 9600,
+   "width": 1280,
+   "height": 576
+  },
+  {
+   "fileName": "see.tmj",
+   "x": 1280,
+   "y": 9600,
+   "width": 1408,
+   "height": 704
+  },
+  {
+   "fileName": "stollen.tmj",
+   "x": 2688,
+   "y": 9600,
+   "width": 1280,
+   "height": 640
+  },
+  {
+   "fileName": "kluft.tmj",
+   "x": 2688,
+   "y": 10240,
+   "width": 1280,
+   "height": 640
+  },
+  {
+   "fileName": "rutsche.tmj",
+   "x": 3968,
+   "y": 9600,
+   "width": 1408,
+   "height": 704
+  },
+  {
+   "fileName": "gipfel.tmj",
+   "x": 3968,
+   "y": 8640,
+   "width": 1408,
+   "height": 960
+  },
+  {
+   "fileName": "spiegel.tmj",
+   "x": 2688,
+   "y": 8768,
+   "width": 1280,
+   "height": 832
+  },
+  {
+   "fileName": "kammer.tmj",
+   "x": 1280,
+   "y": 8768,
+   "width": 1408,
+   "height": 832
+  },
+  {
+   "fileName": "tiefeis.tmj",
+   "x": 1280,
+   "y": 10304,
+   "width": 1408,
+   "height": 640
+  },
+  {
+   "fileName": "herz.tmj",
+   "x": 0,
+   "y": 10304,
+   "width": 1280,
+   "height": 640
+  },
+  {
+   "fileName": "aufstieg.tmj",
+   "x": 0,
+   "y": 16000,
+   "width": 1280,
+   "height": 704
+  },
+  {
+   "fileName": "warte.tmj",
+   "x": 1280,
+   "y": 15680,
+   "width": 1152,
+   "height": 1088
+  },
+  {
+   "fileName": "windkanal.tmj",
+   "x": 2432,
+   "y": 16000,
+   "width": 1408,
+   "height": 576
+  },
+  {
+   "fileName": "rohre.tmj",
+   "x": 2432,
+   "y": 16576,
+   "width": 1408,
+   "height": 704
+  },
+  {
+   "fileName": "nest.tmj",
+   "x": 2432,
+   "y": 17280,
+   "width": 1408,
+   "height": 704
+  },
+  {
+   "fileName": "insel.tmj",
+   "x": 1280,
+   "y": 16768,
+   "width": 1152,
+   "height": 1216
+  },
+  {
+   "fileName": "lichtweg.tmj",
+   "x": 0,
+   "y": 15296,
+   "width": 1280,
+   "height": 704
+  },
+  {
+   "fileName": "gewitter.tmj",
+   "x": 2432,
+   "y": 15296,
+   "width": 1408,
+   "height": 704
+  },
+  {
+   "fileName": "amboss.tmj",
+   "x": 3840,
+   "y": 14592,
+   "width": 768,
+   "height": 1408
+  },
+  {
+   "fileName": "auge.tmj",
+   "x": 1280,
+   "y": 14464,
+   "width": 1152,
+   "height": 1216
+  },
+  {
+   "fileName": "wort.tmj",
+   "x": 0,
+   "y": 14464,
+   "width": 1280,
+   "height": 576
+  },
+  {
+   "fileName": "tiefgang.tmj",
+   "x": 0,
+   "y": 22400,
+   "width": 1920,
+   "height": 672
+  },
+  {
+   "fileName": "stufen.tmj",
+   "x": 1920,
+   "y": 22400,
+   "width": 1280,
+   "height": 768
+  },
+  {
+   "fileName": "frage.tmj",
+   "x": 3200,
+   "y": 22592,
+   "width": 1088,
+   "height": 576
   }
  ]
 }

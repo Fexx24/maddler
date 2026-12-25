@@ -24,11 +24,12 @@ export interface Body {
   n: number;
 }
 
-export const SMALL = 14; // half size of crates, blocks, stones and mirrors
+/** Half size of everything that can be pushed. Blocks and stones are a full tile high, so they can fill pits. */
+export const SMALL = 14, TALL = 16;
 
 export function makeBody(o: RoomObject): Body {
   const kind = o.type as Kind, fixed = kind === 'sponge' || kind === 'lift';
-  const hw = fixed ? o.w / 2 : SMALL, hh = fixed ? o.h / 2 : SMALL;
+  const hw = fixed ? o.w / 2 : SMALL, hh = fixed ? o.h / 2 : kind === 'block' || kind === 'stone' ? TALL : SMALL;
   const b: Body = { o, kind, x: o.x + o.w / 2, y: o.y + o.h - hh, hw, hh, vx: 0, vy: 0, rest: true, pushed: 0, n: 0 };
   if (kind === 'sponge' && o.props.wet) { b.n = 1; setHeight(b, spongeHeight(b)); }
   return b;
@@ -190,8 +191,8 @@ export class Bodies {
     b.n = Math.max(0, b.n - STEP);
     if (b.n > 0) return;
     const fresh = makeBody(b.o), p = this.sim.player;
-    const blocked = (cols(fresh, SMALL, p, HALF) && rows(fresh, SMALL, p, HALF)) ||
-      this.list.some((c) => c !== b && present(c) && cols(fresh, SMALL, c, c.hw) && rows(fresh, SMALL, c, c.hh)) ||
+    const blocked = (cols(fresh, SMALL, p, HALF) && rows(fresh, fresh.hh, p, HALF)) ||
+      this.list.some((c) => c !== b && present(c) && cols(fresh, SMALL, c, c.hw) && rows(fresh, fresh.hh, c, c.hh)) ||
       (b.kind === 'block' && this.sim.warm(fresh.x, fresh.y));
     if (blocked) b.n = STEP * 2;
     else Object.assign(b, fresh);

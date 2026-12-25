@@ -1,5 +1,6 @@
 import type { CardId, Stats } from '../data/cards';
 import { Bodies, KINDS, makeBody, type Body } from './bodies';
+import { gustOf, newDuel, stepDuel, type Duel, type DuelEvent } from './duel';
 import { gainCard, maxSparks, stats, type Progress } from './progress';
 import { T, type Room, type RoomObject, type World } from './room';
 import { HALF, STEP, TILE, TUNING } from './tuning';
@@ -41,6 +42,7 @@ export type SimEvent =
   | { type: 'room'; from: string }
   | { type: 'riddle'; index: number }
   | { type: 'wrong' }
+  | { type: 'duel'; what: DuelEvent }
   | { type: 'won' };
 
 /** The ability on the button of each form. */
@@ -77,6 +79,8 @@ export class Sim {
   /** Timed switches that are currently on: name -> seconds left. */
   timers: Record<string, number> = {};
   boss = { index: -1, cooldown: 0 };
+  /** The fight at the end of the story, while it lasts. */
+  duel?: Duel;
   events: SimEvent[] = [];
   bodies = new Bodies(this);
   /** Water height in px of every tide object of the room. */
@@ -106,6 +110,7 @@ export class Sim {
   }
   isOn(name: string) {
     if (this.isDone(name) || (this.timers[name] ?? 0) > 0) return true;
+    if (name === 'calm') return !this.duel;
     return name.startsWith('ask') && this.boss.index === Number(name.slice(3));
   }
   /** Condition like "plate,!sea:tide": every name must be on, those with "!" off. */
@@ -138,6 +143,7 @@ export class Sim {
     this.chase = undefined;
     this.beams = [];
     this.boss = { index: -1, cooldown: 0 };
+    this.duel = undefined;
     this.doors = [...this.of('door'), ...this.of('lake')].map((obj) => {
       const tiles: number[] = [];
       for (let y = obj.y; y < obj.y + obj.h; y += TILE)
@@ -245,7 +251,11 @@ export class Sim {
       if (x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h && this.active(o)) { sum.x += Number(o.props.x ?? 0); sum.y += Number(o.props.y ?? 0); }
     return sum;
   }
-  wind(x: number, y: number) { return this.push('wind', x, y); }
+  wind(x: number, y: number) {
+    const w = this.push('wind', x, y);
+    if (this.duel) w.x += gustOf(this.duel);
+    return w;
+  }
   current(x: number, y: number) { return this.push('current', x, y); }
 
   private zoneAt(x: number, y: number) {
@@ -312,7 +322,7 @@ export class Sim {
       }
     }
     for (const o of this.of('lens'))
-      if (this.lit(o.x + o.w / 2, o.y + o.h / 2, 13)) this.activate(o, !o.props.keep);
+      if (this.lit(o.x + o.w / 2, o.y + o.h / 2, 13)) this.activate(o, !o.props.keep && !o.props.time);
   }
 
   /** Object the player can interact with right now (tablet or shop). */
@@ -450,6 +460,7 @@ export class Sim {
     this.updateDoors();
     this.updateChase();
     this.updateBoss();
+    this.updateDuel();
     if (this.player === p) this.leaveRoom();
   }
 
@@ -500,7 +511,9 @@ export class Sim {
     } else {
       const c = TUNING.ice;
       const target = input.x * c.speed * s.iceSpeed + wind.x * c.wind + (flow?.x ?? 0);
-      const accel = (flow?.x ? 380 : !p.grounded ? (input.x ? c.airAccel : 0) : input.x ? c.accel : c.friction) * s.grip;
+      // Faster than running, after a ram: keep the momentum instead of braking, also while the direction is held.
+      const swept = input.x !== 0 && p.vx * input.x > Math.abs(target);
+      const accel = (flow?.x ? 380 : !p.grounded ? (input.x && !swept ? c.airAccel : 0) : input.x && !swept ? c.accel : c.friction) * (swept ? 1 : s.grip);
       p.vx = approach(p.vx, target, accel * STEP);
     }
 
@@ -612,12 +625,13 @@ export class Sim {
   }
 
   die(wrong = false) {
-    const p = this.player;
+    const p = this.player, duel = this.duel;
     this.events.push({ type: 'die', x: p.x, y: p.y });
     const from = this.room.id, fight = this.boss.index;
     this.respawn();
     // Maddler does not leave: the same question again, from the well in his room.
     if (this.room.id === from && fight >= 0 && fight < this.g.orbs.length) this.boss = { index: fight, cooldown: wrong ? 2.8 : 1 };
+    if (this.room.id === from && duel) this.duel = newDuel(duel.phase); // he waits, too: the same phase from its start
     if (this.room.id !== from) this.events.push({ type: 'room', from });
   }
 
@@ -661,6 +675,7 @@ export class Sim {
           this.events.push({ type: 'extinguish', x: o.x + o.w / 2, y: o.y + o.h / 2 });
           break;
         case 'well': {
+          if (this.duel) break;
           const c = this.progress.checkpoint, x = o.x + o.w / 2, y = o.y + o.h - HALF;
           if (p.energy < this.maxEnergy || c.room !== this.room.id || c.x !== x || c.y !== y)
             this.events.push({ type: 'well', x, y });
@@ -758,6 +773,26 @@ export class Sim {
     this.chase = Math.max(to, this.chase - Number(o.props.speed) * STEP);
   }
 
+  private updateDuel() {
+    const arena = this.of('duel')[0];
+    if (!arena || this.isDone('question:end')) return;
+    if (!this.duel) {
+      if (!this.inside(arena)) return;
+      this.duel = newDuel(this.progress.phase);
+      const well = this.of('well')[0]!;
+      this.progress.checkpoint = { room: this.room.id, x: well.x + well.w / 2, y: well.y + well.h - HALF };
+      return;
+    }
+    this.duel = { ...this.duel };
+    const duel = this.duel;
+    for (const what of stepDuel(duel, this.player, arena, this.maxEnergy)) {
+      this.events.push({ type: 'duel', what });
+      if (what === 'phase') this.progress.phase = duel.phase;
+      if (what === 'over') { this.markDone('question:end'); this.progress.phase = 0; this.duel = undefined; }
+      if (what === 'lost') return this.die();
+    }
+  }
+
   private updateBoss() {
     if (this.boss.index < 0) {
       const arena = this.of('arena')[0];
@@ -789,7 +824,7 @@ export class Sim {
   snapshot() {
     return {
       room: this.room, g: this.g, clock: this.clock, chase: this.chase, levels: this.levels, beams: this.beams,
-      bodies: this.bodies.list.map((b) => ({ ...b })), player: { ...this.player }, timers: { ...this.timers }, boss: { ...this.boss },
+      bodies: this.bodies.list.map((b) => ({ ...b })), player: { ...this.player }, timers: { ...this.timers }, boss: { ...this.boss }, duel: this.duel,
       closed: this.closed, doors: this.doors, progress: { ...this.progress },
     };
   }
@@ -805,6 +840,7 @@ export class Sim {
     this.player = { ...s.player };
     this.timers = { ...s.timers };
     this.boss = { ...s.boss };
+    this.duel = s.duel;
     this.closed = s.closed;
     this.doors = s.doors;
     this.progress = { ...s.progress };
