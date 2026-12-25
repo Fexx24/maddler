@@ -179,7 +179,7 @@ function current(sim: Sim, o: RoomObject, l: Layers, k: Look) {
   if (!sim.active(o)) return;
   const wx = Number(o.props.x ?? 0), wy = Number(o.props.y ?? 0), g = l.front, along = Math.abs(wx) > Math.abs(wy), speed = (wx || wy) / (along ? o.w : o.h), n = Math.ceil((o.w * o.h) / 7000) + 3;
   for (let i = 0; i < n; i++) {
-    const p = (((k.t * speed + i * 0.618) % 1) + 1) % 1, cross = ((i * 0.381 + 0.13) % 1) * ((along ? o.h : o.w) - 10) + 5;
+    const p = (((k.t * speed + i * 0.7549) % 1) + 1) % 1, cross = ((i * 0.5698 + 0.13) % 1) * ((along ? o.h : o.w) - 10) + 5;
     const x = along ? o.x + p * o.w : o.x + cross, y = along ? o.y + cross : o.y + p * o.h;
     if (!sim.water(x, y)) continue;
     const s = Math.sign(along ? wx : wy), len = 22, bend = Math.sin(k.t * 3 + i) * 2;
@@ -317,15 +317,16 @@ export function drawDuel(sim: Sim, l: Layers, k: Look) {
     if (!warm) { f.lineStyle(4, 0x0a0814, 0.5).strokeCircle(p.x, p.y - 100, 9).lineStyle(3, left < 0.25 ? 0xff6b4a : 0xffe2b0).beginPath().arc(p.x, p.y - 100, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left).strokePath(); }
   });
 
+  const left = a.x - TILE, right = a.x + a.w + TILE; // the arena ends one tile before the walls
   if (now.kind === 'wind' && d.t > 0) {
     const gust = gustOf(d), soon = d.t < WARN.wind, n = soon ? 10 : 34;
     for (let i = 0; i < n; i++) {
-      const q = (t * (soon ? 0.5 : 1.5) + i * 0.618) % 1, y = a.y + ((i * 0.381) % 1) * a.h, x = now.dir > 0 ? a.x + q * a.w : a.x + (1 - q) * a.w, len = (soon ? 26 : 88) * -now.dir;
+      const q = (t * (soon ? 0.5 : 1.5) + i * 0.7549) % 1, y = a.y + ((i * 0.5698) % 1) * a.h, x = now.dir > 0 ? a.x + q * a.w : a.x + (1 - q) * a.w, len = (soon ? 26 : 88) * -now.dir;
       f.lineStyle(soon ? 1.4 : 2.2, 0xe6ddff, Math.sin(q * Math.PI) * (soon ? 0.4 : 0.6)).lineBetween(x, y, x + len, y + Math.sin(i) * 3);
     }
     const deadly = gust !== 0;
     for (const s of [0, 1]) for (let i = 0; i < 9; i++) { // thorns of smoke on both walls
-      const y = a.y + (i + 0.5) * (a.h / 9), x = s ? a.x + a.w : a.x, reach = (EDGE - 8) * Math.min(1, d.t / WARN.wind) * (0.8 + Math.sin(t * 4 + i * 1.7) * 0.2);
+      const y = a.y + (i + 0.5) * (a.h / 9), x = s ? right : left, reach = TILE + (EDGE - 8) * Math.min(1, d.t / WARN.wind) * (0.8 + Math.sin(t * 4 + i * 1.7) * 0.2);
       f.fillStyle(0x120d26, deadly ? 0.95 : 0.6).fillTriangle(x, y - 26, x, y + 26, x + (s ? -reach : reach), y + Math.sin(t * 3 + i) * 7);
       if (deadly) f.lineStyle(1.6, 0xb08bff, 0.8).lineBetween(x, y - 26, x + (s ? -reach : reach), y + Math.sin(t * 3 + i) * 7);
     }
@@ -335,11 +336,11 @@ export function drawDuel(sim: Sim, l: Layers, k: Look) {
     const h = floodOf(d);
     if (h > 0) {
       const y = floor - h, pts: Phaser.Math.Vector2[] = [];
-      for (let x = a.x; x <= a.x + a.w; x += 16) pts.push(V(x, y + Math.sin(x / 26 + t * 4) * 3));
-      f.fillStyle(0x0b0920, 0.93).fillPoints([...pts, V(a.x + a.w, floor), V(a.x, floor)], true).lineStyle(3, 0x9c7bff, 0.9).strokePoints(pts);
+      for (let x = left; x <= right; x += 16) pts.push(V(x, y + Math.sin(x / 26 + t * 4) * 3));
+      f.fillStyle(0x0b0920, 0.74).fillPoints([...pts, V(right, floor), V(left, floor)], true).lineStyle(3, 0x9c7bff, 0.9).strokePoints(pts);
     } else for (let i = 0; i < 22; i++) {
-      const q = (t * 0.9 + i * 0.618) % 1;
-      f.fillStyle(0x6f55c9, 0.8 * (1 - q)).fillCircle(a.x + ((i * 0.381) % 1) * a.w, floor - q * 34, 4 * (1 - q) + 1);
+      const q = (t * 0.9 + i * 0.7549) % 1;
+      f.fillStyle(0x6f55c9, 0.8 * (1 - q)).fillCircle(a.x + ((i * 0.5698) % 1) * a.w, floor - q * 34, 4 * (1 - q) + 1);
     }
   }
 

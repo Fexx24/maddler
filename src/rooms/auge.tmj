@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 36, "height": 38, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 30, "properties": [{"name": "theme", "type": "string", "value": "storm"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 36, "height": 38, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 31, "properties": [{"name": "theme", "type": "string", "value": "storm"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 36, "height": 38, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -40,6 +40,7 @@
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 ]}, 
 {"id": 2, "name": "objects", "type": "objectgroup", "draworder": "topdown", "x": 0, "y": 0, "opacity": 1, "visible": true, "objects": [
+{"id": 30, "name": "", "type": "voice", "x": 608, "y": 768, "width": 96, "height": 128, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "cloud4"}]}, 
 {"id": 1, "name": "", "type": "wind", "x": 512, "y": 896, "width": 96, "height": 320, "rotation": 0, "visible": true, "properties": [{"name": "x", "type": "int", "value": 0}, {"name": "y", "type": "int", "value": -420}]}, 
 {"id": 2, "name": "", "type": "well", "x": 672, "y": 864, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 3, "name": "", "type": "crate", "x": 384, "y": 864, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 

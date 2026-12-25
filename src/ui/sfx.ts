@@ -1,4 +1,5 @@
 import { Music } from './music';
+import type { Lang } from '../data/text';
 import { settings } from './store';
 
 let ctx: AudioContext | undefined;
@@ -52,6 +53,68 @@ export const unlockAudio = () => {
   } catch { /* no audio available */ }
 };
 
+// --- Maddler's voice ---------------------------------------------------------
+
+/** Recordings as they came from the server, by path. Small, so all of them may stay. */
+const clips = new Map<string, Promise<ArrayBuffer | undefined>>();
+const fetchClip = (path: string) => {
+  let clip = clips.get(path);
+  if (!clip) {
+    clip = fetch(path).then((r) => (r.ok ? r.arrayBuffer() : undefined)).catch(() => undefined);
+    clips.set(path, clip);
+    void clip.then((data) => { if (!data) clips.delete(path); }); // try again next time
+  }
+  return clip;
+};
+const pathOf = (lang: Lang, name: string) => `./voice/${lang}/${name}.mp3`;
+let turn = 0;
+let talk: { source: AudioBufferSourceNode; gain: GainNode; ear: AnalyserNode; until: number } | undefined;
+const samples = new Float32Array(256);
+
+const audible = () => settings.speech && settings.sound;
+/** Loads recordings before they are needed. */
+export const prepare = (names: string[]) => { if (audible()) names.forEach((n) => void fetchClip(pathOf(settings.lang, n))); };
+
+/** Plays one recording and returns its length in seconds, or undefined if there will be no voice. */
+export async function say(name: string): Promise<number | undefined> {
+  quiet();
+  const mine = turn, now = ctx;
+  if (!now || !audible() || now.state !== 'running') return undefined;
+  const data = await fetchClip(pathOf(settings.lang, name));
+  if (!data || mine !== turn || now !== ctx) return undefined;
+  const buffer = await now.decodeAudioData(data.slice(0)).catch(() => undefined);
+  if (!buffer || mine !== turn || now !== ctx) return undefined;
+  const source = now.createBufferSource(), gain = now.createGain(), ear = now.createAnalyser();
+  ear.fftSize = 256;
+  source.buffer = buffer;
+  source.connect(ear).connect(gain).connect(now.destination);
+  source.start();
+  talk = { source, gain, ear, until: performance.now() + buffer.duration * 1000 };
+  music?.duck(true);
+  source.onended = () => { if (mine === turn) { talk = undefined; music?.duck(false); } };
+  return buffer.duration;
+}
+
+/** Cuts him off, softly enough not to click. */
+export function quiet() {
+  turn++;
+  if (talk && ctx) {
+    talk.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
+    try { talk.source.stop(ctx.currentTime + 0.25); } catch { /* already over */ }
+  }
+  talk = undefined;
+  music?.duck(false);
+}
+
+/** How loud he is right now, 0 to 1. His eyes follow it. */
+export function loudness() {
+  if (!talk) return 0;
+  talk.ear.getFloatTimeDomainData(samples);
+  let sum = 0;
+  for (const s of samples) sum += s * s;
+  return Math.min(1, Math.sqrt(sum / samples.length) * 4);
+}
+
 function tone(from: number, to: number, time: number, gain = 0.12, type: OscillatorType = 'sine', delay = 0) {
   if (!ctx || !settings.sound) return;
   const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
@@ -93,5 +156,21 @@ export const sfx = {
   break: () => { noise(420, 0.35, 0.35, 'lowpass'); noise(2400, 0.12, 0.08); },
   door: () => noise(160, 0.4, 0.3, 'lowpass'),
   reward: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.005, 0.6, 0.06, 'sine', i * 0.1)),
+  jet: () => { noise(1400, 0.28, 0.16); tone(300, 760, 0.2, 0.07); },
+  ram: () => { noise(500, 0.3, 0.22, 'lowpass'); tone(190, 70, 0.26, 0.1, 'triangle'); },
+  hover: () => { tone(520, 540, 0.9, 0.035); tone(780, 800, 0.9, 0.025, 'sine', 0.05); },
+  kick: () => { noise(320, 0.12, 0.2, 'lowpass'); tone(150, 95, 0.12, 0.08, 'triangle'); },
+  bump: () => noise(210, 0.14, 0.2, 'lowpass'),
+  thud: () => { noise(150, 0.2, 0.3, 'lowpass'); tone(90, 50, 0.2, 0.1); },
+  soak: () => { noise(700, 0.35, 0.1); tone(240, 420, 0.3, 0.05); },
+  squeeze: () => { noise(1100, 0.3, 0.1); tone(420, 200, 0.3, 0.05); },
+  melt: () => { noise(4200, 0.5, 0.07, 'highpass'); tone(900, 260, 0.35, 0.04); },
+  burn: () => noise(900, 0.5, 0.14),
+  lever: () => { tone(140, 120, 0.07, 0.12, 'triangle'); tone(260, 320, 0.22, 0.07, 'triangle', 0.08); },
+  guard: () => { tone(1900, 2600, 0.2, 0.05, 'triangle'); noise(2600, 0.2, 0.07); },
+  zap: () => { noise(3600, 0.22, 0.14, 'highpass'); tone(1200, 90, 0.2, 0.06, 'sawtooth'); },
+  hurt: () => { tone(300, 80, 0.4, 0.14, 'triangle'); noise(500, 0.3, 0.16); },
+  strike: () => { [330, 494, 740].forEach((f, i) => tone(f, f * 1.02, 0.5, 0.06, 'triangle', i * 0.05)); noise(300, 0.5, 0.2, 'lowpass'); },
+  wave: () => { noise(240, 1.1, 0.24, 'lowpass'); tone(80, 46, 0.9, 0.12); },
   voice: () => { tone(110, 92, 0.9, 0.12, 'triangle'); tone(116, 97, 0.9, 0.08, 'sine', 0.05); },
 };

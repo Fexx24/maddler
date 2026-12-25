@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 24, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 8, "properties": [{"name": "theme", "type": "string", "value": "deep"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 24, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 9, "properties": [{"name": "theme", "type": "string", "value": "deep"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 44, "height": 24, "opacity": 1, "visible": true, "data": [
 1,1,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -26,6 +26,7 @@
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 ]}, 
 {"id": 2, "name": "objects", "type": "objectgroup", "draworder": "topdown", "x": 0, "y": 0, "opacity": 1, "visible": true, "objects": [
+{"id": 8, "name": "", "type": "voice", "x": 416, "y": 480, "width": 32, "height": 224, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "sea5"}]}, 
 {"id": 1, "name": "", "type": "well", "x": 1280, "y": 448, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 2, "name": "", "type": "chase", "x": 64, "y": 608, "width": 128, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "from", "type": "int", "value": 25}, {"name": "to", "type": "int", "value": 4}, {"name": "speed", "type": "int", "value": 46}]}, 
 {"id": 3, "name": "", "type": "coin", "x": 584.0, "y": 520.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 

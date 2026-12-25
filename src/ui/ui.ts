@@ -8,7 +8,8 @@ import { CARDS, type CardId } from '../data/cards';
 import { SHOP } from '../data/shop';
 import { TEXT } from '../data/text';
 import { FORMS } from './controls';
-import { applyMusicSetting, sfx } from './sfx';
+import { BURST } from '../core/sim';
+import { applyMusicSetting, quiet, say, sfx } from './sfx';
 import { saveSettings, settings } from './store';
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -26,6 +27,13 @@ const ICONS: Record<Form | 'left' | 'right' | 'down' | 'jump', string> = {
   steam: '<path d="M7 20c-3-3 3-5 0-8s2-5 1-8M13 20c-3-3 3-5 0-8s2-5 1-8M19 20c-3-3 3-5 0-8s2-5 1-8"/>',
   left: '<path d="m15 5-7 7 7 7"/>', right: '<path d="m9 5 7 7-7 7"/>', down: '<path d="m5 9 7 7 7-7"/>', jump: '<path d="m5 15 7-7 7 7"/>',
 };
+/** Signs of the abilities. They replace the sign of a form while pressing it again does something. */
+const SKILLS: Record<Form, string> = {
+  water: '<path d="M3 8h9M3 12h13M3 16h9"/><path d="m14 6 6 6-6 6"/>',
+  ice: '<path d="m4 5 7 7-7 7M11 5l7 7-7 7"/><path d="M21 5v14"/>',
+  steam: '<path d="M12 4a8 8 0 1 0 8 8"/><path d="M10 9v6M14 9v6"/>',
+};
+const DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c4 5 6.5 8 6.5 11.8a6.5 6.5 0 0 1-13 0c0-3.8 2.5-6.8 6.5-11.8Z"/></svg>';
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1.5 3 7.5 7.5 3-7.5 3-3 7.5-3-7.5-7.5-3 7.5-3Z"/></svg>';
 /** Row of stars: the first `full` are lit. */
 const stars = (full: number, of: number) => Array.from({ length: of }, (_, i) => `<i class="${i < full ? 'full' : ''}">${STAR}</i>`).join('');
@@ -72,8 +80,10 @@ export class UI {
       b.setAttribute('aria-label', u[b.dataset.hold as 'left' | 'right' | 'down' | 'jump']));
   }
 
-  hud(coins: number, form: Form, energy: number, max: number, prompt: 'read' | 'trade' | undefined) {
-    const state = `${coins}|${form}|${energy}/${max}|${prompt}|${settings.lang}`;
+  /** `lives`: only during the last fight. */
+  hud(coins: number, form: Form, energy: number, max: number, prompt: 'read' | 'trade' | undefined, abilities: readonly string[] = [], lives?: number) {
+    const skilled = abilities.includes(BURST[form]);
+    const state = `${coins}|${form}|${energy}/${max}|${prompt}|${settings.lang}|${skilled}|${lives}`;
     if (state === this.shown) return;
     this.shown = state;
     $('coins').textContent = String(coins);
@@ -81,9 +91,19 @@ export class UI {
     s.innerHTML = stars(energy, max);
     s.setAttribute('aria-label', `${this.t.ui.sparks}: ${energy}/${max}`);
     this.touch.querySelectorAll<HTMLElement>('[data-form]').forEach((b) => {
-      b.classList.toggle('current', b.dataset.form === form);
+      const now = b.dataset.form === form, sign = now && skilled ? 'skill' : 'form';
+      b.classList.toggle('current', now);
+      b.classList.toggle('skill', now && skilled);
+      if (b.dataset.sign !== sign) { b.dataset.sign = sign; b.innerHTML = sign === 'skill' ? `<svg viewBox="0 0 24 24" aria-hidden="true">${SKILLS[form]}</svg>` : icon(b.dataset.form as Form); }
       b.classList.toggle('empty', energy < 1 && b.dataset.form !== form);
     });
+    const l = $('lives');
+    l.hidden = lives === undefined;
+    l.innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="${i < (lives ?? 0) ? 'full' : ''}">${DROP}</i>`).join('');
+    l.setAttribute('aria-label', `${this.t.ui.lives}: ${lives ?? 0}/3`);
+    const k = $('skill');
+    k.hidden = !skilled;
+    if (skilled) k.innerHTML = `<kbd>${FORMS.indexOf(form) + 1}</kbd> ${this.t.abilities[BURST[form]][0]}`;
     const p = $('prompt');
     p.hidden = !prompt;
     if (prompt) p.innerHTML = `<kbd>E</kbd> ${this.t.ui[prompt]}`;
@@ -101,12 +121,17 @@ export class UI {
     document.body.classList.toggle('scene', on);
   }
 
-  /** Maddler takes the stage. */
-  speech(text: string) {
-    this.voice(text, true);
+  /** Maddler takes the stage. With a voice the scene lasts as long as he speaks, without one as long as reading takes. */
+  speech(text: string, clip: string) {
+    const length = this.voice(text, { clip, sticky: true });
     this.sceneStart = performance.now();
     this.stage(true);
     this.sceneTimer = window.setTimeout(() => this.hush(), 2200 + text.length * 50);
+    void length.then((s) => {
+      if (s === undefined) return;
+      clearTimeout(this.sceneTimer);
+      this.sceneTimer = window.setTimeout(() => this.hush(), s * 1000 + 700);
+    });
   }
 
   /** `sure`: a button that only means skip. Others are ignored at first, they may still belong to the game. */
@@ -116,15 +141,16 @@ export class UI {
   }
 
   /** Maddler speaking without stopping the game. */
-  voice(text: string, sticky = false) {
+  voice(text: string, how: { clip?: string; sticky?: boolean; note?: string } = {}): Promise<number | undefined> {
     const v = $('voice');
     clearTimeout(this.voiceTimer);
-    v.textContent = text;
+    v.replaceChildren(text, ...(how.note ? [el('small', '', how.note)] : []));
     v.classList.add('on');
-    sfx.voice();
-    if (!sticky) this.voiceTimer = window.setTimeout(() => this.hush(), 3500 + text.length * 55);
+    if (!settings.speech) sfx.voice();
+    if (!how.sticky) this.voiceTimer = window.setTimeout(() => this.hush(), 3500 + text.length * 55);
+    return how.clip ? say(how.clip) : Promise.resolve(undefined);
   }
-  hush() { this.stage(false); clearTimeout(this.voiceTimer); $('voice').classList.remove('on'); }
+  hush() { this.stage(false); clearTimeout(this.voiceTimer); if (this.speaking) quiet(); $('voice').classList.remove('on'); }
   get speaking() { return $('voice').classList.contains('on'); }
 
   /** One line of guidance at the bottom of the picture. Empty text hides it. */
@@ -236,6 +262,7 @@ export class UI {
     };
     option('sound', u.sound, settings.sound ? u.on : u.off, () => { settings.sound = !settings.sound; });
     option('music', u.music, settings.music ? u.on : u.off, () => { settings.music = !settings.music; applyMusicSetting(); });
+    option('speech', u.speech, settings.speech ? u.on : u.off, () => { settings.speech = !settings.speech; if (!settings.speech) quiet(); });
     option('lang', u.language, settings.lang === 'de' ? 'Deutsch' : 'English', () => { settings.lang = settings.lang === 'de' ? 'en' : 'de'; this.translate(); });
     const keys = el('dl', 'keys');
     for (const line of u.keys.split(' · ')) { const [key, what] = line.split(': '); keys.append(el('dt', '', key), el('dd', '', what)); }
@@ -243,9 +270,10 @@ export class UI {
   }
 
   /** Story text, one page at a time. */
-  story(pages: string[], done?: () => void) {
-    const [page, ...rest] = pages;
-    const next = this.button(rest.length ? this.t.ui.next : this.t.ui.close, () => (rest.length ? this.story(rest, done) : this.close()), 'primary');
+  story(pages: string[], done?: () => void, voiced?: string, at = 0) {
+    const [page, ...rest] = pages, line = voiced && this.t.spoken[`${voiced}${at}`];
+    const next = this.button(rest.length ? this.t.ui.next : this.t.ui.close, () => { quiet(); if (rest.length) this.story(rest, done, voiced, at + 1); else this.close(); }, 'primary');
+    if (line) void say(`${voiced}${at}`);
     next.dataset.focus = '';
     this.show('story', [el('p', '', page), next], done);
   }

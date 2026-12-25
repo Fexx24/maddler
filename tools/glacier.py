@@ -17,6 +17,7 @@ r.coins((13, 6), (29, 5), (30, 5), (26, 14), (27, 14)).voice('ice1', 12, 12, 2, 
 
 # Hub. The lake is a floor of ice until all doubts have melted.
 r = Room('see', 40, 300, 44, 22, 'glacier')
+r.voice('ice2', 3, 13, 1, 3)
 r.air(0, 13, 44, 3).air(2, 4, 40, 9).air(4, 0, 4, 4).lake(DOUBTS, 12, 16, 22, 4).air(12, 16, 22, 4).pool(21, 20, 4, 2)
 r.air(37, 16, 3, 6).rock(39, 21, 1, 1).rock(37, 19, 1, 1).rock(39, 17, 1, 1)
 r.well(2, 15).shop(9, 15).tablet('lake', 6, 15).rock(33, 14, 2, 1).rock(37, 12, 2, 1).rock(31, 10, 3, 1).rock(20, 10, 4, 1).rock(11, 9, 3, 1).rock(6, 7, 3, 1).rock(2, 5, 2, 1).rock(6, 3, 2, 1).rock(4, 1, 1, 1)
@@ -54,6 +55,7 @@ r.coins((30, 25), (25, 25), (20, 25), (34, 15), (35, 15), (26, 8)).chest(41, 15,
 
 # One ray, four turns: past a door, through rubble, and up to the shelf where a boulder is in the way.
 r = Room('spiegel', 84, 274, 40, 26, 'glacier')
+r.voice('ice3', 36, 2, 1, 3)
 r.air(1, 2, 38, 22).air(39, 2, 1, 3).rock(34, 5, 5, 1).sun('down', 30, 2, when='glacier:sun').well(37, 23).well(6, 23).well(38, 4)
 r.rock(20, 8, 7, 1).rock(20, 6, 1, 2).plate('b', 21, 7).air(31, 24, 3, 1).lift('up', 31, 24, 3, 1, 0, -18, 90).lever('up', 34, 21).lever('up', 36, 2).block(25, 7).mirror('/', 22, 23)
 r.rock(14, 9, 1, 12).door('b', 14, 21, 3).rock(9, 13, 2, 8).rubble(9, 21, 2, 3).glass('\\', 4, 23).glass('/', 4, 6)
@@ -70,6 +72,7 @@ r.air(4, 25, 4, 1).door('glacier:hatch', 4, 25, 1, 4).wheel('glacier:hatch', 10,
 
 # Under the thawed lake: one ray for two lenses.
 r = Room('tiefeis', 40, 322, 44, 20, 'cave')
+r.voice('ice4', 19, 8, 8, 2)
 r.pool(21, 0, 4, 6).air(1, 6, 33, 12).sun('down', 22, 6).mirror('/', 27, 17).mirror('\\', 30, 17).stone(12, 17).air(15, 18, 1, 1)
 r.lens('l1', 8, 17, time=9.5).lens('l2', 33, 17).door('l1,l2', 3, 15, 3).rock(3, 6, 1, 9).air(0, 15, 1, 3).wheel('l1', 1, 17).wheel('l2', 2, 17).well(19, 17)
 r.air(37, 0, 2, 1).air(37, 1, 3, 10).air(40, 8, 4, 3).rock(39, 0, 1, 1).rock(37, 9, 1, 1).rock(39, 7, 1, 1).rock(37, 5, 1, 1).rock(39, 3, 1, 1).rock(37, 1, 1, 1)

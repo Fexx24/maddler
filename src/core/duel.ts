@@ -43,9 +43,10 @@ export interface Duel {
   shown: readonly Form[];
   shades: readonly { x: number; y: number }[];
 }
-export type DuelEvent = 'hurt' | 'lost' | 'strike' | 'phase' | 'over' | 'begin' | 'douse';
+/** next: a pause before the next attack begins. begin: the attack begins. */
+export type DuelEvent = 'hurt' | 'lost' | 'strike' | 'phase' | 'over' | 'begin' | 'douse' | 'next';
 
-export const newDuel = (phase = 0): Duel => ({ phase, step: 0, t: -1.8, lives: LIVES, calm: 0, failed: false, done: false, flames: [], shown: [], shades: [] });
+export const newDuel = (phase = 0, pause = 2.4): Duel => ({ phase, step: 0, t: -pause, lives: LIVES, calm: 0, failed: false, done: false, flames: [], shown: [], shades: [] });
 export const attackOf = (d: Duel): Attack => PHASES[d.phase][d.step];
 
 export interface Arena { x: number; y: number; w: number; h: number }
@@ -141,6 +142,7 @@ export function stepDuel(d: Duel, p: Player, arena: Arena, sparks: number): Duel
       out.push(d.phase === PHASES.length ? 'over' : 'phase');
     }
   }
+  if (!out.includes('phase') && !out.includes('over')) out.push('next');
   d.t = out.includes('phase') ? -3 : -PAUSE;
   d.failed = d.done = false;
   d.flames = [];

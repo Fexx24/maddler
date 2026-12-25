@@ -3,6 +3,7 @@ import '@fontsource/alegreya/latin-400-italic.css';
 import '@fontsource/alegreya/latin-500.css';
 import Phaser from 'phaser';
 import { currentChapter, replay } from './core/chapters';
+import { attackOf } from './core/duel';
 import { CHAPTERS, type Chapter } from './data/chapters';
 import { newProgress, type Checkpoint } from './core/progress';
 import { Sim, type SimEvent } from './core/sim';
@@ -12,17 +13,18 @@ import { savedZoom, VIEW, WorldScene, type Hooks } from './game/WorldScene';
 import { loadWorld } from './rooms';
 import './style.css';
 import { Controls } from './ui/controls';
-import { setMusic, sfx, unlockAudio } from './ui/sfx';
+import { loudness, prepare, setMusic, sfx, unlockAudio } from './ui/sfx';
 import { loadSave, save, settings } from './ui/store';
 import { UI, type MenuActions } from './ui/ui';
 
 const world = loadWorld();
-const startPoint = (): Checkpoint => {
-  for (const r of world.rooms.values()) {
+/** Beginning of a chapter: the start object in one of its rooms. */
+const startPoint = (c: Chapter = CHAPTERS[0]): Checkpoint => {
+  for (const r of c.rooms.map((id) => world.get(id))) {
     const s = r.objects.find((o) => o.type === 'start');
     if (s) return { room: r.id, x: s.x + s.w / 2, y: s.y + s.h - HALF };
   }
-  throw new Error('No start object in any room');
+  throw new Error(`No start object in chapter ${c.id}`);
 };
 
 const ui = new UI();
@@ -67,11 +69,12 @@ function backToWell() {
   events.forEach(onEvent);
 }
 
-/** Beginning of a chapter: the start object in one of its rooms. */
+/** Changes to another chapter: from its beginning, or to the last well Nim used there. */
 function enterChapter(c: Chapter, again: boolean) {
-  const start = c.rooms.map((r) => world.get(r)).flatMap((r) => r.objects.filter((o) => o.type === 'start').map((o) => ({ room: r.id, x: o.x + o.w / 2, y: o.y + o.h - HALF })))[0];
-  if (again) replay(sim.progress, world, c, start);
-  else sim.progress.checkpoint = start;
+  const p = sim.progress, here = CHAPTERS[currentChapter(p)].id;
+  p.places = { ...p.places, [here]: p.checkpoint };
+  if (again) replay(p, world, c, startPoint(c));
+  else p.checkpoint = p.places[c.id] ?? startPoint(c);
   sim.respawn();
   sim.events = [];
   ui.hush();
@@ -96,6 +99,29 @@ controls.onCommand = (c) => {
   else if (c === 'well') backToWell();
   else if (c === 'menu') ui.menu(sim.progress, actions);
 };
+/** The end of a chapter: what is told, then the overview with the next one chosen. */
+function finish(c: Chapter) {
+  const p = sim.progress, next = Math.min(CHAPTERS.length - 1, CHAPTERS.indexOf(c) + 1);
+  p.finished = [...new Set([...p.finished, c.id])];
+  ui.hush();
+  persist();
+  prepare(Object.keys(ui.t.spoken).filter((k) => k.startsWith(c.id)));
+  ui.story(ui.t.endings[c.id], () => ui.chapters(p, next, actions, () => ui.close()), c.id);
+}
+
+/** Maddler announces what comes next in the last fight. It never stops the game. */
+function announce(at: 'next' | 'begin' | 'phase') {
+  const d = sim.duel;
+  if (!d) return;
+  const now = attackOf(d), t = ui.t.duel, note = t.notes[now.kind];
+  if (at === 'phase') { // the new round starts with a pause of its own
+    if (now.kind === 'answer') void ui.voice(t.answer[d.step], { clip: `answer${d.step}`, sticky: true, note });
+    else void ui.voice(t.storm, { clip: 'storm', sticky: true });
+  } else if (now.kind === 'ask' && at === 'next') void ui.voice(t.ask[d.step], { clip: `ask${d.step}`, sticky: true, note: d.step < 2 ? note : undefined });
+  else if (now.kind === 'answer' && at === 'next') void ui.voice(t.answer[d.step], { clip: `answer${d.step}`, sticky: true, note });
+  else if (at === 'begin' && now.kind !== 'ask' && now.kind !== 'answer') void ui.voice(t[now.kind], { clip: now.kind, sticky: true, note: d.step < 3 ? note : undefined });
+}
+
 document.getElementById('prompt')!.addEventListener('click', interact);
 document.getElementById('skip')!.addEventListener('click', () => ui.skip(true));
 document.getElementById('menuButton')!.addEventListener('click', () => controls.onCommand('menu'));
@@ -106,7 +132,7 @@ function onEvent(e: SimEvent) {
   const t = ui.t;
   if (e.type === 'jump' || e.type === 'well') learn(e.type);
   if (e.type === 'form' && !e.forced && e.form !== 'water') learn(e.form);
-  if (e.type === 'room') lesson = -1;
+  if (e.type === 'room') { lesson = -1; prepareRoom(); }
   switch (e.type) {
     case 'form': sfx[e.form](); break;
     case 'denied': sfx.denied(); ui.toast(t.denied[e.reason]); if (e.reason === 'energy') ui.noSparks(); break;
@@ -115,9 +141,18 @@ function onEvent(e: SimEvent) {
     case 'splash': sfx.water(); break;
     case 'extinguish': sfx.steam(); break;
     case 'well': sfx.well(); break;
-    case 'voice': ui.speech(t.voices[e.key]); break;
-    case 'wrong': ui.voice(t.wrong, true); break;
-    case 'riddle': ui.voice(t.riddles[e.index], true); break; // the riddles never stop the game
+    case 'jet': case 'ram': case 'hover': case 'kick': case 'bump': case 'thud': case 'soak': case 'squeeze': case 'melt': case 'burn': case 'lever': case 'guard': case 'zap': sfx[e.type](); break;
+    case 'voice': ui.speech(t.voices[e.key], e.key); break;
+    case 'wrong': void ui.voice(t.wrong, { clip: 'wrong', sticky: true }); break;
+    case 'riddle': void ui.voice(t.riddles[e.index], { clip: `riddle${e.index}`, sticky: true }); break; // the riddles never stop the game
+    case 'memory': finish(CHAPTERS[currentChapter(sim.progress)]); break;
+    case 'duel':
+      if (e.what === 'next' || e.what === 'begin' || e.what === 'phase') announce(e.what);
+      if (e.what === 'hurt' || e.what === 'lost') sfx.hurt();
+      if (e.what === 'strike') sfx.strike();
+      if (e.what === 'douse') sfx.steam();
+      if (e.what === 'over') setTimeout(() => finish(CHAPTERS[CHAPTERS.length - 1]), 1600);
+      break;
     case 'room': document.body.style.background = themeOf(sim.room).ink; ui.hush(); break;
     case 'ability': ui.reward(t.ui.gotAbility, ...t.abilities[e.ability]); break;
     case 'chest':
@@ -125,18 +160,25 @@ function onEvent(e: SimEvent) {
       if (e.card) ui.reward(t.ui.gotCard, ...t.cards[e.card], e.card);
       else { sfx.reward(); ui.toast(`${t.ui.gotCoins}: ${e.coins}`); }
       break;
-    case 'won': ui.hush(); 
-      sim.progress.finished = [...new Set([...sim.progress.finished, CHAPTERS[currentChapter(sim.progress)].id])];
-      ui.story(t.ending, () => ui.chapters(sim.progress, undefined, actions, () => ui.close()));
-      break;
+    case 'won': finish(CHAPTERS[currentChapter(sim.progress)]); break;
   }
   if (e.type === 'die' && ui.speaking) ui.hush();
-  if (!['form', 'denied', 'jump', 'land', 'splash', 'stomp', 'riddle', 'wrong'].includes(e.type)) persist();
+  if (sim.duel && e.type === 'die') announce('next'); // he waits and asks again
+  if (['room', 'well', 'coin', 'break', 'switch', 'extinguish', 'chest', 'ability', 'voice', 'memory', 'won', 'lever', 'duel', 'die'].includes(e.type)) persist();
+}
+
+/** Loads what Maddler may say in this room, so that he does not hesitate. */
+function prepareRoom() {
+  const t = ui.t, names = sim.of('voice').map((o) => String(o.props.key));
+  if (sim.riddles.length) names.push('wrong', ...t.riddles.map((_, i) => `riddle${i}`));
+  if (sim.of('duel').length) names.push('heat', 'wind', 'flood', 'storm', ...t.duel.ask.map((_, i) => `ask${i}`), ...t.duel.answer.map((_, i) => `answer${i}`));
+  prepare(names);
 }
 
 let started = false;
 function start(fresh: boolean) {
   started = true;
+  prepareRoom();
   if (!fresh) {
     if (!settings.guideSeen) showGuide(ui.t.ui.close);
     return;
@@ -155,16 +197,17 @@ const hooks: Hooks = {
   running: () => started && !ui.open && !ui.scene,
   event: onEvent,
   speaking: () => ui.speaking,
+  loudness,
   scene: () => ui.scene,
   frame: () => {
     controls.pollGamepad();
     if (ui.scene) controls.drop();
-    const riddles = sim.boss.index >= 0 && !sim.isDone('boss');
+    const riddles = !!sim.duel || (sim.boss.index >= 0 && !sim.isDone('boss'));
     setMusic({ theme: sim.room.theme, grip: started && (ui.speaking || riddles) });
     if (lesson === 0 && Math.abs(sim.player.vx) > 100) learn('move');
     ui.hint(ui.open || ui.speaking ? undefined : LESSON[lesson]);
     const near = started && !ui.open && !ui.scene ? sim.nearby() : undefined;
-    ui.hud(sim.progress.coins, sim.player.form, sim.player.energy, sim.maxEnergy, near && (near.type === 'shop' ? 'trade' : 'read'));
+    ui.hud(sim.progress.coins, sim.player.form, sim.player.energy, sim.maxEnergy, near && (near.type === 'shop' ? 'trade' : 'read'), sim.progress.abilities, sim.duel?.lives);
   },
 };
 

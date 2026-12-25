@@ -1,4 +1,5 @@
 import type { CardId } from './cards';
+import type { Attack } from '../core/duel';
 import type { Chapter } from './chapters';
 
 export type Lang = 'de' | 'en';
@@ -8,7 +9,7 @@ interface Texts {
     'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'goBack' | 'sound' | 'music' | 'on' | 'off' |
     'language' | 'coins' | 'chests' | 'of' | 'slots' | 'noCards' | 'worn' | 'full' | 'pick' | 'hidden' | 'soldOut' | 'toWell' | 'menu' | 'read' | 'trade' |
     'gotCard' | 'gotCoins' | 'gotSpark' | 'gotAbility' | 'skip' | 'rotate' | 'settings' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' |
-    'sparks' | 'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'enter', string>;
+    'sparks' | 'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'enter' | 'speech' | 'lives', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
   chapters: Record<Chapter['id'], [name: string, about: string]>;
   /** Per form: what it can do, what to watch out for. */
@@ -24,7 +25,12 @@ interface Texts {
   /** Maddler after a wrong answer. */
   wrong: string;
   riddles: string[];
-  ending: string[];
+  /** The last fight. `ask` has one line per question of the first phase, `answer` one per question of the last. */
+  duel: Record<'ask' | 'answer', string[]> & Record<'heat' | 'wind' | 'flood' | 'storm' | 'lost', string> & { notes: Record<Attack['kind'], string> };
+  /** What is told after a chapter. */
+  endings: Record<Chapter['id'], string[]>;
+  /** What Maddler himself says in them: chapter and page. */
+  spoken: Record<string, string>;
 }
 
 const de: Texts = {
@@ -32,12 +38,12 @@ const de: Texts = {
     play: 'Aufwachen', resume: 'Weiterfließen', newGame: 'Neu beginnen', confirmNew: 'Wirklich? Dein Spielstand geht verloren.',
     subtitle: 'Drei Gestalten. Ein Tropfen. Kein Entkommen vor der Frage.',
     cards: 'Karten', shop: 'Die Sammlerin', close: 'Schließen', skip: 'Überspringen', next: 'Weiter', back: 'Weiterspielen', goBack: 'Zurück',
-    sound: 'Ton', music: 'Musik', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', chests: 'Truhen', of: 'von', slots: 'Fassungen belegt',
+    sound: 'Ton', music: 'Musik', speech: 'Maddlers Stimme', lives: 'Leben', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', chests: 'Truhen', of: 'von', slots: 'Fassungen belegt',
     noCards: 'Noch keine Karten. Sie liegen in Truhen, und die Sammlerin im Markt verkauft auch welche.',
     worn: 'Getragen', full: 'Alle Fassungen sind belegt. Leg zuerst eine Karte ab.', pick: 'Wähle eine Karte, um sie zu tragen oder abzulegen.', hidden: 'Noch nicht gefunden', soldOut: 'Ausverkauft', toWell: 'Zurück zur Quelle',
     menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotSpark: 'Neuer Funke', gotAbility: 'Neue Fähigkeit',
     rotate: 'Dreh dein Gerät ins Querformat.', controls: 'Steuerung',
-    keys: 'A/D oder Pfeile: bewegen · Leertaste: springen · 1/2/3: Wasser/Eis/Dampf · S: tauchen, stampfen · E: lesen, handeln · R: zurück zur Quelle · Esc: Menü',
+    keys: 'A/D oder Pfeile: bewegen · Leertaste: springen · 1/2/3: Wasser/Eis/Dampf · noch einmal: Fähigkeit der Gestalt · S: tauchen, stampfen · E: lesen, handeln · R: zurück zur Quelle · Esc: Menü',
     left: 'Links', right: 'Rechts', down: 'Runter', jump: 'Springen', guide: 'Gestalten', sparks: 'Funken', try: 'Ausprobieren', settings: 'Einstellungen',
     chapters: 'Kapitel', chapter: 'Kapitel', finished: 'Gelöst', here: 'Hier bist du gerade', locked: 'Verschlossen, bis das Kapitel davor gelöst ist.', soon: 'Dieser Teil der Geschichte wird noch geschrieben.',
     replay: 'Noch einmal erleben', replayNote: 'Alles Gesammelte behältst du.', enter: 'Betreten',
@@ -69,8 +75,8 @@ const de: Texts = {
     done: ['Alle Funken sind zurück. Die Welt wartet rechts.', 'Alle Funken sind zurück. Die Welt wartet rechts.'],
   },
   denied: {
-    energy: 'Keine Funken mehr. Eine Quelle füllt dich auf. Im Menü kommst du jederzeit zu ihr zurück.', zone: 'Hier bestimmt die Luft deine Gestalt.',
-    space: 'Im Gitter kannst du nicht gefrieren.', air: 'Dampf braucht erst wieder festen Boden.',
+    energy: 'Keine Funken mehr. Eine Quelle füllt dich auf. Im Menü kommst du jederzeit zu ihr zurück.', zone: 'Hier bestimmen Hitze, Kälte oder Licht deine Gestalt.',
+    space: 'Hier ist kein Platz, um dich zu verwandeln.', air: 'Dampf braucht erst wieder festen Boden.',
   },
   cards: {
     spring: ['Oberflächenspannung', 'Wasser springt höher.'],
@@ -113,6 +119,39 @@ const de: Texts = {
     cold: '„Das Rad am Grund des Beckens öffnet die Tür, aber nicht lange. Tauche, dann beeil dich. Die Kälte hilft dir.“',
     three: 'Drei Siegel, drei Gestalten.\n„Eines wartet hinter Dornen. Eines hinter einem Gitter. Eines dort, wo der Aufwind hinträgt.“',
     gate: '„Er stellt Fragen, weil er sich vor der einen fürchtet. Berühre das Licht in der Gestalt, die seine Antwort ist.“',
+    // Kapitel 2
+    gate2: 'Ein Tor, und darin drei dunkle Siegel: ein Leuchtturm, eine Pumpe, ein Mond.\n\n„Weck alle drei. Das Meer beginnt rechts hinter der Mole.“',
+    crate: '„Kisten sind leicht. Wasser schiebt sie vor sich her, auch wenn sie schwimmen. Eis schiebt sie schneller.“\n\n„Und eine Kiste hält eine Druckplatte länger als du.“',
+    tide: '„Dieser Hebel hebt und senkt den Hafen. Und nicht nur den.“\n\nDarunter: „Was schwimmt, steigt mit. Was unter der Mauer durch soll, muss gehen, solange Ebbe ist.“',
+    flow: 'Drei Kanäle, übereinander:\n„Den ersten Strom hält das Rad kurz an. Der zweite packt alles, was ihn berührt, doch Dampf spürt keine Strömung. Im dritten wohnen Lichter, die stechen. Eis fühlt sie nicht.“',
+    sponge: '„Ein nasser Schwamm ist eine Säule, ein trockener nur eine Stufe. Eis presst ihn aus. Ein Strahl macht ihn wieder voll, und er hebt, was auf ihm liegt.“',
+    lock: '„Eine Schleuse ist eine Treppe für alles, was schwimmt. Erst steigen, dann hinüber, dann sinken.“',
+    lift: '„Aufzüge folgen ihrem Schalter. Schick die Kiste hinauf, nicht dich.“',
+    reef: '„Der Brunnen am Riff steigt erst, wenn die Pumpe läuft. Der Kanal darüber trägt nur bei Flut.“',
+    smoke: 'Hastig eingeritzt:\n„Er schläft hier. Wenn er dich bemerkt, steigt der Rauch von unten. Dann gibt es nur einen Weg: nach oben. Bleib nicht stehen.“',
+    // Kapitel 3
+    blocks: '„Eisblöcke gleiten, bis etwas sie aufhält: eine Wand, eine Grube oder ein anderer Block.“\n\n„Wer einen zu weit stößt, geht hinaus und kommt wieder. Dann liegt alles am alten Platz.“',
+    lake: '„Unter diesem See liegt, was er vergessen wollte. Drei Zweifel halten das Eis zusammen. Sie schmelzen nur im Licht, und Licht gibt es nur am Gipfel.“',
+    melt: '„Hitze nimmt jeden Block. Die Räder halten sie an, aber nur für ein paar Atemzüge. Stoß erst, dann denk nach.“\n\nJemand hat ergänzt: „Andersherum.“',
+    ram: '„Fels weicht nur dem Gleitstoß, und lose Wände auch.“\n\n„Zwei Platten, zwei Lasten. Was zuerst kommt, liegt hinten.“',
+    leap: '„Unter niedrigen Decken hilft kein hoher Sprung. Stoß dich ab und spring mitten im Stoß.“',
+    light: '„Dampf, der im Licht bleibt, kühlt nicht ab. Eis, das ins Licht gerät, ist keins mehr.“\n\n„Dreh das Rad, und die Sonne fällt durch den ganzen Gletscher. Auch dorthin, wo du schon warst.“',
+    mirrors: '„Spiegel lassen sich schieben wie Kisten. Das Licht geht gerade, bis ihm etwas im Weg steht: Räum weg, was dir im Weg steht, dann steht es auch ihm nicht im Weg.“',
+    tunnel: '„Zwei Gruben, zwei Blöcke und ein Fels, der falsch fallen kann. Denk nach, bevor du ihn stößt.“',
+    // Kapitel 4
+    clouds: '„Wolken tragen nur Wasser. Eis bricht hindurch, Dampf steigt hindurch.“\n\n„Blitze verschonen nur, wer gefroren ist. Sie halten ihren Takt. Zähl mit.“',
+    pipe: '„In ein Rohr passt nur Dampf. Darin kühlt er nicht ab, so lang es auch ist.“',
+    wind: '„Der Hebel dreht den Wind am ganzen Himmel. Westwind trägt dich zum Licht, Ostwind ins Gewitter.“\n\n„Drei Herzen wecken den großen Aufwind. Er führt ins Auge des Sturms.“',
+    gust: '„Der Ostwind schiebt, was du nicht tragen kannst. Der Westwind bringt dich dorthin zurück, wo du etwas übersehen hast.“',
+    pipes: '„Hinauf geht es von allein. Hinunter nur mit dem Wind, und der hat seinen Schalter am anderen Ende.“',
+    hover: 'Neben dem leeren Nest:\n„Sie stand einfach in der Luft und wartete, bis der Blitz vorbei war.“',
+    ride: '„Der Aufwind trägt Kisten. Und wer auf der Kiste steht, reist mit, ohne einen Funken zu verlieren.“',
+    ray: '„Ein Strahl unter der Decke ist eine Straße für Dampf. Aber erst muss der Regen die Kiste zum Schalter heben.“',
+    storm: '„Auf den Wolken steht nur Wasser. Auf dem Fels überlebt nur Eis. Dazwischen zählst du bis drei.“',
+    eye: '„Der Hebel macht den Wind. Der Wind bewegt die Kiste. Die Kiste öffnet den Weg. Und du musst längst unterwegs sein.“',
+    // Kapitel 5
+    last: '„Dieser Weg fragt alles ab, was du gelernt hast. Danach fragt nur noch er.“',
+    door: '„Hinter dieser Tür sitzt er. Wenn der Ring um ihn sich schließt, musst du die Antwort schon sein.“\n\n„Drei Treffer verzeiht er dir in jeder Runde. Danach beginnt diese Runde von vorn, nicht alles.“',
   },
   voices: {
     hello: 'Ein Tropfen, der läuft? Wie unordentlich. Sag, was geht durch jede Tür, die keine ist?',
@@ -122,6 +161,21 @@ const de: Texts = {
     ember: 'Feuer hat Angst vor dir, Wind nicht. Wie unhöflich von beiden.',
     cold: 'Ich gebe dir vier Atemzüge. Mehr hat mir damals auch niemand gegeben.',
     deep: 'Du bist in meinen Keller gefallen. Drei Schlösser, und ich habe vergessen, warum. Lass sie zu. Bitte.',
+    sea1: 'Du bist also bis ans Meer gelaufen. Ich habe es mitten in der Welle angehalten. Hör hin. Nichts. Herrlich.',
+    sea2: 'Was kommt zweimal am Tag und bleibt doch nie? Die Flut. Ich habe sie an die Leine gelegt. Fass den Hebel nicht an.',
+    sea3: 'Dieses Schiff wollte nur nach Hause. Ich habe ihm gesagt, es soll warten. Es wartet sehr gut.',
+    sea4: 'Du bringst zum Fließen, was ich mühsam angehalten habe. Weißt du, was hinter dem Tor am Strand liegt? Nein. Und so soll es bleiben.',
+    sea5: 'Halt. Nicht hier. Dieser Ort gehört mir allein. Lauf, kleiner Nim. Lauf nach oben, solange du noch Atem hast.',
+    ice1: 'Kalt genug? Hier oben bewahre ich auf, was ich nicht denken will. Gefrorene Gedanken machen keinen Lärm.',
+    ice2: 'Drei Zweifel liegen unter diesem Eis. Einer von ihnen flüstert: Du hast dich geirrt. Rate, welcher am lautesten ist.',
+    ice3: 'Was zeigt dir jeden Tag ein anderes Gesicht und hat selbst keines? Ich mag keine Spiegel. Sie fragen zurück.',
+    ice4: 'Nicht tiefer. Dort unten liegt der Tag, an dem ich zum ersten Mal sagte: Ich weiß es nicht.',
+    cloud1: 'Du gibst nicht auf. Dann diesmal kein Rätsel. Nur eine Bitte: Dreh um.',
+    cloud2: 'Früher fiel hier jeden Abend Regen. Das Kind hat darunter getanzt. Ich höre seine Schritte noch, wenn der Wind dreht.',
+    cloud3: 'Siehst du die Blitze? Das bin ich, wenn ich nachdenke. Es hört nicht auf, Nim. Es hört niemals auf.',
+    cloud4: 'Wenn alles wieder fließt, vergeht auch alles wieder. Willst du das? Ich halte die Welt nicht gefangen. Ich halte sie fest.',
+    end1: 'Nun gut. Komm herunter. Ganz unten sitze ich, neben der einen Frage. Und sie lässt mich nicht los.',
+    end2: 'Jede Tür, die ich geschlossen habe, hast du geöffnet. Nur eine habe ich selbst nie gefunden: die Antwort.',
   },
   wrong: 'Falsch. Aber ich bin noch hier, und die Frage auch.',
   riddles: [
@@ -130,11 +184,58 @@ const de: Texts = {
     'Ohne Flügel steige ich, ohne Augen weine ich, sobald mir kalt wird.',
     'Ich bin aus meinem Bruder gemacht, und doch schwimme ich auf ihm.',
   ],
-  ending: [
-    'Vier Fragen, vier Antworten. Maddlers Umriss flackert, als hätte jemand eine Kerze angehaucht.',
-    '„Gut. Aber das waren die leichten“, sagt er. „Du hast nur mit meinem Schatten gesprochen. Ich sitze viel tiefer, bei der einen Frage.“',
-    'Irgendwo über dir beginnt ein Bach zu fließen, zum ersten Mal seit langer Zeit.\n\nHier endet der erste Abschnitt. Du kannst weiter erkunden und fehlende Karten suchen.',
-  ],
+  duel: {
+    ask: [
+      'Ich bin Wasser, das stehen geblieben ist.', 'Ich fülle jeden Raum und wiege nichts.', 'Ich habe ein Bett und schlafe nie.',
+      'Der Kessel schreit nach mir, das Fenster weint um mich.', 'Im Winter bin ich das Dach der Fische.', 'Ich bin weich und höhle doch den Stein.',
+    ],
+    heat: 'Dann verbrenne!', wind: 'Halt dich fest, wenn du kannst!', flood: 'Alles ertrinkt. Auch du.',
+    storm: 'Genug gefragt. Jetzt antworte dem Sturm!',
+    answer: ['Nur noch die eine. Was ist Wasser, wenn es alles sein kann?', 'Noch einmal! Was ist es?', 'Sag es mir. Bitte.'],
+    lost: 'Wieder keine Antwort. Diese Runde beginnt von vorn.',
+    notes: {
+      ask: 'Sei die Antwort, bevor der Ring sich schließt.', heat: 'Lösche alle Flammen als Wasser.', wind: 'Bleib als Eis von den Wänden weg.',
+      flood: 'Steig als Dampf über die Flut.', answer: 'Zeig ihm alle drei Gestalten, bevor der Ring sich schließt.',
+    },
+  },
+  endings: {
+    ring: [
+      'Vier Fragen, vier Antworten. Maddlers Umriss flackert, als hätte jemand eine Kerze angehaucht.',
+      '„Gut. Aber das waren die leichten“, sagt er. „Du hast nur mit meinem Schatten gesprochen. Ich sitze viel tiefer, bei der einen Frage.“',
+      'Irgendwo über dir beginnt ein Bach zu fließen, zum ersten Mal seit langer Zeit.\n\nDahinter rauscht etwas, das einmal ein Meer war.',
+    ],
+    sea: [
+      'Über dem Rauch ist es still. Ein Ufer, warmes Licht, ein Kind mit nassen Füßen. Es lacht, als hätte es auf dich gewartet.',
+      '„Geist“, ruft es ins Wasser, „du weißt doch alles. Was ist Wasser, wenn es alles sein kann?“ Und der Geist öffnet den Mund und findet darin, zum ersten Mal, nichts.',
+      'Das Kind hat ihn nicht ausgelacht. Es hat sich zu ihm gesetzt und mit ihm aufs Meer gesehen. Das hat er vergessen.\n\nHinter dir bricht endlich eine Welle und rollt ans Land.',
+    ],
+    glacier: [
+      'Im Herzen des Gletschers brennt ein kleines Licht. Darin sitzt Maddler, noch ohne Rauch, über die eine Frage gebeugt.',
+      '„Wenn ich es nicht weiß“, sagt er leise, „wozu bin ich dann da?“ Niemand war da, um ihm zu antworten. Also hat er den Satz eingefroren und einen ganzen Winter daraufgelegt.',
+      'Der Satz taut in deinen Händen. Er wiegt fast nichts.\n\nÜber dir knackt das Eis, und ein Bach macht sich auf den Weg ins Tal.',
+    ],
+    clouds: [
+      'Er steht vor dir, und diesmal ist es kein Schatten. „Ich bin müde, Nim“, sagt er. „Kein Rätsel mehr. Ich bitte dich nur: Lass es gut sein.“',
+      '„Solange nichts fließt, geht nichts verloren. Kein Sommer. Kein Kind, das groß wird und nicht mehr wiederkommt.“',
+      'Du sagst nichts. Du wirst zur Wolke, dann zum Tropfen, und fällst ihm in die offene Hand. Er sieht dich lange an und weicht zurück, hinunter ins Dunkel.\n\nDann fängt es an zu regnen.',
+    ],
+    question: [
+      'Eis. Wasser. Dampf. Du hältst nicht mehr an, du wechselst immer weiter, bis niemand sagen kann, wo das eine aufhört und das andere beginnt.',
+      '„Ach so“, sagt Maddler. „Es ist nicht das eine und nicht das andere. Es ist das, was sich verwandelt und dabei es selbst bleibt.“ Der Rauch fällt von ihm ab wie ein zu schwerer Mantel.',
+      '„Und ich?“, fragt er. „Was bin ich, wenn ich etwas nicht weiß?“ Du setzt dich neben ihn. Der Ring über ihm schließt sich, ruckt und beginnt sich zu drehen.',
+      'Das Meer steigt als Nebel auf. Der Nebel fällt als Schnee. Der Schnee läuft als Fluss zurück ins Meer. Und wer am Ufer eine Frage stellt, hört manchmal jemanden lachen und sagen: „Das weiß ich nicht. Komm, wir sehen nach.“',
+      'Der Kreis fließt wieder.\n\nDanke, dass du Nim begleitet hast. Alle Kapitel stehen dir offen, falls irgendwo noch eine Karte auf dich wartet.',
+    ],
+  },
+  spoken: {
+    ring1: 'Gut. Aber das waren die leichten. Du hast nur mit meinem Schatten gesprochen. Ich sitze viel tiefer, bei der einen Frage.',
+    glacier1: 'Wenn ich es nicht weiß, wozu bin ich dann da?',
+    clouds0: 'Ich bin müde, Nim. Kein Rätsel mehr. Ich bitte dich nur: Lass es gut sein.',
+    clouds1: 'Solange nichts fließt, geht nichts verloren. Kein Sommer. Kein Kind, das groß wird und nicht mehr wiederkommt.',
+    question1: 'Ach so. Es ist nicht das eine und nicht das andere. Es ist das, was sich verwandelt und dabei es selbst bleibt.',
+    question2: 'Und ich? Was bin ich, wenn ich etwas nicht weiß?',
+    question3: 'Das weiß ich nicht. Komm, wir sehen nach.',
+  },
 };
 
 const en: Texts = {
@@ -142,12 +243,12 @@ const en: Texts = {
     play: 'Wake up', resume: 'Keep flowing', newGame: 'Start over', confirmNew: 'Are you sure? Your progress will be lost.',
     subtitle: 'Three forms. One drop. No escaping the question.',
     cards: 'Cards', shop: 'The Collector', close: 'Close', skip: 'Skip', next: 'Next', back: 'Continue', goBack: 'Back',
-    sound: 'Sound', music: 'Music', on: 'on', off: 'off', language: 'Language', coins: 'Coins', chests: 'Chests', of: 'of', slots: 'sockets filled',
+    sound: 'Sound', music: 'Music', speech: 'Maddler’s voice', lives: 'Lives', on: 'on', off: 'off', language: 'Language', coins: 'Coins', chests: 'Chests', of: 'of', slots: 'sockets filled',
     noCards: 'No cards yet. Look for chests, or ask the Collector at the market.',
     worn: 'Worn', full: 'All sockets are filled. Take a card off first.', pick: 'Choose a card to wear it or take it off.', hidden: 'Not found yet', soldOut: 'Sold out', toWell: 'Back to the well',
     menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotSpark: 'New spark', gotAbility: 'New ability',
     rotate: 'Turn your device sideways.', controls: 'Controls',
-    keys: 'A/D or arrows: move · Space: jump · 1/2/3: water/ice/steam · S: dive, slam · E: read, trade · R: back to the well · Esc: menu',
+    keys: 'A/D or arrows: move · Space: jump · 1/2/3: water/ice/steam · again: ability of the form · S: dive, slam · E: read, trade · R: back to the well · Esc: menu',
     left: 'Left', right: 'Right', down: 'Down', jump: 'Jump', guide: 'Forms', sparks: 'Sparks', try: 'Try it', settings: 'Settings',
     chapters: 'Chapters', chapter: 'Chapter', finished: 'Solved', here: 'You are here', locked: 'Closed until the chapter before it is solved.', soon: 'This part of the story is still being written.',
     replay: 'Live it again', replayNote: 'You keep everything you collected.', enter: 'Enter',
@@ -179,8 +280,8 @@ const en: Texts = {
     done: ['All sparks are back. The world is waiting to the right.', 'All sparks are back. The world is waiting to the right.'],
   },
   denied: {
-    energy: 'No sparks left. A well will refill you. The menu always takes you back to one.', zone: 'Here the air decides your form.',
-    space: 'You cannot freeze inside a grate.', air: 'Steam needs solid ground first.',
+    energy: 'No sparks left. A well will refill you. The menu always takes you back to one.', zone: 'Here heat, cold or light decides your form.',
+    space: 'There is no room to change here.', air: 'Steam needs solid ground first.',
   },
   cards: {
     spring: ['Surface Tension', 'Water jumps higher.'],
@@ -223,6 +324,35 @@ const en: Texts = {
     cold: '“The wheel at the bottom of the pool opens the door, but not for long. Dive, then hurry. The cold will help you.”',
     three: 'Three seals, three forms.\n“One waits behind thorns. One behind a grate. One where the updraft leads.”',
     gate: '“He asks questions because he fears the one. Touch the light in the form that is his answer.”',
+    gate2: 'A gate with three dark seals: a lighthouse, a pump, a moon.\n\n“Wake all three. The sea begins to the right, beyond the pier.”',
+    crate: '“Crates are light. Water pushes them along, even while they float. Ice pushes them faster.”\n\n“And a crate holds a pressure plate longer than you can.”',
+    tide: '“This lever raises and lowers the harbour. And more than the harbour.”\n\nBelow: “What floats, rises with it. What must pass under the wall has to go while the tide is out.”',
+    flow: 'Three channels, one above the other:\n“The wheel holds the first current for a while. The second grabs all it touches, but steam feels no current. In the third live lights that sting. Ice does not feel them.”',
+    sponge: '“A wet sponge is a pillar, a dry one just a step. Ice squeezes it out. A jet fills it again, and it lifts whatever lies on it.”',
+    lock: '“A lock is a staircase for everything that floats. First rise, then cross, then sink.”',
+    lift: '“Lifts follow their switch. Send the crate up, not yourself.”',
+    reef: '“The fountain at the reef only rises once the pump runs. The canal above it only carries at high tide.”',
+    smoke: 'Scratched in haste:\n“He sleeps here. When he notices you, the smoke rises from below. Then there is only one way: up. Do not stand still.”',
+    blocks: '“Blocks of ice glide until something stops them: a wall, a pit or another block.”\n\n“If you push one too far, leave and come back. Everything will lie where it was.”',
+    lake: '“Under this lake lies what he wanted to forget. Three doubts hold the ice together. They only melt in light, and the only light is at the summit.”',
+    melt: '“Heat takes every block. The wheels hold it back, but only for a few breaths. Push first, then think.”\n\nSomeone has added: “The other way round.”',
+    ram: '“Boulders only yield to the ram, and so do loose walls.”\n\n“Two plates, two loads. What comes first lies at the back.”',
+    leap: '“Under low ceilings a high jump is no use. Push off, and jump in the middle of the ram.”',
+    light: '“Steam that stays in the light does not cool down. Ice that meets the light is ice no more.”\n\n“Turn the wheel, and the sun falls through the whole glacier. Even to places you have already been.”',
+    mirrors: '“Mirrors can be pushed like crates. Light travels straight until something is in its way. Clear what is in yours, and you clear what is in its way, too.”',
+    tunnel: '“Two pits, two blocks, and a boulder that can fall the wrong way. Think before you push it.”',
+    clouds: '“Clouds carry only water. Ice breaks through, steam rises through.”\n\n“Lightning spares only the frozen. It keeps its rhythm. Count along.”',
+    pipe: '“Only steam fits into a pipe. Inside, it does not cool down, however long the pipe is.”',
+    wind: '“The lever turns the wind across the whole sky. West wind carries you to the light, east wind into the storm.”\n\n“Three hearts wake the great updraft. It leads into the eye of the storm.”',
+    gust: '“The east wind pushes what you cannot carry. The west wind takes you back to where you missed something.”',
+    pipes: '“Up is easy. Down only goes with the wind, and its switch is at the other end.”',
+    hover: 'Next to the empty nest:\n“She simply stood in the air and waited until the lightning had passed.”',
+    ride: '“The updraft carries crates. And whoever stands on the crate travels along, without losing a spark.”',
+    ray: '“A ray under the ceiling is a road for steam. But first the rain has to lift the crate to the switch.”',
+    storm: '“Only water stands on the clouds. Only ice survives on the rock. In between, count to three.”',
+    eye: '“The lever makes the wind. The wind moves the crate. The crate opens the way. And you had better be on it by then.”',
+    last: '“This path asks for everything you have learned. After that, only he will ask.”',
+    door: '“Behind this door he sits. When the ring around him closes, you must already be the answer.”\n\n“He forgives you three hits in every round. After that, this round starts again, not everything.”',
   },
   voices: {
     hello: 'A drop that walks? How untidy. Tell me, what passes through every door that is not a door?',
@@ -232,6 +362,21 @@ const en: Texts = {
     ember: 'Fire is afraid of you, wind is not. How rude of them both.',
     cold: 'I will give you four breaths. Nobody gave me more than that, back then.',
     deep: 'You fell into my cellar. Three locks, and I forget why. Leave them shut. Please.',
+    sea1: 'So you walked all the way to the sea. I stopped it in the middle of a wave. Listen. Nothing. Wonderful.',
+    sea2: 'What comes twice a day and never stays? The tide. I have put it on a leash. Do not touch the lever.',
+    sea3: 'This ship only wanted to go home. I told it to wait. It waits very well.',
+    sea4: 'You set flowing what I took such pains to stop. Do you know what lies behind the gate on the beach? No. And so it shall remain.',
+    sea5: 'Stop. Not here. This place is mine alone. Run, little Nim. Run upwards, while you still have breath.',
+    ice1: 'Cold enough? Up here I keep what I do not want to think. Frozen thoughts make no noise.',
+    ice2: 'Three doubts lie under this ice. One of them whispers: you were wrong. Guess which one is the loudest.',
+    ice3: 'What shows you a different face every day and has none of its own? I do not like mirrors. They ask back.',
+    ice4: 'No deeper. Down there lies the day on which I first said: I do not know.',
+    cloud1: 'You do not give up. Then no riddle this time. Only a request: turn back.',
+    cloud2: 'Rain used to fall here every evening. The child danced beneath it. I still hear the footsteps when the wind turns.',
+    cloud3: 'Do you see the lightning? That is me, thinking. It does not stop, Nim. It never stops.',
+    cloud4: 'When everything flows again, everything fades again. Do you want that? I do not hold the world captive. I hold it tight.',
+    end1: 'Very well. Come down. At the very bottom I sit, beside the one question. And it will not let me go.',
+    end2: 'Every door I closed, you have opened. Only one I never found myself: the answer.',
   },
   wrong: 'Wrong. But I am still here, and so is the question.',
   riddles: [
@@ -240,11 +385,58 @@ const en: Texts = {
     'I rise without wings and weep without eyes as soon as I grow cold.',
     'I am made of my brother, and yet I float on him.',
   ],
-  ending: [
-    'Four questions, four answers. Maddler’s outline flickers as if someone had breathed on a candle.',
-    '“Good. But those were the easy ones,” he says. “You have only spoken to my shadow. I sit much deeper, beside the one question.”',
-    'Somewhere above you a stream begins to run, for the first time in ages.\n\nThis is the end of the first chapter. You can keep exploring and look for missing cards.',
-  ],
+  duel: {
+    ask: [
+      'I am water that stood still.', 'I fill every room and weigh nothing.', 'I have a bed and never sleep.',
+      'The kettle screams for me, the window weeps for me.', 'In winter I am the roof of the fish.', 'I am soft, and yet I hollow out the stone.',
+    ],
+    heat: 'Then burn!', wind: 'Hold on, if you can!', flood: 'Everything drowns. You too.',
+    storm: 'Enough questions. Now answer the storm!',
+    answer: ['Only the one is left. What is water, if it can be everything?', 'Again! What is it?', 'Tell me. Please.'],
+    lost: 'No answer again. This round begins anew.',
+    notes: {
+      ask: 'Be the answer before the ring closes.', heat: 'Put out all flames as water.', wind: 'Stay away from the walls as ice.',
+      flood: 'Rise above the flood as steam.', answer: 'Show him all three forms before the ring closes.',
+    },
+  },
+  endings: {
+    ring: [
+      'Four questions, four answers. Maddler’s outline flickers as if someone had breathed on a candle.',
+      '“Good. But those were the easy ones,” he says. “You have only spoken to my shadow. I sit much deeper, beside the one question.”',
+      'Somewhere above you a stream begins to run, for the first time in ages.\n\nBehind it, something murmurs that was once a sea.',
+    ],
+    sea: [
+      'Above the smoke it is quiet. A shore, warm light, a child with wet feet. It laughs as if it had been waiting for you.',
+      '“Spirit,” it calls into the water, “you know everything. What is water, if it can be everything?” And the spirit opens his mouth and, for the first time, finds nothing in it.',
+      'The child did not laugh at him. It sat down beside him and looked out to sea. He has forgotten that.\n\nBehind you a wave breaks at last and rolls ashore.',
+    ],
+    glacier: [
+      'In the heart of the glacier burns a small light. In it sits Maddler, still without his smoke, bent over the one question.',
+      '“If I do not know,” he says softly, “what am I here for?” Nobody was there to answer. So he froze the sentence and laid a whole winter on top of it.',
+      'The sentence thaws in your hands. It weighs almost nothing.\n\nAbove you the ice cracks, and a stream sets out for the valley.',
+    ],
+    clouds: [
+      'He stands before you, and this time it is no shadow. “I am tired, Nim,” he says. “No more riddles. I only ask you: let it be.”',
+      '“As long as nothing flows, nothing is lost. No summer. No child that grows up and does not come back.”',
+      'You say nothing. You become a cloud, then a drop, and fall into his open hand. He looks at you for a long time and draws back, down into the dark.\n\nThen it begins to rain.',
+    ],
+    question: [
+      'Ice. Water. Steam. You no longer stop, you keep changing, until nobody can say where one ends and the other begins.',
+      '“I see,” says Maddler. “It is not the one and not the other. It is what changes and still remains itself.” The smoke falls from him like a coat that was too heavy.',
+      '“And I?” he asks. “What am I, if there is something I do not know?” You sit down beside him. The ring above him closes, jolts, and begins to turn.',
+      'The sea rises as mist. The mist falls as snow. The snow runs back to the sea as a river. And whoever asks a question on the shore sometimes hears someone laugh and say: “I do not know. Come, let us find out.”',
+      'The circle flows again.\n\nThank you for keeping Nim company. All chapters are open to you, in case a card is still waiting somewhere.',
+    ],
+  },
+  spoken: {
+    ring1: 'Good. But those were the easy ones. You have only spoken to my shadow. I sit much deeper, beside the one question.',
+    glacier1: 'If I do not know, what am I here for?',
+    clouds0: 'I am tired, Nim. No more riddles. I only ask you: let it be.',
+    clouds1: 'As long as nothing flows, nothing is lost. No summer. No child that grows up and does not come back.',
+    question1: 'I see. It is not the one and not the other. It is what changes and still remains itself.',
+    question2: 'And I? What am I, if there is something I do not know?',
+    question3: 'I do not know. Come, let us find out.',
+  },
 };
 
 export const TEXT: Record<Lang, Texts> = { de, en };

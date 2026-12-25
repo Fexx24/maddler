@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 20, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 15, "properties": [{"name": "theme", "type": "string", "value": "cave"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 20, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 16, "properties": [{"name": "theme", "type": "string", "value": "cave"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 44, "height": 20, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,
@@ -22,6 +22,7 @@
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 ]}, 
 {"id": 2, "name": "objects", "type": "objectgroup", "draworder": "topdown", "x": 0, "y": 0, "opacity": 1, "visible": true, "objects": [
+{"id": 15, "name": "", "type": "voice", "x": 608, "y": 256, "width": 256, "height": 64, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "ice4"}]}, 
 {"id": 1, "name": "", "type": "sun", "x": 704, "y": 192, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "dir", "type": "string", "value": "down"}]}, 
 {"id": 2, "name": "", "type": "mirror", "x": 864, "y": 544, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "turn", "type": "string", "value": "/"}]}, 
 {"id": 3, "name": "", "type": "mirror", "x": 960, "y": 544, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "turn", "type": "string", "value": "\\"}]}, 

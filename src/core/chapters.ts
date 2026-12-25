@@ -31,6 +31,8 @@ export function tally(p: Progress, world: World, c: Chapter) {
 export function replay(p: Progress, world: World, c: Chapter, start: Checkpoint) {
   if (isFinished(p, c) && !p.finished.includes(c.id)) p.finished = [...p.finished, c.id];
   const kept = new Set(c.rooms.flatMap((r) => world.get(r).objects.filter((o) => KEPT.includes(o.type)).map((o) => `${r}:${o.id}`)));
-  p.done = new Set([...p.done].filter((k) => !c.rooms.includes(k.split(':')[0]) || kept.has(k)));
+  // Switches that belong to the whole chapter are named after it: "sea:tide".
+  p.done = new Set([...p.done].filter((k) => kept.has(k) || ![c.id, ...c.rooms].includes(k.split(':')[0])));
+  if (c.id === 'question') p.phase = 0;
   p.checkpoint = start;
 }

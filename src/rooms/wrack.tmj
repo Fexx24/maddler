@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 40, "height": 20, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 14, "properties": [{"name": "theme", "type": "string", "value": "wreck"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 40, "height": 20, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 15, "properties": [{"name": "theme", "type": "string", "value": "wreck"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 40, "height": 20, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -22,6 +22,7 @@
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1
 ]}, 
 {"id": 2, "name": "objects", "type": "objectgroup", "draworder": "topdown", "x": 0, "y": 0, "opacity": 1, "visible": true, "objects": [
+{"id": 14, "name": "", "type": "voice", "x": 32, "y": 192, "width": 32, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "sea3"}]}, 
 {"id": 1, "name": "", "type": "tide", "x": 192, "y": 96, "width": 864, "height": 480, "rotation": 0, "visible": true, "properties": [{"name": "low", "type": "int", "value": 0}, {"name": "high", "type": "int", "value": 8}, {"name": "full", "type": "string", "value": "sea:tide"}]}, 
 {"id": 11, "name": "", "type": "lever", "x": 128, "y": 192, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "flag", "type": "string", "value": "sea:tide"}]}, 
 {"id": 3, "name": "b", "type": "plate", "x": 928, "y": 344.0, "width": 64, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}, 

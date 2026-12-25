@@ -631,7 +631,7 @@ export class Sim {
     this.respawn();
     // Maddler does not leave: the same question again, from the well in his room.
     if (this.room.id === from && fight >= 0 && fight < this.g.orbs.length) this.boss = { index: fight, cooldown: wrong ? 2.8 : 1 };
-    if (this.room.id === from && duel) this.duel = newDuel(duel.phase); // he waits, too: the same phase from its start
+    if (this.room.id === from && duel) this.duel = newDuel(duel.phase, 4); // he waits, too: the same phase from its start
     if (this.room.id !== from) this.events.push({ type: 'room', from });
   }
 
@@ -779,6 +779,7 @@ export class Sim {
     if (!this.duel) {
       if (!this.inside(arena)) return;
       this.duel = newDuel(this.progress.phase);
+      this.events.push({ type: 'duel', what: 'next' });
       const well = this.of('well')[0]!;
       this.progress.checkpoint = { room: this.room.id, x: well.x + well.w / 2, y: well.y + well.h - HALF };
       return;

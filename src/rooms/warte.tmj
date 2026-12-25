@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 36, "height": 34, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 19, "properties": [{"name": "theme", "type": "string", "value": "sky"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 36, "height": 34, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 20, "properties": [{"name": "theme", "type": "string", "value": "sky"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 36, "height": 34, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -36,6 +36,7 @@
 1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 ]}, 
 {"id": 2, "name": "objects", "type": "objectgroup", "draworder": "topdown", "x": 0, "y": 0, "opacity": 1, "visible": true, "objects": [
+{"id": 19, "name": "", "type": "voice", "x": 96, "y": 608, "width": 32, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "cloud2"}]}, 
 {"id": 1, "name": "", "type": "lever", "x": 224, "y": 608, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "flag", "type": "string", "value": "clouds:wind"}]}, 
 {"id": 2, "name": "", "type": "well", "x": 64, "y": 672, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 3, "name": "", "type": "shop", "x": 144.0, "y": 640, "width": 64, "height": 64, "rotation": 0, "visible": true, "properties": []}, 

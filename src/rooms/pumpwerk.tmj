@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 40, "height": 24, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 18, "properties": [{"name": "theme", "type": "string", "value": "wreck"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 40, "height": 24, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 19, "properties": [{"name": "theme", "type": "string", "value": "wreck"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 40, "height": 24, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -26,6 +26,7 @@
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 ]}, 
 {"id": 2, "name": "objects", "type": "objectgroup", "draworder": "topdown", "x": 0, "y": 0, "opacity": 1, "visible": true, "objects": [
+{"id": 18, "name": "", "type": "voice", "x": 1120, "y": 96, "width": 32, "height": 256, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "sea4"}]}, 
 {"id": 1, "name": "", "type": "crate", "x": 128, "y": 416, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 2, "name": "", "type": "tide", "x": 512, "y": 192, "width": 160, "height": 384, "rotation": 0, "visible": true, "properties": [{"name": "low", "type": "int", "value": 4}, {"name": "high", "type": "int", "value": 10}, {"name": "full", "type": "string", "value": "k"}]}, 
 {"id": 3, "name": "", "type": "tide", "x": 704, "y": 192, "width": 352, "height": 128, "rotation": 0, "visible": true, "properties": [{"name": "low", "type": "int", "value": 0}, {"name": "high", "type": "int", "value": 2}, {"name": "full", "type": "string", "value": "m"}]}, 

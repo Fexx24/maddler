@@ -14,6 +14,7 @@ r.coins((13, 14), (19, 12), (25, 10), (27, 6), (31, 5)).tablet('pipe', 32, 11).w
 
 # Hub: west wind leads to the light, east wind into the thunderstorm. The updraft in the middle waits for the three hearts.
 r = Room('warte', 40, 490, 36, 34, 'sky')
+r.voice('cloud2', 3, 19, 1, 3)
 r.air(1, 3, 34, 19).air(0, 19, 1, 3).air(35, 19, 1, 3).air(13, 22, 11, 10).air(24, 29, 12, 3).air(0, 5, 1, 3).air(35, 5, 1, 3).rock(0, 8, 7, 1).rock(29, 8, 7, 1)
 r.lever('clouds:wind', 7, 19).well(2, 21).shop(5, 21).tablet('wind', 9, 21).pool(11, 22, 2, 12)
 r.rock(13, 30, 2, 2).rock(16, 28, 2, 1).rock(13, 26, 2, 1).rock(16, 24, 2, 1)
@@ -74,7 +75,8 @@ r.bolt(19, 3, 4, 11, 3, 2.4, .6).wheel('gate', 20, 13, 'ice', time=8).door('gate
 r.coins((10, 15), (15, 13), (26, 12), (31, 14), (21, 9)).tablet('storm', 1, 19)
 
 # The anvil. Two shafts full of lightning: steam has to stand still at the right moment.
-r = Room('amboss', 120, 456, 24, 44, 'storm')
+r = Room('amboss', 120, 456, 30, 44, 'storm')
+r.voice('cloud3', 4, 37, 1, 5)
 r.air(0, 39, 1, 3).air(1, 34, 21, 8).well(3, 41).rock(1, 34, 16, 2).air(18, 22, 3, 12).wind(18, 22, 3, 13, 0, -240).rock(17, 37, 5, 1).rock(14, 38, 2, 1).rock(11, 40, 2, 1)
 r.bolt(18, 31, 3, 1, 2.4, 1.2).bolt(18, 26, 3, 1, 2.4, 1.2, .4)
 r.air(2, 15, 19, 7).rock(8, 21, 10, 1).well(16, 20).bolt(11, 15, 2, 6, 2.2, 1.3)
@@ -83,6 +85,7 @@ r.wheel('clouds:c2', 19, 4).chest(16, 5, card='feather').coins((19, 30), (19, 27
 
 # The eye of the storm, straight above the hub.
 r = Room('auge', 40, 452, 36, 38, 'storm')
+r.voice('cloud4', 19, 24, 3, 4)
 r.air(16, 28, 3, 10).wind(16, 28, 3, 10, 0, -420).air(2, 21, 32, 7).cloud(16, 28, 3).well(21, 27)
 r.crate(12, 27).lever('w', 25, 25).wind(9, 21, 25, 7, 260, 0, when='w').rock(32, 27, 2, 1).plate('p', 31, 27, hold=True).bolt(28, 21, 1, 7, 2, .9)
 r.rock(6, 26, 2, 2).rock(4, 25, 2, 3).rock(2, 23, 2, 5).air(4, 17, 3, 4).door('p', 4, 19, 1, 3).drifter(4, 22, 3, 0, 2.2)

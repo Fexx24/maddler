@@ -98,7 +98,7 @@
    "x": 2432,
    "y": 4032,
    "width": 1152,
-   "height": 512
+   "height": 544
   },
   {
    "fileName": "garten.tmj",
@@ -138,9 +138,9 @@
   {
    "fileName": "erinnerung.tmj",
    "x": -1408,
-   "y": 2688,
+   "y": 2656,
    "width": 1408,
-   "height": 512
+   "height": 544
   },
   {
    "fileName": "moraene.tmj",
@@ -272,7 +272,7 @@
    "fileName": "amboss.tmj",
    "x": 3840,
    "y": 14592,
-   "width": 768,
+   "width": 960,
    "height": 1408
   },
   {

@@ -20,6 +20,7 @@ r.rock(18, 18, 1, 1)
 
 # Hub. At low tide the crate fits under the dividing wall, at high tide it reaches the quay on the right. One needs both.
 r = Room('hafen', 76, 100, 36, 26, 'sea')
+r.voice('sea2', 2, 7, 1, 3)
 r.air(0, 3, 36, 7).air(10, 10, 22, 14).rock(20, 1, 2, 19).rock(32, 9, 4, 17).rock(0, 1, 36, 2)
 r.tide(10, 10, 22, 14, 3, 12, 'sea:tide').lever('sea:tide', 8, 7).well(1, 9).well(15, 23).well(33, 8).shop(5, 9)
 for x, y, w in [(10, 19, 2), (14, 17, 2), (10, 15, 2), (14, 13, 2), (10, 11, 1)]: r.rock(x, y, w, 1)
@@ -31,6 +32,7 @@ r.rock(15, 8, 4, 1).rock(7, 6, 3, 1).pool(13, 0, 3, 4).wind(10, 3, 10, 7, 0, 260
 
 # Two plates, one crate on each. The upper one can only be reached by a floating crate, the lower one only by a dry one.
 r = Room('wrack', 112, 100, 40, 20, 'wreck')
+r.voice('sea3', 1, 6, 1, 3)
 r.air(0, 3, 40, 15).rock(0, 9, 6, 9).rock(0, 3, 3, 3).rock(0, 1, 40, 2)
 r.tide(6, 3, 27, 15, 0, 8, 'sea:tide').lever('sea:tide', 4, 6)
 for x, y, w in [(6, 16, 1), (9, 14, 2), (6, 12, 1), (9, 10, 1)]: r.rock(x, y, w, 1)
@@ -52,7 +54,7 @@ for i, x in enumerate([29, 23, 17, 11, 5]): r.drifter(x, 16, 0, 2, 2.4, i * .9)
 r.coins((3, 6), (20, 7), (12, 13), (21, 13), (33, 11), (14, 17), (8, 17)).tablet('flow', 4, 13)
 
 # The jet, and the first gap that needs it. Standing water leads back up into the harbour.
-r = Room('strahl', 76, 126, 36, 16, 'deep')
+r = Room('strahl', 76, 126, 36, 17, 'deep')
 r.air(14, 3, 22, 10).rock(34, 3, 2, 7).air(18, 13, 8, 3).well(33, 12).ability('jet', 29, 12).wind(18, 3, 8, 10, 0, 260)
 r.pool(11, 0, 3, 13).air(3, 5, 8, 4).wheel('sea:hatch', 12, 2).coins((21, 9), (22, 9), (12, 6), (7, 8)).chest(4, 8, card='fin')
 
@@ -67,6 +69,7 @@ r.coins((14, 12), (24, 8), (25, 8), (33, 16), (39, 12), (3, 19)).tablet('sponge'
 
 # A lock: raise the crate from the lower canal to the upper one, then drain the upper one so that it settles on the plate.
 r = Room('pumpwerk', 156, 76, 40, 24, 'wreck')
+r.voice('sea4', 35, 3, 1, 8)
 r.air(0, 11, 7, 3).air(1, 3, 37, 8).air(7, 11, 8, 3).pool(7, 14, 8, 4).rock(15, 7, 1, 11).air(16, 3, 5, 15).rock(21, 3, 12, 15).air(22, 3, 11, 7).rock(33, 3, 1, 8)
 r.rock(9, 12, 2, 1).rock(12, 10, 2, 1).rock(9, 8, 2, 1).rock(12, 6, 1, 1)
 r.crate(4, 13).tide(16, 6, 5, 12, 4, 10, 'k').tide(22, 6, 11, 4, 0, 2, 'm').air(15, 12, 1, 6).door('!k', 15, 12, 6).air(21, 6, 1, 4).door('k', 21, 6, 4)
@@ -91,12 +94,13 @@ r.well(29, 18).well(1, 5).well(9, 9).sun('down', 4, 2).chest(3, 18, card='guard'
 
 # Behind the gate. Maddler's smoke rises, and there is only one way: up.
 r = Room('grotte', -44, 100, 44, 24, 'deep')
+r.voice('sea5', 13, 15, 1, 7)
 r.air(30, 11, 14, 4).air(2, 3, 28, 19).well(40, 14)
 r.obj('chase', 2, 19, 4, 3, **{'from': 25, 'to': 4, 'speed': 46})
 r.rock(7, 20, 3, 1).rock(17, 18, 3, 1).rock(24, 16, 6, 6).pool(28, 8, 2, 8).rock(22, 9, 6, 1).rock(12, 8, 3, 1).rock(6, 6, 3, 1).rock(2, 4, 2, 1).pool(4, 0, 3, 4)
 r.air(28, 3, 2, 5)
 r.coins((18, 16), (26, 14), (13, 6), (24, 7)).tablet('smoke', 36, 14)
 
-r = Room('erinnerung', -44, 84, 44, 16, 'memory')
-r.air(2, 3, 40, 11).pool(4, 14, 3, 2).well(9, 13).rock(36, 12, 6, 2)
-r.obj('memory', 38, 11, 1, 1, key='sea', flag='sea:end')
+r = Room('erinnerung', -44, 83, 44, 17, 'memory')
+r.air(2, 4, 40, 11).pool(4, 15, 3, 2).well(9, 14).rock(36, 13, 6, 2)
+r.obj('memory', 38, 12, 1, 1, key='sea', flag='sea:end')

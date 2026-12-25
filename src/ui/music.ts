@@ -11,6 +11,17 @@ export const MOODS: Record<string, Mood> = {
   mist: { root: 49, chords: [minor, [-4, 3, 8, 12, 15], [-7, 0, 5, 8, 15], [-2, 5, 10, 14, 17]], bells: [0, 3, 5, 7, 10, 12, 15] },
   ember: { root: 47, chords: [minor, [1, 5, 8, 13, 17], minor, [-2, 5, 10, 13, 17]], bells: [0, 1, 5, 7, 12, 13] },
   deep: { root: 45, chords: [minor, [-4, 3, 8, 12, 14], [-5, 2, 7, 10, 15], minor], bells: [0, 2, 3, 7, 8, 12, 14] },
+  sea: { root: 48, chords: [open, [-3, 4, 9, 14, 16], [-5, 2, 7, 11, 14], [-7, 5, 9, 12, 19]], bells: [0, 2, 4, 7, 9, 12, 16] },
+  wreck: { root: 46, chords: [minor, [-2, 5, 10, 14, 17], [-4, 3, 8, 12, 15], [-5, 2, 7, 10, 14]], bells: [0, 3, 5, 7, 10, 12] },
+  coral: { root: 53, chords: [[0, 7, 11, 14, 16], [-5, 2, 7, 11, 14], [-3, 4, 9, 12, 16], [-7, 0, 5, 9, 16]], bells: [0, 4, 7, 9, 11, 14, 16] },
+  glacier: { root: 52, chords: [[0, 7, 14, 16, 19], [-4, 3, 8, 12, 19], open, [-5, 2, 7, 14, 17]], bells: [0, 7, 12, 14, 19, 24] },
+  cave: { root: 45, chords: [open, [-2, 5, 10, 12, 17], minor, [-5, 2, 7, 12, 14]], bells: [0, 2, 7, 10, 12, 19] },
+  aurora: { root: 55, chords: [[0, 7, 11, 14, 19], [-3, 4, 9, 14, 16], [-7, 0, 5, 9, 14], open], bells: [0, 2, 7, 9, 11, 14, 19] },
+  sky: { root: 53, chords: [[0, 7, 14, 16, 21], [-5, 2, 7, 14, 16], [-7, 0, 5, 9, 14], [-3, 4, 9, 12, 16]], bells: [0, 2, 4, 7, 9, 14, 16] },
+  pipes: { root: 50, chords: [minor, [-5, 2, 7, 11, 14], [-4, 3, 8, 12, 15], [-7, 0, 5, 8, 12]], bells: [0, 3, 7, 8, 12, 15] },
+  storm: { root: 47, chords: [minor, [-4, 3, 8, 12, 14], [-7, 0, 5, 8, 12], [-6, 1, 6, 10, 13]], bells: [0, 1, 3, 7, 12, 13] },
+  memory: { root: 53, chords: [[0, 7, 12, 16, 19], [-5, 2, 7, 11, 19], [-3, 4, 9, 12, 19], [-7, 0, 5, 12, 21]], bells: [0, 4, 7, 9, 12, 16, 19] },
+  question: { root: 44, chords: [minor, [1, 5, 8, 13, 17], [-4, 3, 8, 11, 15], [-2, 5, 10, 13, 17]], bells: [0, 1, 6, 7, 12, 13] },
 };
 
 const BEAT = 60 / 66, BAR = BEAT * 4;
@@ -21,6 +32,8 @@ export class Music {
   private calm: GainNode;
   private grip: GainNode;
   private room: ConvolverNode;
+  private volume = 0;
+  private ducked = false;
   private mood: Mood = MOODS.spring;
   private beat = 0;
   private next: number;
@@ -60,7 +73,10 @@ export class Music {
 
   setTheme(theme: string) { this.mood = MOODS[theme] ?? MOODS.spring; }
 
-  setVolume(on: boolean) { this.out.gain.setTargetAtTime(on ? 0.95 : 0, this.ctx.currentTime, on ? 1.2 : 0.15); }
+  setVolume(on: boolean) { this.volume = on ? 0.95 : 0; this.fade(on ? 1.2 : 0.15); }
+  /** Makes room for Maddler's voice. */
+  duck(on: boolean) { if (on !== this.ducked) { this.ducked = on; this.fade(on ? 0.12 : 0.9); } }
+  private fade(slow: number) { this.out.gain.setTargetAtTime(this.volume * (this.ducked ? 0.42 : 1), this.ctx.currentTime, slow); }
 
   /** Swells quickly when Maddler starts to speak and lets go slowly. */
   setGrip(on: boolean) {

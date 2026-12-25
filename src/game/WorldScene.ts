@@ -36,6 +36,8 @@ export interface Hooks {
   /** Maddler has the stage and the game stands still. */
   scene: () => boolean;
   speaking: () => boolean;
+  /** How loud Maddler speaks right now, 0 to 1. */
+  loudness: () => number;
 }
 
 /** Draws whatever the Sim says. Contains no game rules. */
@@ -162,10 +164,11 @@ export class WorldScene extends Phaser.Scene {
     const rand = rng(room.id + 'trees');
     this.trees = [];
     this.banks = [];
+    const wooded = !['waves', 'clouds', 'pillars'].includes(this.theme.far ?? ''); // nothing grows on waves and clouds
     for (let d = 0; d < 3; d++) {
       const top = ridge(room, d);
-      for (let v = 0; v < 3; v++) { const key = `tree${d}${v}_${n}`; this.textures.addCanvas(key, paintTree(this.theme, d, v)); this.textures_.push(key); }
-      for (let i = 0; i < 9 + d * 4; i++) {
+      for (let v = 0; wooded && v < 3; v++) { const key = `tree${d}${v}_${n}`; this.textures.addCanvas(key, paintTree(this.theme, d, v)); this.textures_.push(key); }
+      for (let i = 0; wooded && i < 9 + d * 4; i++) {
         const x = rand() * (room.w + 160), img = this.add.image(0, 0, `tree${d}${i % 3}_${n}`).setOrigin(0.5, 1).setDepth(1 + d - 0.05);
         img.setScale((0.45 + rand() * 0.5) * (0.7 + d * 0.25)).setFlipX(rand() < 0.5).setAlpha(0.55 + d * 0.15);
         this.trees.push({ img, x, y: top(x) + 8, depth: d, stiff: 0.6 + rand() * 0.8 });
@@ -351,8 +354,31 @@ export class WorldScene extends Phaser.Scene {
       case 'stomp': this.stretch.speed -= 11; this.spray(e.x, e.y, FORM_COLOR.ice, 18); this.cameras.main.shake(120, 0.004); break;
       case 'die': this.cameras.main.flash(260, 160, 60, 80); break;
       case 'won': this.cameras.main.flash(900, 255, 240, 210); break;
+      case 'jet': this.stretch.speed -= 5; this.spray(e.x - p.facing * 10, e.y, FORM_COLOR.water, 16); break;
+      case 'ram': this.spray(e.x - p.facing * 10, e.y + 8, FORM_COLOR.ice, 14); break;
+      case 'hover': this.morph = 0.7; break;
+      case 'kick': this.spray(e.x - p.facing * 14, e.y + 6, 0xd9c8a8, 7); break;
+      case 'thud': this.spray(e.x, e.y, 0xcfc4b2, 12); this.cameras.main.shake(110, 0.003); break;
+      case 'soak': case 'squeeze': this.spray(e.x, e.y, FORM_COLOR.water, 22); break;
+      case 'melt': this.spray(e.x, e.y, 0xd9f4ff, 24); break;
+      case 'burn': this.spray(e.x, e.y, 0xff9a4c, 22); break;
+      case 'lever': this.spray(e.x, e.y - 14, GOLD, 9); break;
+      case 'guard': this.morph = 1; this.spray(e.x, e.y, FORM_COLOR.ice, 26); this.cameras.main.shake(120, 0.004); break;
+      case 'zap': this.spray(e.x, e.y, 0xd9c4ff, 24); break;
+      case 'duel': this.duelEffect(e.what); break;
     }
   }
+
+  private duelEffect(what: string) {
+    const { sim } = this.hooks, p = sim.player, arena = sim.of('duel')[0], at = heart(arena), cam = this.cameras.main;
+    if (what === 'hurt') { cam.flash(180, 150, 40, 70); cam.shake(180, 0.006); this.spray(p.x, p.y, 0xff8f8f, 18); }
+    if (what === 'douse') this.spray(p.x, p.y, 0xd8d4d0, 26);
+    if (what === 'strike') { this.jolt = 1; this.spray(at.x, at.y, 0xffe2b0, 30); cam.shake(220, 0.005); }
+    if (what === 'phase') cam.flash(500, 60, 40, 110);
+    if (what === 'over') { cam.flash(1600, 255, 244, 220); this.spray(at.x, at.y, 0xffffff, 60); }
+  }
+  /** Maddler was hit: his smoke and eyes recoil for a moment. */
+  private jolt = 0;
 
   // --- drawing -----------------------------------------------------------------
 
@@ -554,7 +580,7 @@ export class WorldScene extends Phaser.Scene {
         if (!sim.active(o)) return;
         const wx = Number(o.props.x ?? 0), wy = Number(o.props.y ?? 0), f = this.front, long = Math.abs(wx) > Math.abs(wy), many = Math.min(26, Math.max(12, Math.round((o.w * o.h) / 9000)));
         for (let i = 0; i < many; i++) {
-          const k = (t * 0.55 + i * 0.618) % 1, cross = ((i * 0.381) % 1) * (long ? o.h : o.w);
+          const k = (t * 0.55 + i * 0.7549) % 1, cross = ((i * 0.5698) % 1) * (long ? o.h : o.w);
           f.lineStyle(1.6, 0xffffff, Math.sin(k * Math.PI) * 0.4);
           if (long) { const px = wx < 0 ? o.x + o.w * (1 - k) : o.x + o.w * k; f.lineBetween(px, o.y + cross, px + 30, o.y + cross); }
           else { const py = wy < 0 ? o.y + o.h * (1 - k) : o.y + o.h * k; f.lineBetween(o.x + cross, py, o.x + cross, py + 30); }
@@ -632,11 +658,25 @@ export class WorldScene extends Phaser.Scene {
     if (Math.abs(p.vx) > 70) this.spray(p.x - p.facing * 8, p.y + HALF - 2, FORM_COLOR.ice, 3); // shavings
   }
 
+  /** Traces of an ability, and the shell of the card "second skin". */
+  private drawPowers(x: number, y: number, t: number) {
+    const p = this.hooks.sim.player, g = this.hero;
+    if (p.guard && p.form !== 'ice') g.lineStyle(1.6, 0xe6f7ff, 0.5 + Math.sin(t * 2.6) * 0.15).strokeCircle(x, y - 1, 20);
+    if (p.burst <= 0) return;
+    if (p.form === 'steam') { // the ring shrinks with the time that is left
+      const left = Math.min(1, p.burst / (1.2 * this.hooks.sim.stats.hover));
+      g.lineStyle(2.4, 0xffe3da, 0.9).beginPath().arc(x, y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left).strokePath();
+      return;
+    }
+    const s = Math.sign(p.vx) || p.facing, color = p.form === 'water' ? 0xbdf6ef : 0xffffff;
+    for (let i = 0; i < 5; i++) g.lineStyle(3.2 - i * 0.4, color, 0.6 - i * 0.09).lineBetween(x - s * (8 + i * 4), y - 9 + i * 4.6, x - s * (30 + ((t * 300 + i * 17) % 26)), y - 9 + i * 4.6);
+  }
+
   private drawHero(x: number, y: number, t: number) {
     const { sim } = this.hooks, p = this.posed, g = this.hero;
     g.clear();
     const breath = p.grounded && Math.abs(p.vx) < 20 ? Math.sin(t * 2.4) * 0.035 : 0;
-    const long = Phaser.Math.Clamp(this.stretch.v + breath, -0.4, 0.45);
+    const long = p.burst > 0 && p.form === 'water' ? -0.36 : Phaser.Math.Clamp(this.stretch.v + breath, -0.4, 0.45);
     const sy = 1 + long, sx = 1 / Math.sqrt(sy) - Math.min(0, long) * 0.25;
     const lean = Phaser.Math.Clamp(p.vx / 40, -5, 5), pop = 1 + this.morph * 0.25;
     this.halo.setPosition(x, y).setTint(FORM_COLOR[p.form]).setAlpha(0.32 + this.morph * 0.4).setScale(1.7 + this.morph);
@@ -688,6 +728,7 @@ export class WorldScene extends Phaser.Scene {
     const blink = t % 4.2 < 0.12 || this.stretch.v < -0.2 ? 0.8 : p.vy > 250 && !p.grounded ? 5.8 : 4.6; // squints on impact, wide-eyed while falling
     const ex = x + this.look.x + (p.form === 'water' ? this.bend.v * 0.12 : 0), ey = eyeY + this.look.y;
     g.fillStyle(eye).fillEllipse(ex - 3.8, ey, 3, blink).fillEllipse(ex + 3.8, ey, 3, blink);
+    this.drawPowers(x, y, t);
   }
 
   /** Maddler, visible while he speaks. The broken ring behind him is the circle of water he stopped. */
@@ -729,10 +770,12 @@ export class WorldScene extends Phaser.Scene {
       ring.fillStyle(FORM_COLOR[f], 0.2 * k).fillCircle(ox, oy, 15).fillStyle(FORM_COLOR[f], k).fillCircle(ox, oy, 7.5).fillStyle(0xffffff, 0.85 * k).fillCircle(ox - 2.4, oy - 2.6, 2);
     });
 
-    const a = Math.atan2(py - y, px - x), blink = t % 5.3 < 0.16 ? 0.08 : 1;
+    this.jolt = Math.max(0, this.jolt - dt * 1.4);
+    // the louder he speaks, the wider and brighter his eyes
+    const loud = this.hooks.loudness(), a = Math.atan2(py - y, px - x), blink = this.jolt > 0.35 ? 0.12 : t % 5.3 < 0.16 ? 0.08 : 1 + loud * 0.55;
     [-1, 1].forEach((s, i) => {
       const ex = x + s * 20 + Math.cos(a) * 3, ey = y - 2 + Math.sin(a) * 2.5;
-      this.eyeGlow[i].setPosition(ex, ey).setAlpha(k * (0.6 + Math.sin(t * 7 + i) * 0.06) * blink).setScale(1.05);
+      this.eyeGlow[i].setPosition(ex, ey).setAlpha(Math.min(1, k * (0.55 + loud * 0.45 + Math.sin(t * 7 + i) * 0.06) * blink)).setScale(1.05 + loud * 0.5);
       // narrow, slanted, glowing from within: no pupils, only a hotter core
       const eye = (len: number, high: number) => [[-1, 0.15], [-0.3, -0.75], [0.4, -0.95], [1, -0.55], [0.5, 0.5], [-0.3, 0.75]]
         .map(([u, v]) => new Phaser.Math.Vector2(ex + s * u * len, ey - u * 3.6 + v * high * blink));
