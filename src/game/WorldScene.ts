@@ -34,6 +34,8 @@ export interface Hooks {
   running: () => boolean;
   frame: () => void;
   event: (e: SimEvent) => void;
+  /** Maddler has the stage and the game stands still. */
+  scene: () => boolean;
   speaking: () => boolean;
 }
 
@@ -71,6 +73,9 @@ export class WorldScene extends Phaser.Scene {
   private slices: Phaser.GameObjects.Image[] = [];
   private morph = 0;
   private maddler = 0;
+  /** 0 = solid, 1 = rock is see-through because Maddler stands behind it. */
+  private veil = 0;
+  private rock: Phaser.GameObjects.Image[] = [];
   private robe!: Phaser.GameObjects.Image;
   private ring!: Phaser.GameObjects.Graphics;
   private eyes!: Phaser.GameObjects.Graphics;
@@ -127,6 +132,7 @@ export class WorldScene extends Phaser.Scene {
     this.roomLayer.forEach((o) => o.destroy());
     this.textures_ = [];
     this.roomLayer = [];
+    this.rock = [];
     this.hills = [];
     this.glows = [];
     this.blocks.clear();
@@ -229,7 +235,9 @@ export class WorldScene extends Phaser.Scene {
         if (!used(c, r)) continue;
         const name = `${c},${r}`;
         tex.add(name, 0, c * S, r * S, Math.min(W, room.cols - c) * S, Math.min(H, room.rows - r) * S);
-        this.roomLayer.push(this.add.image(c * TILE, r * TILE, key, name).setOrigin(0).setScale(1 / RES).setDepth(6));
+        const img = this.add.image(c * TILE, r * TILE, key, name).setOrigin(0).setScale(1 / RES).setDepth(6);
+        this.rock.push(img);
+        this.roomLayer.push(img);
       }
   }
 
@@ -327,7 +335,8 @@ export class WorldScene extends Phaser.Scene {
 
   private draw(mix: number, dt: number) {
     const { sim } = this.hooks, p = sim.player, t = this.time_;
-    const x = this.prev.x + (p.x - this.prev.x) * mix, y = this.prev.y + (p.y - this.prev.y) * mix;
+    const x = this.prev.x + (p.x - this.prev.x) * mix, y = this.prev.y + (p.y - this.prev.y) * mix + (this.hooks.scene() && !p.grounded ? Math.sin(t * 2) * 2 : 0);
+    this.drawVeil(dt);
     this.follow(x, y);
     this.drawNature(x, y, t, dt);
     this.moveNim(dt);
@@ -344,6 +353,22 @@ export class WorldScene extends Phaser.Scene {
       const o = l.getData('id') as number, gone = sim.isDone(o) || (l.getData('ability') as boolean);
       l.setAlpha(gone ? 0 : (l.getData('a') as number) * (0.85 + Math.sin(t * 3 + o) * 0.12));
     }
+  }
+
+  /** Lets one look through the rock while Maddler speaks behind it. */
+  private drawVeil(dt: number) {
+    const want = this.hooks.scene() ? 1 : 0;
+    this.veil = Math.abs(want - this.veil) < 0.01 ? want : this.veil + (want - this.veil) * Math.min(1, dt * 4);
+    const a = 1 - this.veil * 0.72;
+    this.rock.forEach((q) => q.setAlpha(a));
+    this.blocks.forEach((q) => q.setAlpha(a));
+    this.grass.setAlpha(1 - this.veil * 0.5);
+  }
+
+  /** Nim as he should look: held in place while Maddler speaks, so he must not lean as if running. */
+  private get posed() {
+    const p = this.hooks.sim.player;
+    return this.hooks.scene() ? { ...p, vx: 0, vy: 0 } : p;
   }
 
   /** Everything that lives without Nim: trees, mist, grass and whatever floats in the air. */
@@ -533,7 +558,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Advances everything about Nim that moves by itself. Looks only, the hitbox never changes. */
   private moveNim(dt: number) {
-    const { player: p } = this.hooks.sim, t = this.time_;
+    const p = this.posed, t = this.time_;
     const pull = (s: { v: number; speed: number }, to: number, stiff: number, damp: number) => {
       for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
         const h = Math.min(left, 1 / 120);
@@ -563,7 +588,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private drawHero(x: number, y: number, t: number) {
-    const { sim } = this.hooks, p = sim.player, g = this.hero;
+    const { sim } = this.hooks, p = this.posed, g = this.hero;
     g.clear();
     const breath = p.grounded && Math.abs(p.vx) < 20 ? Math.sin(t * 2.4) * 0.035 : 0;
     const long = Phaser.Math.Clamp(this.stretch.v + breath, -0.4, 0.45);
@@ -632,7 +657,7 @@ export class WorldScene extends Phaser.Scene {
     g.clear();
     ring.clear();
     if (!on) return;
-    const x = sim.room.w / 2 + Math.sin(t * 0.5) * 22, y = 185 + Math.sin(t * 0.8) * 7;
+    const x = sim.room.w / 2 + Math.sin(t * 0.5) * 22, top = Phaser.Math.Clamp(py - VIEW.h / 2, 0, sim.room.h - VIEW.h), y = top + 185 + Math.sin(t * 0.8) * 7;
     this.robe.setPosition(x, y).setAlpha(k * 0.92).setScale(0.82 + Math.sin(t * 1.1) * 0.012, 0.82 + Math.sin(t * 0.9) * 0.015);
     // smoke boils out of the column, rises, spreads and is torn away by the breeze
     for (const s of this.smoke) {

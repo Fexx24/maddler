@@ -66,6 +66,10 @@ function backToWell() {
 }
 
 controls.onCommand = (c) => {
+  if (ui.scene) {
+    if (c === 'interact' || c === 'menu' || c === 'confirm') ui.skip();
+    return;
+  }
   if (ui.open) {
     if (c === 'confirm') ui.confirm();
     else if (c === 'up') ui.moveFocus(-1);
@@ -76,10 +80,12 @@ controls.onCommand = (c) => {
   else if (c === 'menu') ui.menu(sim.progress, { well: backToWell, changed: persist, guide: () => showGuide(ui.t.ui.close) });
 };
 document.getElementById('prompt')!.addEventListener('click', interact);
+document.getElementById('skip')!.addEventListener('click', () => ui.skip(true));
 document.getElementById('menuButton')!.addEventListener('click', () => controls.onCommand('menu'));
 // Phones count only the end of a touch as permission to play sound.
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, unlockAudio);
 
+const asked = new Set<number>();
 function onEvent(e: SimEvent) {
   const t = ui.t;
   if (e.type === 'jump' || e.type === 'well') learn(e.type);
@@ -93,9 +99,14 @@ function onEvent(e: SimEvent) {
     case 'splash': sfx.water(); break;
     case 'extinguish': sfx.steam(); break;
     case 'well': sfx.well(); break;
-    case 'voice': ui.voice(t.voices[e.key]); break;
+    case 'voice': ui.speech(t.voices[e.key]); break;
     case 'wrong': ui.voice(t.wrong, true); break;
-    case 'riddle': ui.voice(t.riddles[e.index], true); break;
+    case 'riddle':
+      // Each riddle gets its scene once. After a wrong answer the question returns without a wait.
+      if (asked.has(e.index)) ui.voice(t.riddles[e.index], true);
+      else ui.speech(t.riddles[e.index], true);
+      asked.add(e.index);
+      break;
     case 'room': document.body.style.background = themeOf(sim.room).ink; ui.hush(); break;
     case 'ability': ui.reward(t.ui.gotAbility, ...t.abilities[e.ability]); break;
     case 'chest':
@@ -116,6 +127,7 @@ function start(fresh: boolean) {
     if (!settings.guideSeen) showGuide(ui.t.ui.close);
     return;
   }
+  asked.clear();
   sim.progress = newProgress(startPoint());
   sim.respawn();
   sim.events = [];
@@ -127,16 +139,18 @@ function start(fresh: boolean) {
 const hooks: Hooks = {
   sim,
   input: () => controls.read(),
-  running: () => started && !ui.open,
+  running: () => started && !ui.open && !ui.scene,
   event: onEvent,
   speaking: () => ui.speaking,
+  scene: () => ui.scene,
   frame: () => {
     controls.pollGamepad();
+    if (ui.scene) controls.drop();
     const riddles = sim.boss.index >= 0 && !sim.isDone('boss');
     setMusic({ theme: sim.room.theme, grip: started && (ui.speaking || riddles) });
     if (lesson === 0 && Math.abs(sim.player.vx) > 100) learn('move');
     ui.hint(ui.open || ui.speaking ? undefined : LESSON[lesson]);
-    const near = started && !ui.open ? sim.nearby() : undefined;
+    const near = started && !ui.open && !ui.scene ? sim.nearby() : undefined;
     ui.hud(sim.progress.coins, sim.player.form, sim.player.energy, sim.maxEnergy, near && (near.type === 'shop' ? 'trade' : 'read'));
   },
 };

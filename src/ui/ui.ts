@@ -62,6 +62,7 @@ export class UI {
     document.documentElement.lang = settings.lang;
     const u = this.t.ui;
     $('rotate').textContent = u.rotate;
+    $('skip').innerHTML = `${u.skip} <kbd>E</kbd>`;
     $('menuButton').setAttribute('aria-label', u.menu);
     this.touch.querySelectorAll<HTMLElement>('[data-form]').forEach((b) => b.setAttribute('aria-label', this.t.forms[b.dataset.form as Form]));
     this.touch.querySelectorAll<HTMLElement>('[data-hold]').forEach((b) =>
@@ -87,7 +88,33 @@ export class UI {
 
   // --- small messages --------------------------------------------------------
 
-  /** Maddler speaking. Does not interrupt the game. */
+  private sceneTimer = 0;
+  private sceneStart = 0;
+  /** True while Maddler has the stage: the game stands still until he is done or the player skips. */
+  get scene() { return !$('skip').hidden; }
+  private stage(on: boolean) {
+    clearTimeout(this.sceneTimer);
+    $('skip').hidden = !on;
+    document.body.classList.toggle('scene', on);
+  }
+
+  /** Maddler takes the stage. With `stay` his words remain afterwards, for riddles that wait for an answer. */
+  speech(text: string, stay = false) {
+    this.voice(text, true);
+    $('voice').dataset.stay = stay ? '1' : '';
+    this.sceneStart = performance.now();
+    this.stage(true);
+    this.sceneTimer = window.setTimeout(() => (stay ? this.stage(false) : this.hush()), 2200 + text.length * 50);
+  }
+
+  /** `sure`: a button that only means skip. Others are ignored at first, they may still belong to the game. */
+  skip(sure = false) {
+    if (!sure && performance.now() - this.sceneStart < 600) return;
+    if ($('voice').dataset.stay) this.stage(false);
+    else this.hush();
+  }
+
+  /** Maddler speaking without stopping the game. */
   voice(text: string, sticky = false) {
     const v = $('voice');
     clearTimeout(this.voiceTimer);
@@ -96,7 +123,7 @@ export class UI {
     sfx.voice();
     if (!sticky) this.voiceTimer = window.setTimeout(() => this.hush(), 3500 + text.length * 55);
   }
-  hush() { clearTimeout(this.voiceTimer); $('voice').classList.remove('on'); }
+  hush() { this.stage(false); clearTimeout(this.voiceTimer); $('voice').classList.remove('on'); }
   get speaking() { return $('voice').classList.contains('on'); }
 
   /** One line of guidance at the bottom of the picture. Empty text hides it. */

@@ -88,6 +88,7 @@ export class Controls {
       if (pressed(3)) this.form = 'steam';
       if (pressed(5) || pressed(12)) this.onCommand('interact');
       if (pressed(8)) this.onCommand('well');
+      if (pressed(0)) this.onCommand('confirm'); // also jumps; only used to skip Maddler
     } else {
       if (pressed(0)) this.onCommand('confirm');
       if (pressed(12)) this.onCommand('up');
@@ -97,6 +98,9 @@ export class Controls {
     if (pressed(9)) this.onCommand('menu');
     this.pad = now;
   }
+
+  /** Forgets a form chosen while nothing could be done. Held buttons stay held. */
+  drop() { this.form = undefined; }
 
   read(): Input {
     const on = (name: 'left' | 'right' | 'jump' | 'down') =>

@@ -6,7 +6,7 @@ interface Texts {
   ui: Record<
     'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'sound' | 'music' | 'on' | 'off' |
     'language' | 'coins' | 'slots' | 'noCards' | 'equipped' | 'equip' | 'full' | 'soldOut' | 'toWell' | 'menu' | 'read' | 'trade' |
-    'gotCard' | 'gotCoins' | 'gotSpark' | 'forGood' | 'cardsNote' | 'gotAbility' | 'rotate' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' | 'sparks' | 'try', string>;
+    'gotCard' | 'gotCoins' | 'skip' | 'gotSpark' | 'forGood' | 'cardsNote' | 'gotAbility' | 'rotate' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' | 'sparks' | 'try', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
   /** Per form: what it can do, what to watch out for. */
   guide: { title: string; forms: Record<'water' | 'ice' | 'steam', [can: string, but: string]>; sparksTitle: string; sparks: string };
@@ -28,7 +28,7 @@ const de: Texts = {
   ui: {
     play: 'Aufwachen', resume: 'Weiterfließen', newGame: 'Neu beginnen', confirmNew: 'Wirklich? Dein Spielstand geht verloren.',
     subtitle: 'Drei Gestalten. Ein Tropfen. Kein Entkommen vor der Frage.',
-    cards: 'Karten', shop: 'Die Sammlerin', close: 'Schließen', next: 'Weiter', back: 'Zurück ins Spiel',
+    cards: 'Karten', shop: 'Die Sammlerin', close: 'Schließen', skip: 'Überspringen', next: 'Weiter', back: 'Zurück ins Spiel',
     sound: 'Ton', music: 'Musik', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', slots: 'Plätze',
     noCards: 'Noch keine Karten. Sie liegen in Truhen, und die Sammlerin im Markt verkauft auch welche.',
     equipped: 'Ablegen', equip: 'Ausrüsten', full: 'Kein Platz frei', soldOut: 'Ausverkauft', toWell: 'Zurück zur Quelle',
@@ -115,7 +115,7 @@ const en: Texts = {
   ui: {
     play: 'Wake up', resume: 'Keep flowing', newGame: 'Start over', confirmNew: 'Are you sure? Your progress will be lost.',
     subtitle: 'Three forms. One drop. No escaping the question.',
-    cards: 'Cards', shop: 'The Collector', close: 'Close', next: 'Next', back: 'Back to the game',
+    cards: 'Cards', shop: 'The Collector', close: 'Close', skip: 'Skip', next: 'Next', back: 'Back to the game',
     sound: 'Sound', music: 'Music', on: 'on', off: 'off', language: 'Language', coins: 'Coins', slots: 'Slots',
     noCards: 'No cards yet. Look for chests, or ask the Collector at the market.',
     equipped: 'Unequip', equip: 'Equip', full: 'No free slot', soldOut: 'Sold out', toWell: 'Back to the well',

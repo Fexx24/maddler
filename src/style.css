@@ -31,9 +31,17 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
 #hint.on { opacity: 1; }
 #menuButton { position: fixed; right: var(--r); top: var(--t); width: 44px; height: 44px; padding: 0; background: rgb(16 32 44 / .45); border: 0; border-radius: 50%; }
 
-#voice { position: fixed; left: 50%; top: calc(var(--t) + 4px); width: min(620px, 100vw - 180px); margin: 0; transform: translate(-50%, -12px);
+#voice { position: fixed; left: 50%; top: calc(var(--t) + 4px); width: min(620px, 100vw - 300px); margin: 0; transform: translate(-50%, -12px);
   text-align: center; font-size: clamp(16px, 2.3vw, 23px); font-style: italic; line-height: 1.3; text-wrap: balance;
   text-shadow: 0 0 12px var(--ink), 0 0 4px var(--ink), 0 1px 2px var(--ink); opacity: 0; transition: opacity .5s, transform .5s; pointer-events: none; }
+#skip { position: fixed; right: var(--r); top: var(--t); min-height: 44px; padding: 6px 16px; font-size: 17px; background: rgb(16 32 44 / .6); border: 1px solid rgb(239 230 212 / .5); border-radius: 6px; }
+#skip kbd { font: inherit; font-weight: 700; margin-left: 6px; }
+.touch #skip kbd { display: none; }
+.touch #skip { right: max(8px, env(safe-area-inset-left) * .6, env(safe-area-inset-right) * .6); width: 122px; padding-inline: 2px; }
+/* Maddler has the stage: the controls step back. */
+#touch, #hud { transition: opacity .4s; }
+.scene :is(#touch, #hud) { opacity: .2; }
+.scene #menuButton, .paused #skip { visibility: hidden; }
 #toast { position: fixed; left: 50%; top: calc(var(--t) + 76px); margin: 0; transform: translateX(-50%); padding: 8px 18px; background: rgb(16 32 44 / .8); border-radius: 6px;
   font-size: 18px; opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; }
 #voice.on, #toast.on { opacity: 1; }
