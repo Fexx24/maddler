@@ -1,6 +1,9 @@
-import { buy, maxSparks, priceOf, slots, toggleCard, type Progress } from '../core/progress';
+import { buy, priceOf, slots, toggleCard, type Progress } from '../core/progress';
 import type { Form } from '../core/sim';
-import { TUNING } from '../core/tuning';
+import { chapterState, currentChapter, tally } from '../core/chapters';
+import type { World } from '../core/room';
+import { CHAPTERS, type Chapter } from '../data/chapters';
+import { cardPicture, chapterPicture, ringPicture, type Picture } from './art';
 import { CARDS, type CardId } from '../data/cards';
 import { SHOP } from '../data/shop';
 import { TEXT } from '../data/text';
@@ -151,8 +154,9 @@ export class UI {
 
   // --- panels ----------------------------------------------------------------
 
-  private show(cls: string, children: (Node | string)[], onClose?: () => void) {
+  private show(cls: string, children: (Node | string)[], onClose?: () => void, onBack?: () => void) {
     this.panel.className = cls;
+    this.onBack = onBack;
     this.panel.replaceChildren(...children);
     this.panel.hidden = false;
     this.onClose = onClose;
@@ -160,10 +164,19 @@ export class UI {
     this.panel.querySelector<HTMLElement>('[data-focus]')?.focus({ preventScroll: true });
   }
 
+  private onBack?: () => void;
+  /** Leaves a sub-page. False if there is nothing to go back to. */
+  back() {
+    const run = this.onBack;
+    run?.();
+    return !!run;
+  }
+
   close() {
     if (!this.open) return;
     const then = this.onClose;
     this.onClose = undefined;
+    this.onBack = undefined;
     this.panel.hidden = true;
     this.onPause(false);
     then?.();
@@ -194,17 +207,39 @@ export class UI {
       });
       nav.append(again);
     }
-    nav.append(this.langButton(() => this.title(hasSave, start)));
-    this.show('title', [el('h1', '', 'maddler'), el('p', 'sub', u.subtitle), nav, el('p', 'keys', u.keys)]);
+    nav.append(this.button(u.settings, () => this.settings(() => this.title(hasSave, start))));
+    this.show('title', [el('h1', '', 'maddler'), el('p', 'sub', u.subtitle), nav]);
   }
 
-  private langButton(redraw: () => void) {
-    return this.button(`${this.t.ui.language}: ${settings.lang === 'de' ? 'Deutsch' : 'English'}`, () => {
-      settings.lang = settings.lang === 'de' ? 'en' : 'de';
-      saveSettings();
-      this.translate();
-      redraw();
-    });
+  /** Sub-page with a heading, its content and the way back. */
+  private page(cls: string, title: string, content: (Node | string)[], back: () => void) {
+    const head = el('header'), b = this.button('', back, 'back');
+    b.innerHTML = icon('left');
+    b.setAttribute('aria-label', this.t.ui.goBack);
+    head.append(b, el('h2', '', title));
+    this.show(`page ${cls}`, [head, ...content], undefined, back);
+    if (!this.panel.contains(document.activeElement)) b.focus({ preventScroll: true });
+  }
+
+  settings(back: () => void) {
+    const u = this.t.ui, list = el('div', 'options');
+    const option = (key: string, name: string, value: string, run: () => void) => {
+      const b = this.button('', () => {
+        run();
+        saveSettings();
+        this.settings(back);
+        this.panel.querySelector<HTMLElement>(`[data-key=${key}]`)?.focus({ preventScroll: true });
+      });
+      b.dataset.key = key;
+      b.append(el('span', '', name), el('em', '', value));
+      list.append(b);
+    };
+    option('sound', u.sound, settings.sound ? u.on : u.off, () => { settings.sound = !settings.sound; });
+    option('music', u.music, settings.music ? u.on : u.off, () => { settings.music = !settings.music; applyMusicSetting(); });
+    option('lang', u.language, settings.lang === 'de' ? 'Deutsch' : 'English', () => { settings.lang = settings.lang === 'de' ? 'en' : 'de'; this.translate(); });
+    const keys = el('dl', 'keys');
+    for (const line of u.keys.split(' · ')) { const [key, what] = line.split(': '); keys.append(el('dt', '', key), el('dd', '', what)); }
+    this.page('settings', u.settings, [list, keys], back);
   }
 
   /** Story text, one page at a time. */
@@ -237,55 +272,121 @@ export class UI {
     this.show('guide', [el('h2', '', g.title), list, cost, b], done);
   }
 
-  reward(label: string, name: string, effect: string) {
+  reward(label: string, name: string, effect: string, picture?: Picture) {
     sfx.reward();
     const b = this.button(this.t.ui.close, () => this.close(), 'primary');
     b.dataset.focus = '';
-    this.show('story reward', [el('p', 'label', label), el('h2', '', name), el('p', '', effect), b]);
+    this.show('story reward', picture ? [el('p', 'label', label), this.card(picture, name, effect), b] : [el('p', 'label', label), el('h2', '', name), el('p', '', effect), b]);
   }
 
-  private cardList(p: Progress, redraw: () => void) {
-    const u = this.t.ui, list = el('div', 'cards');
-    for (const id of p.cards as CardId[]) {
-      const on = p.equipped.includes(id), [name, effect] = this.t.cards[id];
-      const card = el('button', `card ${CARDS[id].form}${on ? ' on' : ''}`);
-      card.append(el('strong', '', name), el('span', '', effect),
-        el('em', '', on ? u.equipped : p.equipped.length < slots(p) ? u.equip : u.full));
-      card.setAttribute('aria-pressed', String(on));
-      card.addEventListener('click', () => { if (toggleCard(p, id)) redraw(); else sfx.denied(); });
-      list.append(card);
+  /** A painted card. Becomes a button as soon as something happens on a tap. */
+  private card(picture: Picture, name: string, text: string, run?: () => void) {
+    const c = el(run ? 'button' : 'div', 'card');
+    c.append(cardPicture(picture), el('strong', '', name), el('span', '', text));
+    if (run) c.addEventListener('click', run);
+    return c;
+  }
+
+  private act?: MenuActions;
+  /** The pause menu: a short list, everything else is a page of its own. */
+  menu(p: Progress, act: MenuActions) {
+    this.act = act;
+    const u = this.t.ui, list = el('nav', 'list'), here = () => this.menu(p, act);
+    const go = (text: string, run: () => void) => { const b = this.button(text, run); list.append(b); return b; };
+    go(u.back, () => this.close()).dataset.focus = '';
+    go(u.cards, () => this.cards(p));
+    go(u.chapters, () => this.chapters(p));
+    go(u.guide, () => act.guide(here));
+    go(u.toWell, () => { this.close(); act.well(); });
+    go(u.settings, () => this.settings(here));
+    this.show('pause', [list]);
+  }
+
+  private cards(p: Progress, note = '') {
+    const u = this.t.ui, list = el('div', 'cards'), all = Object.keys(CARDS) as CardId[];
+    // worn cards first, then the rest, then what is still out there
+    const order = [...p.equipped, ...p.cards.filter((c) => !p.equipped.includes(c))];
+    for (const id of order) {
+      const on = p.equipped.includes(id), c = this.card(id, ...this.t.cards[id], () => {
+        if (!toggleCard(p, id)) { sfx.denied(); return this.cards(p, u.full); }
+        sfx.coin();
+        this.act!.changed();
+        this.cards(p);
+        this.panel.querySelector<HTMLElement>(`[data-card=${id}]`)?.focus({ preventScroll: true });
+      });
+      c.dataset.card = id;
+      c.classList.add(on ? 'on' : 'off');
+      c.setAttribute('aria-pressed', String(on));
+      list.append(c);
     }
-    return p.cards.length ? list : el('p', 'hint', u.noCards);
+    for (const id of all) if (!p.cards.includes(id)) {
+      const c = el('div', 'card back');
+      c.append(cardPicture('back'), el('span', '', u.hidden));
+      list.append(c);
+    }
+    const n = slots(p), sockets = el('p', 'sockets');
+    for (let i = 0; i < n; i++) sockets.append(el('i', i < p.equipped.length ? 'full' : ''));
+    sockets.append(`${p.equipped.length} ${u.of} ${n} ${u.slots}`);
+    this.page('deck', u.cards, [sockets, list, el('p', 'note', note || (p.cards.length ? u.pick : u.noCards))], () => this.menu(p, this.act!));
   }
 
-  menu(p: Progress, act: { well: () => void; changed: () => void; guide: () => void }) {
-    const u = this.t.ui, redraw = () => { act.changed(); this.menu(p, act); };
-    const back = this.button(u.back, () => this.close(), 'primary');
-    back.dataset.focus = '';
-    const row = el('div', 'row');
-    row.append(back, this.button(u.toWell, () => { this.close(); act.well(); }),
-      this.button(u.guide, act.guide),
-      this.button(`${u.sound}: ${settings.sound ? u.on : u.off}`, () => { settings.sound = !settings.sound; saveSettings(); redraw(); }),
-      this.button(`${u.music}: ${settings.music ? u.on : u.off}`, () => { settings.music = !settings.music; saveSettings(); applyMusicSetting(); redraw(); }),
-      this.langButton(redraw));
-    const sparks = el('div', 'owned'), lit = el('div', 'stars');
-    lit.innerHTML = stars(maxSparks(p), TUNING.mostSparks);
-    sparks.append(el('h2', '', `${u.forGood}: ${maxSparks(p)}/${TUNING.mostSparks}`), lit);
-    this.show('menu', [sparks, el('h2', '', `${u.cards} (${u.slots}: ${p.equipped.length}/${slots(p)})`), el('p', 'hint', u.cardsNote), this.cardList(p, redraw), row, el('p', 'keys', u.keys)]);
+  /** Maddler's ring: one station per chapter, every finished one closes a part of the circle. */
+  chapters(p: Progress, chosen = currentChapter(p), act = this.act!, back: () => void = () => this.menu(p, act)) {
+    this.act = act;
+    const u = this.t.ui, states = CHAPTERS.map((_, i) => chapterState(p, i)), here = currentChapter(p);
+    const ring = el('div', 'ring');
+    ring.append(ringPicture(states.map((s) => s === 'finished')));
+    CHAPTERS.forEach((c, i) => {
+      const a = (i / CHAPTERS.length) * Math.PI * 2 - Math.PI / 2, b = el('button', `place ${states[i]}`);
+      b.style.left = `${50 + Math.cos(a) * 37.6}%`;
+      b.style.top = `${50 + Math.sin(a) * 37.6}%`;
+      b.append(chapterPicture(c));
+      b.setAttribute('aria-label', `${u.chapter} ${i + 1}: ${this.t.chapters[c.id][0]}`);
+      b.setAttribute('aria-pressed', String(i === chosen));
+      b.addEventListener('click', () => { this.chapters(p, i, act, back); });
+      if (i === chosen) b.dataset.focus = '';
+      ring.append(b);
+    });
+
+    const c = CHAPTERS[chosen], state = states[chosen], [name, about] = this.t.chapters[c.id], info = el('div', 'info');
+    const status = state === 'finished' ? u.finished : state === 'locked' ? u.locked : state === 'soon' ? u.soon : chosen === here ? u.here : '';
+    info.append(el('p', 'number', `${u.chapter} ${chosen + 1}`), el('h3', '', name), el('p', 'about', about));
+    if (c.rooms.length) {
+      const { coins, chests } = tally(p, act.world, c);
+      info.append(el('p', 'found', `${u.coins} ${coins.have}/${coins.all}   ${u.chests} ${chests.have}/${chests.all}`));
+    }
+    if (status) info.append(el('p', `status ${state}`, status));
+    if (c.rooms.length && state !== 'locked') {
+      const row = el('div', 'row');
+      row.append(this.button(chosen === here ? u.back : u.enter, () => { this.close(); if (chosen !== here) act.enter(c, false); }, 'primary'));
+      if (state === 'finished') row.append(this.button(u.replay, () => { this.close(); act.enter(c, true); }));
+      info.append(row);
+      if (state === 'finished') info.append(el('p', 'note', u.replayNote));
+    }
+    const both = el('div', 'atlas');
+    both.append(ring, info);
+    this.page('chapters', u.chapters, [both], back);
   }
 
   shop(p: Progress, changed: () => void) {
     const u = this.t.ui, list = el('div', 'cards');
     for (const item of SHOP) {
-      const price = priceOf(p, item), [name, effect] = this.t.shop[item.id];
-      const b = el('button', 'card any');
+      const price = priceOf(p, item), b = this.card(item.kind === 'card' ? item.card : item.kind, ...this.t.shop[item.id], () => {
+        if (buy(p, item)) { sfx.coin(); changed(); this.shop(p, changed); } else sfx.denied();
+      }) as HTMLButtonElement;
       b.disabled = price === undefined || p.coins < price;
-      b.append(el('strong', '', name), el('span', '', effect), el('em', '', price === undefined ? u.soldOut : `${price} ${u.coins}`));
-      b.addEventListener('click', () => { if (buy(p, item)) { sfx.coin(); changed(); this.shop(p, changed); } });
+      b.append(el('em', price === undefined ? '' : 'price', price === undefined ? u.soldOut : String(price)));
       list.append(b);
     }
-    const close = this.button(u.close, () => this.close(), 'primary');
-    close.dataset.focus = '';
-    this.show('menu', [el('h2', '', `${u.shop} (${u.coins}: ${p.coins})`), list, close]);
+    this.page('deck shop', u.shop, [el('p', 'sockets price', String(p.coins)), list], () => this.close());
   }
+}
+
+/** What the menus can do to the running game. */
+export interface MenuActions {
+  world: World;
+  well: () => void;
+  changed: () => void;
+  guide: (done: () => void) => void;
+  enter: (c: Chapter, again: boolean) => void;
 }

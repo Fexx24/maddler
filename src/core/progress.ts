@@ -15,11 +15,13 @@ export interface Progress {
   equipped: CardId[];
   bought: Record<string, number>;
   abilities: string[];
+  /** Chapters finished at least once, also while they are played again. */
+  finished: string[];
   checkpoint: Checkpoint;
 }
 
 export const newProgress = (checkpoint: Checkpoint): Progress => ({
-  done: new Set(), coins: 0, sparks: 0, cards: [], equipped: [], bought: {}, abilities: [], checkpoint,
+  done: new Set(), coins: 0, sparks: 0, cards: [], equipped: [], bought: {}, abilities: [], finished: [], checkpoint,
 });
 
 export const slots = (p: Progress) => TUNING.baseSlots + (p.bought.slot ?? 0);
@@ -75,7 +77,7 @@ export function deserialize(raw: string | null): Progress | undefined {
     const known = (list: unknown): CardId[] => (Array.isArray(list) ? list.filter((c) => c in CARDS) : []);
     return {
       done: new Set(d.done), coins, sparks, cards: known(d.cards), equipped: known(d.equipped),
-      bought, abilities: d.abilities ?? [], checkpoint: d.checkpoint,
+      bought, abilities: d.abilities ?? [], finished: Array.isArray(d.finished) ? d.finished : [], checkpoint: d.checkpoint,
     };
   } catch {
     return undefined;

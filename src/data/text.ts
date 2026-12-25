@@ -1,13 +1,16 @@
 import type { CardId } from './cards';
+import type { Chapter } from './chapters';
 
 export type Lang = 'de' | 'en';
 
 interface Texts {
   ui: Record<
-    'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'sound' | 'music' | 'on' | 'off' |
-    'language' | 'coins' | 'slots' | 'noCards' | 'equipped' | 'equip' | 'full' | 'soldOut' | 'toWell' | 'menu' | 'read' | 'trade' |
-    'gotCard' | 'gotCoins' | 'skip' | 'gotSpark' | 'forGood' | 'cardsNote' | 'gotAbility' | 'rotate' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' | 'sparks' | 'try', string>;
+    'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'goBack' | 'sound' | 'music' | 'on' | 'off' |
+    'language' | 'coins' | 'chests' | 'of' | 'slots' | 'noCards' | 'worn' | 'full' | 'pick' | 'hidden' | 'soldOut' | 'toWell' | 'menu' | 'read' | 'trade' |
+    'gotCard' | 'gotCoins' | 'gotSpark' | 'gotAbility' | 'skip' | 'rotate' | 'settings' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' |
+    'sparks' | 'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'enter', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
+  chapters: Record<Chapter['id'], [name: string, about: string]>;
   /** Per form: what it can do, what to watch out for. */
   guide: { title: string; forms: Record<'water' | 'ice' | 'steam', [can: string, but: string]>; sparksTitle: string; sparks: string };
   steps: Record<'move' | 'jump' | 'ice' | 'steam' | 'well' | 'done', [keyboard: string, touch: string]>;
@@ -28,16 +31,25 @@ const de: Texts = {
   ui: {
     play: 'Aufwachen', resume: 'Weiterfließen', newGame: 'Neu beginnen', confirmNew: 'Wirklich? Dein Spielstand geht verloren.',
     subtitle: 'Drei Gestalten. Ein Tropfen. Kein Entkommen vor der Frage.',
-    cards: 'Karten', shop: 'Die Sammlerin', close: 'Schließen', skip: 'Überspringen', next: 'Weiter', back: 'Zurück ins Spiel',
-    sound: 'Ton', music: 'Musik', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', slots: 'Plätze',
+    cards: 'Karten', shop: 'Die Sammlerin', close: 'Schließen', skip: 'Überspringen', next: 'Weiter', back: 'Weiterspielen', goBack: 'Zurück',
+    sound: 'Ton', music: 'Musik', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', chests: 'Truhen', of: 'von', slots: 'Fassungen belegt',
     noCards: 'Noch keine Karten. Sie liegen in Truhen, und die Sammlerin im Markt verkauft auch welche.',
-    equipped: 'Ablegen', equip: 'Ausrüsten', full: 'Kein Platz frei', soldOut: 'Ausverkauft', toWell: 'Zurück zur Quelle',
-    menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotSpark: 'Neuer Funke', forGood: 'Funken (dauerhaft)', cardsNote: 'Karten verändern, wie sich eine Gestalt verhält. Sie wirken nur, solange sie ausgerüstet sind.', gotAbility: 'Neue Fähigkeit',
+    worn: 'Getragen', full: 'Alle Fassungen sind belegt. Leg zuerst eine Karte ab.', pick: 'Wähle eine Karte, um sie zu tragen oder abzulegen.', hidden: 'Noch nicht gefunden', soldOut: 'Ausverkauft', toWell: 'Zurück zur Quelle',
+    menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotSpark: 'Neuer Funke', gotAbility: 'Neue Fähigkeit',
     rotate: 'Dreh dein Gerät ins Querformat.', controls: 'Steuerung',
     keys: 'A/D oder Pfeile: bewegen · Leertaste: springen · 1/2/3: Wasser/Eis/Dampf · S: tauchen, stampfen · E: lesen, handeln · R: zurück zur Quelle · Esc: Menü',
-    left: 'Links', right: 'Rechts', down: 'Runter', jump: 'Springen', guide: 'Gestalten', sparks: 'Funken', try: 'Ausprobieren',
+    left: 'Links', right: 'Rechts', down: 'Runter', jump: 'Springen', guide: 'Gestalten', sparks: 'Funken', try: 'Ausprobieren', settings: 'Einstellungen',
+    chapters: 'Kapitel', chapter: 'Kapitel', finished: 'Gelöst', here: 'Hier bist du gerade', locked: 'Verschlossen, bis das Kapitel davor gelöst ist.', soon: 'Dieser Teil der Geschichte wird noch geschrieben.',
+    replay: 'Noch einmal erleben', replayNote: 'Alles Gesammelte behältst du.', enter: 'Betreten',
   },
   forms: { water: 'Wasser', ice: 'Eis', steam: 'Dampf' },
+  chapters: {
+    ring: ['Der angehaltene Kreis', 'Nim erwacht in einer Welt, die mitten im Fließen stehen geblieben ist.'],
+    sea: ['Das stehende Meer', 'Wellen, die nie brechen. Irgendwo darunter liegt eine Erinnerung.'],
+    glacier: ['Der schlafende Gletscher', 'Hier hat Maddler eingefroren, was er nicht denken wollte.'],
+    clouds: ['Die hängenden Wolken', 'Kein Regen fällt. Und Maddler hört auf, in Rätseln zu sprechen.'],
+    question: ['Die eine Frage', 'Was ist Wasser, wenn es alles sein kann?'],
+  },
   guide: {
     title: 'Nims drei Gestalten',
     forms: {
@@ -67,8 +79,8 @@ const de: Texts = {
     magnet: ['Sog', 'Münzen kommen von selbst.'],
   },
   shop: {
-    energy: ['Funke', 'Ein Gestaltwechsel mehr, für immer. Braucht keinen Kartenplatz.'],
-    slot: ['Leere Fassung', 'Ein weiterer Kartenplatz.'],
+    energy: ['Funke', 'Ein Gestaltwechsel mehr, für immer.'],
+    slot: ['Leere Fassung', 'Du kannst eine Karte mehr tragen.'],
     magnet: ['Karte: Sog', 'Münzen kommen von selbst.'],
   },
   abilities: { stomp: ['Eisschlag', 'Drücke als Eis in der Luft nach unten. Der Aufprall zerschlägt gesprungenen Stein.'] },
@@ -115,16 +127,25 @@ const en: Texts = {
   ui: {
     play: 'Wake up', resume: 'Keep flowing', newGame: 'Start over', confirmNew: 'Are you sure? Your progress will be lost.',
     subtitle: 'Three forms. One drop. No escaping the question.',
-    cards: 'Cards', shop: 'The Collector', close: 'Close', skip: 'Skip', next: 'Next', back: 'Back to the game',
-    sound: 'Sound', music: 'Music', on: 'on', off: 'off', language: 'Language', coins: 'Coins', slots: 'Slots',
+    cards: 'Cards', shop: 'The Collector', close: 'Close', skip: 'Skip', next: 'Next', back: 'Continue', goBack: 'Back',
+    sound: 'Sound', music: 'Music', on: 'on', off: 'off', language: 'Language', coins: 'Coins', chests: 'Chests', of: 'of', slots: 'sockets filled',
     noCards: 'No cards yet. Look for chests, or ask the Collector at the market.',
-    equipped: 'Unequip', equip: 'Equip', full: 'No free slot', soldOut: 'Sold out', toWell: 'Back to the well',
-    menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotSpark: 'New spark', forGood: 'Sparks (permanent)', cardsNote: 'Cards change how a form behaves. They only work while equipped.', gotAbility: 'New ability',
+    worn: 'Worn', full: 'All sockets are filled. Take a card off first.', pick: 'Choose a card to wear it or take it off.', hidden: 'Not found yet', soldOut: 'Sold out', toWell: 'Back to the well',
+    menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotSpark: 'New spark', gotAbility: 'New ability',
     rotate: 'Turn your device sideways.', controls: 'Controls',
     keys: 'A/D or arrows: move · Space: jump · 1/2/3: water/ice/steam · S: dive, slam · E: read, trade · R: back to the well · Esc: menu',
-    left: 'Left', right: 'Right', down: 'Down', jump: 'Jump', guide: 'Forms', sparks: 'Sparks', try: 'Try it',
+    left: 'Left', right: 'Right', down: 'Down', jump: 'Jump', guide: 'Forms', sparks: 'Sparks', try: 'Try it', settings: 'Settings',
+    chapters: 'Chapters', chapter: 'Chapter', finished: 'Solved', here: 'You are here', locked: 'Closed until the chapter before it is solved.', soon: 'This part of the story is still being written.',
+    replay: 'Live it again', replayNote: 'You keep everything you collected.', enter: 'Enter',
   },
   forms: { water: 'Water', ice: 'Ice', steam: 'Steam' },
+  chapters: {
+    ring: ['The Halted Circle', 'Nim wakes in a world that stopped in the middle of flowing.'],
+    sea: ['The Standing Sea', 'Waves that never break. Somewhere below lies a memory.'],
+    glacier: ['The Sleeping Glacier', 'This is where Maddler froze what he did not want to think.'],
+    clouds: ['The Hanging Clouds', 'No rain falls. And Maddler stops speaking in riddles.'],
+    question: ['The One Question', 'What is water, if it can be everything?'],
+  },
   guide: {
     title: 'Nim’s three forms',
     forms: {
@@ -154,7 +175,7 @@ const en: Texts = {
     magnet: ['Undertow', 'Coins come to you.'],
   },
   shop: {
-    energy: ['Spark', 'One more change of form, for good. Needs no card slot.'],
+    energy: ['Spark', 'One more change of form, for good.'],
     slot: ['Empty Setting', 'One more card slot.'],
     magnet: ['Card: Undertow', 'Coins come to you.'],
   },

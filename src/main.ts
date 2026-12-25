@@ -2,6 +2,8 @@ import '@fontsource/alegreya/latin-400.css';
 import '@fontsource/alegreya/latin-400-italic.css';
 import '@fontsource/alegreya/latin-500.css';
 import Phaser from 'phaser';
+import { currentChapter, replay } from './core/chapters';
+import { CHAPTERS, type Chapter } from './data/chapters';
 import { newProgress, type Checkpoint } from './core/progress';
 import { Sim, type SimEvent } from './core/sim';
 import { HALF } from './core/tuning';
@@ -12,7 +14,7 @@ import './style.css';
 import { Controls } from './ui/controls';
 import { setMusic, sfx, unlockAudio } from './ui/sfx';
 import { loadSave, save, settings } from './ui/store';
-import { UI } from './ui/ui';
+import { UI, type MenuActions } from './ui/ui';
 
 const world = loadWorld();
 const startPoint = (): Checkpoint => {
@@ -65,6 +67,21 @@ function backToWell() {
   events.forEach(onEvent);
 }
 
+/** Beginning of a chapter: the start object in one of its rooms. */
+function enterChapter(c: Chapter, again: boolean) {
+  const start = c.rooms.map((r) => world.get(r)).flatMap((r) => r.objects.filter((o) => o.type === 'start').map((o) => ({ room: r.id, x: o.x + o.w / 2, y: o.y + o.h - HALF })))[0];
+  if (again) replay(sim.progress, world, c, start);
+  else sim.progress.checkpoint = start;
+  sim.respawn();
+  sim.events = [];
+  ui.hush();
+  document.body.style.background = themeOf(sim.room).ink;
+  scene.showRoom();
+  persist();
+}
+
+const actions: MenuActions = { world, well: backToWell, changed: persist, guide: (done) => showGuide(ui.t.ui.goBack, done), enter: enterChapter };
+
 controls.onCommand = (c) => {
   if (ui.scene) {
     if (c === 'interact' || c === 'menu' || c === 'confirm') ui.skip();
@@ -74,10 +91,10 @@ controls.onCommand = (c) => {
     if (c === 'confirm') ui.confirm();
     else if (c === 'up') ui.moveFocus(-1);
     else if (c === 'downNav') ui.moveFocus(1);
-    else if (c === 'menu' && started) ui.close();
+    else if (c === 'menu' && !ui.back() && started) ui.close();
   } else if (c === 'interact') interact();
   else if (c === 'well') backToWell();
-  else if (c === 'menu') ui.menu(sim.progress, { well: backToWell, changed: persist, guide: () => showGuide(ui.t.ui.close) });
+  else if (c === 'menu') ui.menu(sim.progress, actions);
 };
 document.getElementById('prompt')!.addEventListener('click', interact);
 document.getElementById('skip')!.addEventListener('click', () => ui.skip(true));
@@ -104,11 +121,14 @@ function onEvent(e: SimEvent) {
     case 'room': document.body.style.background = themeOf(sim.room).ink; ui.hush(); break;
     case 'ability': ui.reward(t.ui.gotAbility, ...t.abilities[e.ability]); break;
     case 'chest':
-      if (e.spark) { ui.reward(t.ui.gotSpark, ...t.shop.energy); break; }
-      if (e.card) ui.reward(t.ui.gotCard, ...t.cards[e.card]);
+      if (e.spark) { ui.reward(t.ui.gotSpark, ...t.shop.energy, 'energy'); break; }
+      if (e.card) ui.reward(t.ui.gotCard, ...t.cards[e.card], e.card);
       else { sfx.reward(); ui.toast(`${t.ui.gotCoins}: ${e.coins}`); }
       break;
-    case 'won': ui.hush(); ui.story(t.ending); break;
+    case 'won': ui.hush(); 
+      sim.progress.finished = [...new Set([...sim.progress.finished, CHAPTERS[currentChapter(sim.progress)].id])];
+      ui.story(t.ending, () => ui.chapters(sim.progress, undefined, actions, () => ui.close()));
+      break;
   }
   if (e.type === 'die' && ui.speaking) ui.hush();
   if (!['form', 'denied', 'jump', 'land', 'splash', 'stomp', 'riddle', 'wrong'].includes(e.type)) persist();

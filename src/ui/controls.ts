@@ -27,7 +27,11 @@ export class Controls {
   constructor(touchRoot: HTMLElement) {
     addEventListener('keydown', (e) => {
       if (e.code === 'Escape' && !e.repeat) return this.onCommand('menu');
-      if (!this.enabled) return;
+      if (!this.enabled) {
+        const dir = { ArrowUp: 'up', ArrowLeft: 'up', ArrowDown: 'downNav', ArrowRight: 'downNav' }[e.code] as Command | undefined;
+        if (dir) { e.preventDefault(); this.onCommand(dir); }
+        return;
+      }
       if (HELD[e.code] || e.code === 'Tab') e.preventDefault();
       if (e.repeat) return;
       if (HELD[e.code]) this.keys.add(e.code);
@@ -91,8 +95,8 @@ export class Controls {
       if (pressed(0)) this.onCommand('confirm'); // also jumps; only used to skip Maddler
     } else {
       if (pressed(0)) this.onCommand('confirm');
-      if (pressed(12)) this.onCommand('up');
-      if (pressed(13)) this.onCommand('downNav');
+      if (pressed(12) || pressed(14)) this.onCommand('up');
+      if (pressed(13) || pressed(15)) this.onCommand('downNav');
       if (pressed(1)) this.onCommand('menu');
     }
     if (pressed(9)) this.onCommand('menu');

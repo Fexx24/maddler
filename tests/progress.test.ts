@@ -1,3 +1,5 @@
+import { chapterState, replay, tally } from '../src/core/chapters';
+import { CHAPTERS } from '../src/data/chapters';
 import { expect, it } from 'vitest';
 import { buy, deserialize, gainCard, maxSparks, newProgress, serialize, slots, stats, toggleCard } from '../src/core/progress';
 import { TUNING } from '../src/core/tuning';
@@ -57,4 +59,24 @@ it('every text exists in every language and every room refers to known texts', (
       if (o.type === 'voice') expect(TEXT.de.voices, r.id).toHaveProperty(String(o.props.key));
       if (o.type === 'chest' && o.props.card) expect(TEXT.de.cards, r.id).toHaveProperty(String(o.props.card));
     }
+});
+
+it('chapters: every room belongs to exactly one, later ones wait for the one before', () => {
+  const world = loadWorld();
+  expect(CHAPTERS.flatMap((c) => c.rooms).sort()).toEqual([...world.rooms.keys()].sort());
+  for (const c of CHAPTERS.filter((q) => q.rooms.length)) expect(c.rooms.filter((r) => world.get(r).objects.some((o) => o.type === 'start')), c.id).toHaveLength(1);
+  const p = fresh();
+  expect([0, 1, 2].map((i) => chapterState(p, i))).toEqual(['open', 'locked', 'locked']);
+  p.done = new Set(['tor:boss']); // also how older saves look
+  expect([0, 1, 2].map((i) => chapterState(p, i))).toEqual(['finished', 'soon', 'locked']);
+});
+
+it('replaying a chapter resets riddles and story but nothing can be collected twice', () => {
+  const world = loadWorld(), room = world.get('frost'), key = (type: string) => `frost:${room.objects.find((o) => o.type === type)!.id}`;
+  const p = { ...fresh(), coins: 9, cards: ['fog' as const], done: new Set(['tor:boss', 'schmiede:turbine', 'frost:b273', key('coin'), key('chest'), key('voice')]) };
+  const before = tally(p, world, CHAPTERS[0]);
+  replay(p, world, CHAPTERS[0], { room: 'quelle', x: 0, y: 0 });
+  expect([...p.done].sort()).toEqual([key('coin'), key('chest')].sort());
+  expect(tally(p, world, CHAPTERS[0])).toEqual(before);
+  expect([p.coins, p.cards, chapterState(p, 0)]).toEqual([9, ['fog'], 'finished']);
 });
