@@ -6,10 +6,10 @@ import { loadWorld } from '../src/rooms';
 import { solve } from './solver';
 
 /** Coins, chests and texts do not affect solvability, only the size of the search. */
-export function bareWorld(noWell = false): World {
+export function bareWorld(noWell = false, without: string[] = []): World {
   const w = loadWorld();
   return new World(new Map([...w.rooms].map(([id, r]) => [id, {
-    ...r, objects: r.objects.filter((o) => !['coin', 'chest', 'voice', noWell ? 'well' : ''].includes(o.type)),
+    ...r, objects: r.objects.filter((o) => !['coin', 'chest', 'voice', noWell ? 'well' : '', ...without].includes(o.type)),
   }])));
 }
 

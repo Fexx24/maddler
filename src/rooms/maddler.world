@@ -57,6 +57,90 @@
    "y": 544,
    "width": 960,
    "height": 544
+  },
+  {
+   "fileName": "strand.tmj",
+   "x": 0,
+   "y": 3200,
+   "width": 1152,
+   "height": 544
+  },
+  {
+   "fileName": "mole.tmj",
+   "x": 1152,
+   "y": 3200,
+   "width": 1280,
+   "height": 640
+  },
+  {
+   "fileName": "hafen.tmj",
+   "x": 2432,
+   "y": 3200,
+   "width": 1152,
+   "height": 832
+  },
+  {
+   "fileName": "wrack.tmj",
+   "x": 3584,
+   "y": 3200,
+   "width": 1280,
+   "height": 640
+  },
+  {
+   "fileName": "zisterne.tmj",
+   "x": 3584,
+   "y": 3840,
+   "width": 1280,
+   "height": 704
+  },
+  {
+   "fileName": "strahl.tmj",
+   "x": 2432,
+   "y": 4032,
+   "width": 1152,
+   "height": 512
+  },
+  {
+   "fileName": "garten.tmj",
+   "x": 3584,
+   "y": 2432,
+   "width": 1408,
+   "height": 768
+  },
+  {
+   "fileName": "pumpwerk.tmj",
+   "x": 4992,
+   "y": 2432,
+   "width": 1280,
+   "height": 768
+  },
+  {
+   "fileName": "leuchtturm.tmj",
+   "x": 2432,
+   "y": 2240,
+   "width": 1152,
+   "height": 960
+  },
+  {
+   "fileName": "riff.tmj",
+   "x": 1152,
+   "y": 2496,
+   "width": 1280,
+   "height": 704
+  },
+  {
+   "fileName": "grotte.tmj",
+   "x": -1408,
+   "y": 3200,
+   "width": 1408,
+   "height": 768
+  },
+  {
+   "fileName": "erinnerung.tmj",
+   "x": -1408,
+   "y": 2688,
+   "width": 1408,
+   "height": 512
   }
  ]
 }

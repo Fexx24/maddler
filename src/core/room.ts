@@ -1,7 +1,7 @@
 import { TILE } from './tuning';
 
 /** Tile ids match src/rooms/tiles.png (first tile = 1, 0 = empty). */
-export const T = { empty: 0, solid: 1, grate: 2, thorn: 3, brittle: 4, cracked: 5, pool: 6 } as const;
+export const T = { empty: 0, solid: 1, grate: 2, thorn: 3, brittle: 4, cracked: 5, pool: 6, rubble: 7, cloud: 8, vent: 9 } as const;
 
 export interface RoomObject {
   id: number;

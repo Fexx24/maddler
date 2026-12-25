@@ -1,4 +1,5 @@
 import type { CardId, Stats } from '../data/cards';
+import { Bodies, KINDS, makeBody, type Body } from './bodies';
 import { gainCard, maxSparks, stats, type Progress } from './progress';
 import { T, type Room, type RoomObject, type World } from './room';
 import { HALF, STEP, TILE, TUNING } from './tuning';
@@ -16,6 +17,12 @@ export interface Input {
 export interface Player {
   x: number; y: number; vx: number; vy: number;
   form: Form; energy: number; steamLeft: number;
+  /** Seconds left of a jet, ram or hover; the pause after it; whether the next one is ready. */
+  burst: number; rest: number; fresh: boolean;
+  /** Card: survives one hit until the next well. */
+  guard: boolean;
+  /** Lever touched right now, so that one touch switches it once. */
+  lever: number;
   grounded: boolean; inPool: boolean; stomping: boolean; jumping: boolean;
   coyote: number; buffer: number; /** Steam needs contact with ground, a pool or heat before it can be used again. */
   steamReady: boolean;
@@ -25,17 +32,38 @@ export interface Player {
 export type SimEvent =
   | { type: 'form'; form: Form; forced: boolean }
   | { type: 'denied'; reason: 'energy' | 'zone' | 'space' | 'air' }
-  | { type: 'jump' | 'land' | 'die' | 'well' | 'coin' | 'break' | 'stomp' | 'extinguish' | 'switch' | 'door' | 'splash'; x: number; y: number }
+  | { type: 'jump' | 'land' | 'die' | 'well' | 'coin' | 'break' | 'stomp' | 'extinguish' | 'switch' | 'door' | 'splash' |
+      'jet' | 'ram' | 'hover' | 'kick' | 'bump' | 'thud' | 'soak' | 'squeeze' | 'melt' | 'burn' | 'lever' | 'guard' | 'zap'; x: number; y: number }
   | { type: 'chest'; card?: CardId; coins?: number; spark?: boolean }
   | { type: 'ability'; ability: string }
   | { type: 'voice'; key: string }
+  | { type: 'memory'; key: string }
   | { type: 'room'; from: string }
   | { type: 'riddle'; index: number }
   | { type: 'wrong' }
   | { type: 'won' };
 
-/** The form that answers each of Maddler's riddles. Texts are in data/text.ts. */
-export const RIDDLES: Form[] = ['water', 'ice', 'steam', 'ice'];
+/** The ability on the button of each form. */
+export const BURST = { water: 'jet', ice: 'ram', steam: 'hover' } as const;
+
+const TOUCH = new Set(['fire', 'well', 'plate', 'wheel', 'lever', 'chest', 'ability', 'voice', 'orb', 'chase', 'memory']);
+interface Groups { of: Record<string, RoomObject[]>; touch: RoomObject[]; orbs: RoomObject[]; period: number }
+const cache = new WeakMap<Room, Groups>();
+function groupsOf(room: Room): Groups {
+  let g = cache.get(room);
+  if (!g) {
+    const of: Groups['of'] = {};
+    for (const o of room.objects) (of[o.type] ??= []).push(o);
+    const orbs = [...(of.orb ?? [])].sort((a, b) => Number(a.props.index) - Number(b.props.index));
+    const period = Math.max(0, ...[...(of.bolt ?? []), ...(of.drifter ?? [])].map((o) => Number(o.props.period)));
+    cache.set(room, (g = { of, orbs, period, touch: room.objects.filter((o) => TOUCH.has(o.type)) }));
+  }
+  return g;
+}
+const NONE: RoomObject[] = [];
+const TERMS = new Map<string, [name: string, on: boolean][]>();
+
+export interface Beam { x: number; y: number; dx: number; dy: number; length: number }
 
 const approach = (v: number, to: number, d: number) => (v < to ? Math.min(to, v + d) : Math.max(to, v - d));
 
@@ -50,7 +78,17 @@ export class Sim {
   timers: Record<string, number> = {};
   boss = { index: -1, cooldown: 0 };
   events: SimEvent[] = [];
-  private doors: { obj: RoomObject; needs: string[]; tiles: number[] }[] = [];
+  bodies = new Bodies(this);
+  /** Water height in px of every tide object of the room. */
+  levels: number[] = [];
+  beams: Beam[] = [];
+  /** Seconds since Nim entered the room. Lightning and drifters follow it. */
+  clock = 0;
+  /** Height of the smoke that rises after Nim, once it has started. */
+  chase?: number;
+  private g!: Groups;
+  /** Doors, and frozen lakes, which are doors with water behind them. */
+  private doors: { obj: RoomObject; needs: string; tiles: number[] }[] = [];
   /** Tiles of closed doors. Replaced, never mutated. */
   private closed: ReadonlySet<number> = new Set();
 
@@ -60,12 +98,27 @@ export class Sim {
 
   // --- world state ---------------------------------------------------------
 
-  key(suffix: string | number) { return `${this.room.id}:${suffix}`; }
+  /** Names with a colon ("sea:tide") belong to a whole chapter, all others to the current room. */
+  key(suffix: string | number) { return typeof suffix === 'string' && suffix.includes(':') ? suffix : `${this.room.id}:${suffix}`; }
   isDone(suffix: string | number) { return this.progress.done.has(this.key(suffix)); }
   markDone(suffix: string | number) {
     this.progress.done = new Set(this.progress.done).add(this.key(suffix));
   }
-  isOn(name: string) { return this.isDone(name) || (this.timers[name] ?? 0) > 0; }
+  isOn(name: string) {
+    if (this.isDone(name) || (this.timers[name] ?? 0) > 0) return true;
+    return name.startsWith('ask') && this.boss.index === Number(name.slice(3));
+  }
+  /** Condition like "plate,!sea:tide": every name must be on, those with "!" off. */
+  holds(terms: string) {
+    let list = TERMS.get(terms);
+    if (!list) TERMS.set(terms, (list = terms.split(',').map((n) => (n[0] === '!' ? [n.slice(1), false] : [n, true]))));
+    return list.every(([n, on]) => this.isOn(n) === on);
+  }
+  active(o: RoomObject) { return o.props.when === undefined || this.holds(String(o.props.when)); }
+  of(type: string) { return this.g.of[type] ?? NONE; }
+  get period() { return this.g.period; }
+  /** What Maddler wants to see in this room, in this order. */
+  get riddles(): Form[] { return this.g.orbs.map((o) => o.props.form as Form); }
   get maxEnergy() { return maxSparks(this.progress); }
 
   private statsCache?: { equipped: unknown; bought: unknown; value: Stats };
@@ -79,24 +132,34 @@ export class Sim {
 
   enter(room: Room) {
     this.room = room;
+    this.g = groupsOf(room);
     this.timers = {};
+    this.clock = 0;
+    this.chase = undefined;
+    this.beams = [];
     this.boss = { index: -1, cooldown: 0 };
-    this.doors = room.objects.filter((o) => o.type === 'door').map((obj) => {
+    this.doors = [...this.of('door'), ...this.of('lake')].map((obj) => {
       const tiles: number[] = [];
       for (let y = obj.y; y < obj.y + obj.h; y += TILE)
         for (let x = obj.x; x < obj.x + obj.w; x += TILE)
           tiles.push(Math.floor(y / TILE) * room.cols + Math.floor(x / TILE));
-      return { obj, tiles, needs: String(obj.props.needs ?? '').split(',') };
+      return { obj, tiles, needs: String(obj.props.needs ?? '') };
     });
     this.closed = new Set();
     this.updateDoors(true);
+    this.levels = this.of('tide').map((o) => this.levelOf(o));
+    this.bodies.list = KINDS.flatMap((k) => this.of(k)).filter((o) => this.active(o)).map(makeBody);
+    for (const b of this.bodies.list) if (b.kind === 'lift' && this.holds(String(b.o.props.needs ?? ''))) { b.n = 1; b.x += Number(b.o.props.dx ?? 0) * TILE; b.y += Number(b.o.props.dy ?? 0) * TILE; }
   }
+
+  private levelOf(o: RoomObject) { return Number(this.holds(String(o.props.full)) ? o.props.high : o.props.low) * TILE; }
 
   respawn() {
     const c = this.progress.checkpoint;
     this.enter(this.world.get(c.room));
     this.player = {
       x: c.x, y: c.y, vx: 0, vy: 0, form: 'water', energy: this.maxEnergy, steamLeft: 0,
+      burst: 0, rest: 0, fresh: true, guard: this.stats.guard > 0, lever: 0,
       grounded: true, inPool: false, stomping: false, jumping: false,
       coyote: 0, buffer: 0, steamReady: true, jumpHeld: true, downHeld: true, facing: 1,
     };
@@ -104,10 +167,10 @@ export class Sim {
 
   private updateDoors(silent = false) {
     for (const d of this.doors) {
-      const open = d.needs.every((n) => this.isOn(n));
+      const open = this.holds(d.needs);
       const wasClosed = this.closed.has(d.tiles[0]);
       if (open === !wasClosed && !silent) continue;
-      if (!open && !silent && this.overlaps(d.obj)) continue;
+      if (!open && !silent && (this.overlaps(d.obj) || this.bodies.hits(d.obj))) continue;
       const closed = new Set(this.closed);
       for (const t of d.tiles) open ? closed.delete(t) : closed.add(t);
       this.closed = closed;
@@ -118,6 +181,8 @@ export class Sim {
   isDoorClosed(o: RoomObject) {
     return this.closed.has(Math.floor(o.y / TILE) * this.room.cols + Math.floor(o.x / TILE));
   }
+
+  isGateAt(tx: number, ty: number) { return this.closed.size > 0 && this.closed.has(ty * this.room.cols + tx); }
 
   tile(tx: number, ty: number): number {
     const r = this.room;
@@ -131,7 +196,8 @@ export class Sim {
     const t = this.tile(tx, ty);
     if (t === T.solid) return true;
     if (t === T.grate) return this.player.form === 'ice';
-    if (t === T.brittle || t === T.cracked) return !this.isBroken(tx, ty);
+    if (t === T.vent) return this.player.form !== 'steam';
+    if (t === T.brittle || t === T.cracked || t === T.rubble) return !this.isBroken(tx, ty);
     return this.closed.size > 0 && tx >= 0 && tx < this.room.cols && this.closed.has(ty * this.room.cols + tx);
   }
 
@@ -145,6 +211,110 @@ export class Sim {
     return p.x >= o.x && p.x < o.x + o.w && p.y >= o.y && p.y < o.y + o.h;
   }
 
+  // --- water, wind and light --------------------------------------------------
+
+  /** Is there water at this point? Fixed pools, tides and thawed lakes. */
+  water(x: number, y: number) {
+    if (this.tile(Math.floor(x / TILE), Math.floor(y / TILE)) === T.pool) return true;
+    const tides = this.of('tide');
+    for (let i = 0; i < tides.length; i++) {
+      const o = tides[i];
+      if (x >= o.x && x < o.x + o.w && y >= o.y + o.h - this.levels[i] && y < o.y + o.h) return true;
+    }
+    for (const o of this.of('lake')) if (x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h && !this.isDoorClosed(o)) return true;
+    return false;
+  }
+
+  /** Height of the surface above a point in the water. */
+  surface(x: number, y: number) {
+    const tides = this.of('tide');
+    for (let i = 0; i < tides.length; i++) {
+      const o = tides[i], top = o.y + o.h - this.levels[i];
+      if (x >= o.x && x < o.x + o.w && y >= top && y < o.y + o.h) return top;
+    }
+    for (const o of this.of('lake')) if (x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h) return o.y;
+    const tx = Math.floor(x / TILE);
+    let ty = Math.floor(y / TILE);
+    while (this.tile(tx, ty - 1) === T.pool) ty--;
+    return ty * TILE;
+  }
+
+  private push(type: string, x: number, y: number) {
+    const sum = { x: 0, y: 0 };
+    for (const o of this.of(type))
+      if (x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h && this.active(o)) { sum.x += Number(o.props.x ?? 0); sum.y += Number(o.props.y ?? 0); }
+    return sum;
+  }
+  wind(x: number, y: number) { return this.push('wind', x, y); }
+  current(x: number, y: number) { return this.push('current', x, y); }
+
+  private zoneAt(x: number, y: number) {
+    return this.of('zone').find((o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h && this.active(o))?.props.kind as 'heat' | 'cold' | undefined;
+  }
+  private lit(x: number, y: number, r: number) {
+    return this.beams.some((b) => {
+      const along = (x - b.x) * b.dx + (y - b.y) * b.dy, off = Math.abs((x - b.x) * b.dy) + Math.abs((y - b.y) * b.dx);
+      return along > -r && along < b.length + r && off < r;
+    });
+  }
+  /** Melts ice: heat or light. */
+  warm(x: number, y: number) { return this.zoneAt(x, y) === 'heat'; }
+
+  /** Follows every ray of light through mirrors until something stops it. */
+  private shine() {
+    const suns = this.of('sun');
+    if (!suns.length) return;
+    this.beams = [];
+    for (const sun of suns) {
+      if (!this.active(sun)) continue;
+      let x = sun.x + sun.w / 2, y = sun.y + sun.h / 2;
+      let [dx, dy] = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] }[String(sun.props.dir)]!;
+      let last: unknown;
+      for (let n = 0; n < 16; n++) {
+        // nearest wall
+        let far = 0;
+        const start = dx ? x : y, dir = dx || dy;
+        for (let t = Math.floor((start + dir) / TILE); ; t += dir) {
+          const tx = dx ? t : Math.floor(x / TILE), ty = dx ? Math.floor(y / TILE) : t;
+          const v = tx < 0 || ty < 0 || tx >= this.room.cols || ty >= this.room.rows ? T.solid : this.tile(tx, ty);
+          if (v === T.solid || v === T.vent || ((v === T.brittle || v === T.cracked || v === T.rubble) && !this.isBroken(tx, ty)) || this.isGateAt(tx, ty)) {
+            far = Math.abs((dir > 0 ? t * TILE : (t + 1) * TILE) - start);
+            break;
+          }
+        }
+        // nearest body or fixed mirror before it
+        let hit: { turn?: string; x: number; y: number; body?: Body; ref: unknown } | undefined;
+        const ahead = (cx: number, cy: number, half: number, ref: unknown) => {
+          if (ref === last) return Infinity;
+          const along = (cx - x) * dx + (cy - y) * dy, off = Math.abs((cx - x) * dy) + Math.abs((cy - y) * dx);
+          return along > 0 && off < half ? along : Infinity;
+        };
+        for (const b of this.bodies.list) {
+          if (b.kind !== 'lift' && b.kind !== 'sponge' && b.n > 0) continue;
+          const mirror = b.kind === 'mirror', d = ahead(b.x, b.y, dx ? b.hh : b.hw, b) - (mirror ? 0 : dx ? b.hw : b.hh);
+          if (d < far && d > -b.hw) { far = Math.max(0, d); hit = { x: b.x, y: b.y, body: b, ref: b, turn: mirror ? String(b.o.props.turn) : undefined }; }
+        }
+        for (const o of this.of('glass')) {
+          const cx = o.x + o.w / 2, cy = o.y + o.h / 2, d = ahead(cx, cy, 16, o);
+          if (d < far) {
+            const flip = o.props.flip !== undefined && this.holds(String(o.props.flip));
+            far = d;
+            hit = { x: cx, y: cy, ref: o, turn: (o.props.turn === '/') !== flip ? '/' : '\\' };
+          }
+        }
+        this.beams.push({ x, y, dx, dy, length: far });
+        if (hit?.body?.kind === 'block') this.bodies.destroy(hit.body, 'melt');
+        if (!hit?.turn) break;
+        x += dx * far;
+        y += dy * far;
+        [dx, dy] = hit.turn === '/' ? [-dy, -dx] : [dy, dx];
+        last = hit.ref;
+      }
+    }
+    for (const o of this.of('lens'))
+      if (this.lit(o.x + o.w / 2, o.y + o.h / 2, 13)) this.activate(o, !o.props.keep);
+  }
+
   /** Object the player can interact with right now (tablet or shop). */
   nearby(): RoomObject | undefined {
     return this.room.objects.find((o) => (o.type === 'tablet' || o.type === 'shop') && this.overlaps(o, -10));
@@ -154,32 +324,51 @@ export class Sim {
 
   /** Heat and cold zones force a form, for free. */
   forcedForm(): Form | undefined {
-    for (const o of this.room.objects)
-      if (o.type === 'zone' && this.inside(o)) return o.props.kind === 'heat' ? 'steam' : 'ice';
-    return undefined;
+    const kind = this.zoneAt(this.player.x, this.player.y);
+    return kind && (kind === 'heat' ? 'steam' : 'ice');
   }
 
   private setForm(form: Form, forced: boolean) {
     const p = this.player;
     p.form = form;
     p.stomping = p.jumping = false;
+    p.burst = 0;
     if (form === 'steam') {
       p.steamLeft = TUNING.steamTime * this.stats.steamTime;
       p.vy *= 0.3;
       p.grounded = p.steamReady = false;
+      p.fresh = true;
     }
     this.events.push({ type: 'form', form, forced });
   }
 
   private requestForm(form: Form, forced: Form | undefined) {
     const p = this.player;
-    if (form === p.form) return;
-    if (forced) return void this.events.push({ type: 'denied', reason: 'zone' });
+    if (form === p.form) return this.startBurst();
+    if (this.tile(Math.floor(p.x / TILE), Math.floor(p.y / TILE)) === T.vent) return void this.events.push({ type: 'denied', reason: 'space' });
+    if (forced || (form === 'ice' && this.lit(p.x, p.y, HALF))) return void this.events.push({ type: 'denied', reason: 'zone' });
     if (form === 'steam' && !p.steamReady) return void this.events.push({ type: 'denied', reason: 'air' });
     if (p.energy < 1) return void this.events.push({ type: 'denied', reason: 'energy' });
     if (form === 'ice' && !this.fitsAsIce()) return void this.events.push({ type: 'denied', reason: 'space' });
     p.energy--;
     this.setForm(form, false);
+  }
+
+  private startBurst() {
+    const p = this.player;
+    if (!this.progress.abilities.includes(BURST[p.form])) return;
+    if (p.form === 'steam' && p.burst > 0) return void (p.burst = 0); // a second press lets go early
+    if (!p.fresh || p.rest > 0 || p.burst > 0 || p.stomping || (p.form === 'ice' && !p.grounded)) return;
+    const c = p.form === 'water' ? TUNING.jet : TUNING.ram, s = this.stats;
+    p.fresh = false;
+    if (p.form === 'steam') p.burst = TUNING.hover.time * s.hover;
+    else {
+      p.burst = c.time * (p.form === 'water' ? s.jet : s.ram);
+      p.rest = c.rest + p.burst;
+      p.vx = p.facing * c.speed;
+      p.vy = 0;
+    }
+    this.events.push({ type: BURST[p.form], x: p.x, y: p.y });
   }
 
   private fitsAsIce() {
@@ -188,18 +377,63 @@ export class Sim {
       if (this.tile(Math.floor((p.x + dx * (HALF - 0.5)) / TILE), Math.floor((p.y + dy * (HALF - 0.5)) / TILE)) === T.grate) return false;
     return true;
   }
+  /** Pipes keep steam warm: it neither cools down nor turns back inside them. */
+  private inVent() {
+    const p = this.player;
+    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
+      if (this.tile(Math.floor((p.x + dx * (HALF - 0.5)) / TILE), Math.floor((p.y + dy * (HALF - 0.5)) / TILE)) === T.vent) return true;
+    return false;
+  }
+
+  // --- being moved by bodies -------------------------------------------------
+
+  /** Shifts Nim sideways, as far as the walls allow. */
+  nudge(dx: number) {
+    const p = this.player, dir = Math.sign(dx), tx = Math.floor((p.x + dx + dir * (HALF - 0.01)) / TILE);
+    let x = p.x + dx;
+    for (let ty = Math.floor((p.y - HALF + 0.01) / TILE); ty <= Math.floor((p.y + HALF - 0.01) / TILE); ty++)
+      if (this.solid(tx, ty)) x = dir > 0 ? tx * TILE - HALF : (tx + 1) * TILE + HALF;
+    if ((x - p.x) * dir > 0) p.x = x;
+  }
+  /** Lifts Nim by at most `d`. Returns how far it went. */
+  liftUp(d: number) {
+    const p = this.player, ty = Math.floor((p.y - HALF - d + 0.01) / TILE);
+    let free = d;
+    for (let tx = Math.floor((p.x - HALF + 0.01) / TILE); tx <= Math.floor((p.x + HALF - 0.01) / TILE); tx++)
+      if (this.solid(tx, ty)) free = Math.min(free, p.y - HALF - (ty + 1) * TILE);
+    for (const b of this.bodies.list)
+      if (b.y < p.y && (b.kind === 'lift' || b.kind === 'sponge' || !b.n) && Math.abs(b.x - p.x) < b.hw + HALF - 0.05) free = Math.min(free, p.y - HALF - (b.y + b.hh));
+    free = Math.max(0, free);
+    p.y -= free;
+    return free;
+  }
+  dropWith(d: number) {
+    const p = this.player, ty = Math.floor((p.y + HALF + d - 0.01) / TILE);
+    for (let tx = Math.floor((p.x - HALF + 0.01) / TILE); tx <= Math.floor((p.x + HALF - 0.01) / TILE); tx++) if (this.solid(tx, ty)) return;
+    p.y += d;
+  }
 
   // --- step ----------------------------------------------------------------
 
   step(input: Input) {
     const p = this.player;
     const forced = this.forcedForm();
-    if (p.form !== 'steam' && (p.grounded || p.inPool)) p.steamReady = true;
+    this.clock += STEP;
+    if (p.form !== 'steam' && (p.grounded || p.inPool)) {
+      p.steamReady = true;
+      if (p.burst <= 0) p.fresh = true;
+    }
+    p.rest = Math.max(0, p.rest - STEP);
+    this.updateTides();
+    if (this.bodies.list.length) this.bodies.step();
+    this.shine();
+    const lit = this.beams.length > 0 && this.lit(p.x, p.y, HALF + 2);
+    if (lit && p.form === 'ice') this.setForm('water', true);
     if (forced && forced !== p.form && (forced !== 'ice' || this.fitsAsIce())) this.setForm(forced, true);
     if (input.form) this.requestForm(input.form, forced);
     if (p.form === 'steam') {
-      if (forced === 'steam') p.steamLeft = TUNING.steamTime * this.stats.steamTime;
-      else if ((p.steamLeft -= STEP) <= 0) this.setForm('water', true);
+      if (forced === 'steam' || lit) p.steamLeft = TUNING.steamTime * this.stats.steamTime;
+      else if (p.burst <= 0 && !this.inVent() && (p.steamLeft -= STEP) <= 0) this.setForm('water', true);
     }
 
     this.applyForces(input);
@@ -212,20 +446,26 @@ export class Sim {
       if (left - STEP > 0) this.timers[name] = left - STEP;
       else delete this.timers[name];
     }
+    if (this.bodies.list.length) for (const o of this.of('plate')) if (this.bodies.hits(o, (b) => b.rest && b.kind !== 'lift' && b.kind !== 'sponge')) this.activate(o);
     this.updateDoors();
+    this.updateChase();
     this.updateBoss();
     if (this.player === p) this.leaveRoom();
   }
 
-  private wind() {
-    let x = 0, y = 0;
-    for (const o of this.room.objects)
-      if (o.type === 'wind' && this.inside(o)) { x += Number(o.props.x ?? 0); y += Number(o.props.y ?? 0); }
-    return { x, y };
+  private updateTides() {
+    const tides = this.of('tide');
+    for (let i = 0; i < tides.length; i++) {
+      const to = this.levelOf(tides[i]);
+      if (this.levels[i] === to) continue;
+      const next = [...this.levels];
+      next[i] = approach(next[i], to, TUNING.tide * STEP);
+      this.levels = next;
+    }
   }
 
   private applyForces(input: Input) {
-    const p = this.player, s = this.stats, wind = this.wind();
+    const p = this.player, s = this.stats, wind = this.wind(p.x, p.y);
     const jumpPressed = input.jump && !p.jumpHeld, downPressed = input.down && !p.downHeld;
     p.jumpHeld = input.jump;
     p.downHeld = input.down;
@@ -234,37 +474,48 @@ export class Sim {
     if (input.x) p.facing = Math.sign(input.x);
 
     const wasInPool = p.inPool;
-    p.inPool = this.tile(Math.floor(p.x / TILE), Math.floor((p.y + HALF - 4) / TILE)) === T.pool;
+    p.inPool = this.water(p.x, p.y + HALF - 4);
+    const flow = p.inPool ? this.current(p.x, p.y) : undefined;
+    if (p.inPool) p.stomping = false; // water stops the slam
     if (p.inPool && !wasInPool && p.vy > 80) this.events.push({ type: 'splash', x: p.x, y: p.y });
+
+    if (p.burst > 0) {
+      p.burst -= STEP;
+      p.vy = 0;
+      if (p.form === 'steam') { p.vx = 0; return; }
+      if (jumpPressed && p.form === 'ice') p.burst = 0; // jump off with the speed of the ram
+      else return;
+    }
 
     if (p.form === 'steam') {
       const c = TUNING.steam;
-      p.vx = approach(p.vx, input.x * c.speed + wind.x * c.wind, c.accel * STEP);
+      p.vx = approach(p.vx, input.x * c.speed * s.steamSpeed + wind.x * c.wind, c.accel * STEP);
       p.vy = approach(p.vy, -c.rise + wind.y, 600 * STEP);
       return;
     }
 
     if (p.form === 'water') {
       const c = TUNING.water;
-      p.vx = approach(p.vx, input.x * c.speed + wind.x * c.wind, (p.grounded ? c.accel : c.airAccel) * STEP);
+      p.vx = approach(p.vx, input.x * c.speed * (p.inPool ? s.swim : 1) + wind.x * c.wind + (flow?.x ?? 0), (p.grounded || flow ? c.accel : c.airAccel) * STEP);
     } else {
       const c = TUNING.ice;
-      const target = input.x * c.speed * s.iceSpeed + wind.x * c.wind;
-      const accel = !p.grounded ? (input.x ? c.airAccel : 0) : input.x ? c.accel : c.friction;
+      const target = input.x * c.speed * s.iceSpeed + wind.x * c.wind + (flow?.x ?? 0);
+      const accel = (flow?.x ? 380 : !p.grounded ? (input.x ? c.airAccel : 0) : input.x ? c.accel : c.friction) * s.grip;
       p.vx = approach(p.vx, target, accel * STEP);
     }
 
     const c = TUNING[p.form];
-    const jumpSpeed = p.form === 'water' ? c.jump * Math.sqrt(s.waterJump) : c.jump;
-    const atSurface = p.inPool && this.tile(Math.floor(p.x / TILE), Math.floor((p.y - HALF - 4) / TILE)) !== T.pool;
+    const jumpSpeed = c.jump * Math.sqrt(p.form === 'water' ? s.waterJump : s.iceJump);
+    const atSurface = p.inPool && !this.water(p.x, p.y - HALF - 4);
 
-    if (p.inPool && p.form === 'water') p.vy = approach(p.vy, input.jump ? -150 : input.down ? 170 : 35, 900 * STEP);
+    if (p.inPool && p.form === 'water') p.vy = approach(p.vy, (input.jump ? -150 : input.down ? 170 : 35) * s.swim + flow!.y, 900 * STEP);
     else if (p.inPool) {
-      let ty = Math.floor((p.y + HALF - 4) / TILE);
-      while (this.tile(Math.floor(p.x / TILE), ty - 1) === T.pool) ty--;
-      const depth = Math.min(28, p.y + HALF - ty * TILE);
+      const depth = Math.min(28, p.y + HALF - this.surface(p.x, p.y + HALF - 4));
       p.vy = (p.vy + c.gravity * (1 - depth / 14) * STEP) * 0.93;
-    } else if (!p.stomping) p.vy = Math.min(c.maxFall, p.vy + c.gravity * STEP);
+    } else if (!p.stomping) {
+      p.vy = Math.min(c.maxFall, p.vy + c.gravity * STEP);
+      if (s.feather && p.form === 'water' && input.jump && p.vy > 110) p.vy = Math.max(110, p.vy - 2400 * STEP);
+    }
 
     if (p.buffer > 0 && (p.coyote > 0 || atSurface) && !p.stomping) {
       p.vy = -jumpSpeed;
@@ -290,16 +541,30 @@ export class Sim {
     const dir = Math.sign(p.vx);
     const tx = Math.floor((p.x + dir * (HALF - 0.01)) / TILE);
     const top = Math.floor((p.y - HALF + 0.01) / TILE), bottom = Math.floor((p.y + HALF - 0.01) / TILE);
+    if (p.form === 'ice' && p.burst > 0)
+      for (let ty = top; ty <= bottom; ty++)
+        if (this.tile(tx, ty) === T.rubble && !this.isBroken(tx, ty)) this.crumble(tx, ty);
     for (let ty = top; ty <= bottom; ty++)
       if (this.solid(tx, ty)) {
         p.x = dir > 0 ? tx * TILE - HALF : (tx + 1) * TILE + HALF;
         p.vx = 0;
-        return;
+        if (p.form !== 'steam') p.burst = 0;
+        break;
       }
+    if (this.bodies.list.length) this.bodies.blockX(dir);
+  }
+
+  /** Breaks a loose wall and everything loose above and below it. */
+  private crumble(tx: number, ty: number) {
+    if (this.tile(tx, ty) !== T.rubble || this.isBroken(tx, ty)) return;
+    this.markDone(`b${ty * this.room.cols + tx}`);
+    this.events.push({ type: 'break', x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE });
+    this.crumble(tx, ty - 1);
+    this.crumble(tx, ty + 1);
   }
 
   private moveY() {
-    const p = this.player, impact = p.vy, wasGrounded = p.grounded;
+    const p = this.player, impact = p.vy, wasGrounded = p.grounded, before = p.y;
     p.grounded = false;
     p.y += p.vy * STEP;
     const dir = p.vy >= 0 ? 1 : -1;
@@ -307,8 +572,12 @@ export class Sim {
     const from = Math.floor((p.x - HALF + 0.01) / TILE), to = Math.floor((p.x + HALF - 0.01) / TILE);
     let hit = false, broke = false;
     for (let tx = from; tx <= to; tx++) {
-      if (!this.solid(tx, ty)) continue;
       const t = this.tile(tx, ty);
+      if (!this.solid(tx, ty)) {
+        // clouds carry water that comes from above, everything else passes through
+        if (t === T.cloud && p.form === 'water' && dir > 0 && before + HALF <= ty * TILE + 1) hit = true;
+        continue;
+      }
       const breaks = dir > 0 && p.form === 'ice' &&
         ((t === T.brittle && impact > TUNING.brittleImpact) || (t === T.cracked && p.stomping));
       if (breaks) {
@@ -317,11 +586,12 @@ export class Sim {
         this.events.push({ type: 'break', x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE });
       } else hit = true;
     }
+    if (hit) p.y = dir > 0 ? ty * TILE - HALF : (ty + 1) * TILE + HALF;
+    if (this.bodies.list.length && this.bodies.blockY(dir, before)) hit = true;
     if (!hit) {
       if (broke && !p.stomping) p.vy *= 0.5;
       return;
     }
-    p.y = dir > 0 ? ty * TILE - HALF : (ty + 1) * TILE + HALF;
     p.vy = 0;
     if (dir > 0) {
       p.grounded = p.form !== 'steam';
@@ -331,13 +601,23 @@ export class Sim {
     }
   }
 
+  /** Something that hurts water and steam. The card "second skin" turns it into ice once. */
+  private hurt(zap = false) {
+    const p = this.player;
+    if (zap) this.events.push({ type: 'zap', x: p.x, y: p.y });
+    if (!p.guard || !this.fitsAsIce()) return this.die();
+    p.guard = false;
+    this.setForm('ice', true);
+    this.events.push({ type: 'guard', x: p.x, y: p.y });
+  }
+
   die(wrong = false) {
     const p = this.player;
     this.events.push({ type: 'die', x: p.x, y: p.y });
     const from = this.room.id, fight = this.boss.index;
     this.respawn();
     // Maddler does not leave: the same question again, from the well in his room.
-    if (this.room.id === from && fight >= 0 && fight < RIDDLES.length) this.boss = { index: fight, cooldown: wrong ? 2.8 : 1 };
+    if (this.room.id === from && fight >= 0 && fight < this.g.orbs.length) this.boss = { index: fight, cooldown: wrong ? 2.8 : 1 };
     if (this.room.id !== from) this.events.push({ type: 'room', from });
   }
 
@@ -346,20 +626,32 @@ export class Sim {
     if (p.form === 'water') {
       const ty = Math.floor((p.y + HALF - 1) / TILE);
       for (const dx of [-6, 6])
-        if (this.tile(Math.floor((p.x + dx) / TILE), ty) === T.thorn && p.y + HALF > ty * TILE + 14) return this.die();
+        if (this.tile(Math.floor((p.x + dx) / TILE), ty) === T.thorn && p.y + HALF > ty * TILE + 14) { this.hurt(); break; }
+      if (this.player !== p) return;
     }
 
+    if (p.form !== 'ice') {
+      for (const o of this.of('bolt')) if (this.active(o) && this.strikes(o) && this.overlaps(o, 5)) return this.hurt(true);
+      for (const o of this.of('drifter')) {
+        if (!this.active(o)) continue;
+        const d = this.drift(o);
+        if (Math.hypot(d.x - p.x, d.y - p.y) < 20) return this.hurt(true);
+      }
+    }
+    if (this.chase !== undefined && p.y + HALF > this.chase) return this.die();
+
     const magnet = this.stats.magnet > 0 ? TUNING.magnetRadius : 0;
-    for (const o of this.room.objects) {
-      if (o.type === 'coin') {
-        if (this.overlaps(o, -magnet) && !this.isDone(o.id)) {
-          this.markDone(o.id);
-          this.progress.coins++;
-          this.events.push({ type: 'coin', x: o.x + o.w / 2, y: o.y + o.h / 2 });
-        }
+    for (const o of this.of('coin'))
+      if (this.overlaps(o, -magnet) && !this.isDone(o.id)) {
+        this.markDone(o.id);
+        this.progress.coins++;
+        this.events.push({ type: 'coin', x: o.x + o.w / 2, y: o.y + o.h / 2 });
+      }
+    for (const o of this.g.touch) {
+      if (!this.overlaps(o, o.type === 'fire' ? 4 : 0) || !this.active(o)) {
+        if (o.type === 'lever' && p.lever === o.id) p.lever = 0;
         continue;
       }
-      if (!this.overlaps(o, o.type === 'fire' ? 4 : 0)) continue;
       switch (o.type) {
         case 'fire':
           if (this.isDone(o.id)) break;
@@ -373,11 +665,21 @@ export class Sim {
           if (p.energy < this.maxEnergy || c.room !== this.room.id || c.x !== x || c.y !== y)
             this.events.push({ type: 'well', x, y });
           p.energy = this.maxEnergy;
+          p.guard = this.stats.guard > 0;
           this.progress.checkpoint = { room: this.room.id, x, y };
           break;
         }
         case 'plate':
           if (p.form === 'ice' && p.grounded) this.activate(o);
+          break;
+        case 'lever':
+          if (p.lever === o.id || (o.props.form !== undefined && o.props.form !== 'any' && o.props.form !== p.form)) break;
+          p.lever = o.id;
+          this.toggle(String(o.props.flag));
+          this.events.push({ type: 'lever', x: o.x + o.w / 2, y: o.y + o.h / 2 });
+          break;
+        case 'chase':
+          if (this.chase === undefined && !this.isDone(o.id)) this.chase = Number(o.props.from) * TILE;
           break;
         case 'wheel':
           if (p.form === o.props.form || o.props.form === 'any') this.activate(o);
@@ -406,16 +708,21 @@ export class Sim {
           this.markDone(o.id);
           this.events.push({ type: 'voice', key: String(o.props.key) });
           break;
+        case 'memory':
+          if (this.isDone(String(o.props.flag))) break;
+          this.markDone(String(o.props.flag));
+          this.events.push({ type: 'memory', key: String(o.props.key) });
+          break;
         case 'orb':
           if (Number(o.props.index) !== this.boss.index || this.boss.cooldown > 0) break;
-          if (p.form !== RIDDLES[this.boss.index]) {
+          if (p.form !== o.props.form) {
             this.die(true);
             return void this.events.push({ type: 'wrong' });
           }
           p.energy = this.maxEnergy;
           this.boss = { index: this.boss.index + 1, cooldown: 1.2 };
           this.events.push({ type: 'switch', ...at });
-          if (this.boss.index === RIDDLES.length) {
+          if (this.boss.index === this.g.orbs.length) {
             this.markDone('boss');
             this.events.push({ type: 'won' });
           }
@@ -424,22 +731,42 @@ export class Sim {
     }
   }
 
-  private activate(o: RoomObject) {
-    const time = Number(o.props.time ?? 0);
+  private activate(o: RoomObject, hold = !!o.props.hold) {
+    const time = hold ? 0.2 : Number(o.props.time ?? 0);
     if (!this.isOn(o.name)) this.events.push({ type: 'switch', x: o.x + o.w / 2, y: o.y + o.h / 2 });
     if (time > 0) this.timers[o.name] = time;
     else if (!this.isDone(o.name)) this.markDone(o.name);
   }
 
+  /** Switches something on or off for good, in this room or in a whole chapter. */
+  toggle(flag: string) {
+    const done = new Set(this.progress.done), k = this.key(flag);
+    if (!done.delete(k)) done.add(k);
+    this.progress.done = done;
+  }
+
+  strikes(o: RoomObject) { return (this.clock + Number(o.props.offset ?? 0)) % Number(o.props.period) < Number(o.props.on ?? 0.6); }
+  /** Where a drifter is now: it glides back and forth between its place and `dx`, `dy` tiles beside it. */
+  drift(o: RoomObject) {
+    const t = ((this.clock + Number(o.props.offset ?? 0)) / Number(o.props.period)) % 1, k = (1 - Math.cos(t * Math.PI * 2)) / 2;
+    return { x: o.x + o.w / 2 + Number(o.props.dx ?? 0) * TILE * k, y: o.y + o.h / 2 + Number(o.props.dy ?? 0) * TILE * k };
+  }
+
+  private updateChase() {
+    if (this.chase === undefined) return;
+    const o = this.of('chase')[0], to = Number(o.props.to) * TILE;
+    this.chase = Math.max(to, this.chase - Number(o.props.speed) * STEP);
+  }
+
   private updateBoss() {
     if (this.boss.index < 0) {
-      const arena = this.room.objects.find((o) => o.type === 'arena');
+      const arena = this.of('arena')[0];
       if (arena && !this.isDone('boss') && this.inside(arena)) {
         this.boss = { index: 0, cooldown: 0.6 };
-        const well = this.room.objects.find((o) => o.type === 'well');
+        const well = this.of('well')[0];
         if (well) this.progress.checkpoint = { room: this.room.id, x: well.x + well.w / 2, y: well.y + well.h - HALF };
       }
-    } else if (this.boss.cooldown > 0 && this.boss.index < RIDDLES.length) {
+    } else if (this.boss.cooldown > 0 && this.boss.index < this.g.orbs.length) {
       this.boss.cooldown -= STEP;
       if (this.boss.cooldown <= 0) this.events.push({ type: 'riddle', index: this.boss.index });
     }
@@ -450,6 +777,7 @@ export class Sim {
     if (p.x >= 0 && p.x < r.w && p.y >= 0 && p.y < r.h) return;
     const wx = r.wx + p.x, wy = r.wy + p.y, next = this.world.at(wx, wy);
     if (!next) return this.die();
+    p.lever = 0;
     this.enter(next);
     p.x = wx - next.wx;
     p.y = wy - next.wy;
@@ -460,13 +788,20 @@ export class Sim {
 
   snapshot() {
     return {
-      room: this.room, player: { ...this.player }, timers: { ...this.timers }, boss: { ...this.boss },
+      room: this.room, g: this.g, clock: this.clock, chase: this.chase, levels: this.levels, beams: this.beams,
+      bodies: this.bodies.list.map((b) => ({ ...b })), player: { ...this.player }, timers: { ...this.timers }, boss: { ...this.boss },
       closed: this.closed, doors: this.doors, progress: { ...this.progress },
     };
   }
 
   restore(s: ReturnType<Sim['snapshot']>) {
     this.room = s.room;
+    this.g = s.g;
+    this.clock = s.clock;
+    this.chase = s.chase;
+    this.levels = s.levels;
+    this.beams = s.beams;
+    this.bodies.list = s.bodies.map((b) => ({ ...b }));
     this.player = { ...s.player };
     this.timers = { ...s.timers };
     this.boss = { ...s.boss };

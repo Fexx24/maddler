@@ -30,7 +30,7 @@ export const slots = (p: Progress) => TUNING.baseSlots + (p.bought.slot ?? 0);
 export const maxSparks = (p: Progress) => TUNING.baseEnergy + p.sparks + (p.bought.energy ?? 0);
 
 export function stats(p: Progress): Stats {
-  const s: Stats = { waterJump: 1, iceSpeed: 1, steamTime: 1, magnet: 0 };
+  const s: Stats = { waterJump: 1, iceSpeed: 1, steamTime: 1, magnet: 0, swim: 1, jet: 1, guard: 0, grip: 1, ram: 1, iceJump: 1, steamSpeed: 1, hover: 1, feather: 0 };
   for (const id of p.equipped)
     for (const [k, v] of Object.entries(CARDS[id].effect)) s[k as keyof Stats] += v as number;
   return s;

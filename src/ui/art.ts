@@ -67,6 +67,22 @@ function eyes(g: G, x: number, y: number, s: number) {
     }
 }
 
+/** Lines of speed. */
+function streaks(g: G, x: number, y: number, len: number, high: number, n: number, color: string, rand: Rand) {
+  g.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const from = x + rand() * len * 0.5, row = y + (rand() - 0.5) * high;
+    g.strokeStyle = alpha(color, 0.25 + rand() * 0.55);
+    g.lineWidth = 0.8 + rand() * 1.4;
+    g.beginPath(); g.moveTo(from, row); g.lineTo(from + len * (0.25 + rand() * 0.5), row); g.stroke();
+  }
+}
+/** Two dark eyes, for Nim as steam. */
+function lids(g: G, x: number, y: number) {
+  g.fillStyle = '#5a2c3a';
+  for (const s of [-4.5, 4.5]) { g.beginPath(); g.ellipse(x + s, y, 1.7, 2.8, 0, 0, TAU); g.fill(); }
+}
+
 // --- cards -------------------------------------------------------------------
 
 export type Picture = CardId | 'energy' | 'slot' | 'back';
@@ -127,6 +143,89 @@ const SCENES: Record<Exclude<Picture, 'back'>, (g: G, w: number, h: number, rand
       g.fillStyle = '#f0cd74'; g.beginPath(); g.ellipse(x, y, s * 0.75, s * 0.95, a, 0, TAU); g.fill();
     }
     put(g, paintNim('water', t), w / 2, h / 2 + 3, 44);
+  },
+  fin(g, w, h, rand) {
+    const t = THEMES.deep;
+    sky(g, w, h, t, rand);
+    glow(g, w * 0.4, 0, 70, t.glow, 0.7);
+    for (let i = 0; i < 5; i++) { g.fillStyle = alpha(t.glow, 0.07); g.beginPath(); g.moveTo(w * (0.2 + i * 0.12), 0); g.lineTo(w * (0.27 + i * 0.12), 0); g.lineTo(w * (0.05 + i * 0.22), h); g.lineTo(w * (-0.12 + i * 0.22), h); g.fill(); }
+    land(g, w, h, t.ink, 1, hill(h * 0.9, 4, 20, 2), rand);
+    streaks(g, w * 0.08, h * 0.5, w * 0.5, 26, 7, '#bff5ef', rand);
+    for (let i = 0; i < 9; i++) { g.strokeStyle = alpha('#dff6f5', 0.7); g.lineWidth = 1; g.beginPath(); g.arc(w * (0.1 + rand() * 0.4), h * (0.3 + rand() * 0.4), 1 + rand() * 2.6, 0, TAU); g.stroke(); }
+    put(g, paintNim('water', t), w * 0.64, h * 0.52, 58, 1.75);
+  },
+  surge(g, w, h, rand) {
+    const t = THEMES.spring;
+    sky(g, w, h, t, rand);
+    for (let i = 0; i < 4; i++) land(g, w, h, i % 2 ? '#1f6a78' : '#3fa3a6', 0.75, (x) => h * (0.2 + i * 0.17) + (x / w) ** 2 * h * 0.62 - Math.abs(Math.sin(x / 15 + i)) * 6, rand);
+    streaks(g, 0, h * 0.62, w * 0.66, 34, 14, '#e9fffb', rand);
+    glow(g, w * 0.7, h * 0.6, 34, '#dffcf5', 0.7);
+    put(g, paintNim('water', t), w * 0.72, h * 0.6, 54, 1.35);
+  },
+  guard(g, w, h, rand) {
+    const t = THEMES.ember;
+    sky(g, w, h, t, rand);
+    glow(g, w / 2, h / 2, 58, '#dff3ff', 0.65);
+    g.lineCap = 'round';
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.2; g.strokeStyle = alpha('#5c1f3a', 0.95); g.lineWidth = 4; g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * 70, h / 2 + Math.sin(a) * 66); g.lineTo(w / 2 + Math.cos(a) * 41, h / 2 + Math.sin(a) * 41); g.stroke(); }
+    put(g, paintNim('ice', t), w / 2, h / 2, 84, 0.1, 0.55);
+    put(g, paintNim('water', t), w / 2, h / 2 + 2, 42);
+  },
+  crampons(g, w, h, rand) {
+    const t = THEMES.frost;
+    sky(g, w, h, t, rand);
+    land(g, w, h, '#e9f4f8', 1, (x) => h * 0.95 - x * 0.42, rand);
+    land(g, w, h, t.wash, 0.8, (x) => h * 1.04 - x * 0.42, rand);
+    g.strokeStyle = '#ffffff';
+    for (let i = 0; i < 40; i++) { const x = rand() * w, y = h * 0.95 - x * 0.42, len = 3 + rand() * 9, a = -1.2 - rand(); g.lineWidth = 0.7 + rand(); g.globalAlpha = 0.9; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke(); }
+    g.globalAlpha = 1;
+    put(g, paintNim('ice', t), w * 0.52, h * 0.55, 56, -0.4);
+  },
+  ram(g, w, h, rand) {
+    const t = THEMES.frost;
+    sky(g, w, h, t, rand);
+    land(g, w, h, t.ink, 1, () => h * 0.84, rand);
+    for (let i = 0; i < 34; i++) wash(g, w * (0.02 + rand() * 0.42), h * (0.42 + rand() * 0.4), 8 + rand() * 18, '#ffffff', 0.4, rand);
+    streaks(g, 0, h * 0.6, w * 0.5, 34, 10, '#ffffff', rand);
+    for (let i = 0; i < 13; i++) { g.save(); g.translate(w * (0.72 + rand() * 0.26), h * (0.16 + rand() * 0.66)); g.rotate(rand() * 6); const s = 3 + rand() * 7; g.fillStyle = rand() < 0.5 ? t.wash : t.ink; g.beginPath(); g.moveTo(-s, -s * 0.6); g.lineTo(s * 0.7, -s); g.lineTo(s, s * 0.7); g.lineTo(-s * 0.5, s); g.fill(); g.restore(); }
+    put(g, paintNim('ice', t), w * 0.52, h * 0.6, 58, 0.4);
+  },
+  leap(g, w, h, rand) {
+    const t = THEMES.frost;
+    sky(g, w, h, t, rand);
+    land(g, w, h, t.wash, 0.6, hill(h * 0.78, 6, 19, 2), rand);
+    land(g, w, h, '#e9f4f8', 1, hill(h * 0.93, 2, 24, 1), rand);
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { g.save(); g.translate(w / 2 + s * 13, h * 0.44); g.rotate(s * (0.35 + i * 0.27)); g.fillStyle = alpha('#ffffff', 0.85 - i * 0.09); g.beginPath(); g.ellipse(0, -24 + i * 1.6, 4, 19 - i * 1.4, 0, 0, TAU); g.fill(); g.restore(); }
+    put(g, paintNim('ice', t), w / 2, h * 0.46, 50);
+  },
+  draft(g, w, h, rand) {
+    const t = THEMES.mist, pearl = paintPearl(t);
+    sky(g, w, h, t, rand);
+    land(g, w, h, t.wash, 0.7, hill(h * 0.8, 6, 21, 1), rand);
+    g.lineCap = 'round';
+    for (let i = 0; i < 6; i++) { const y = h * (0.2 + i * 0.12); g.strokeStyle = alpha('#fff3ea', 0.75 - i * 0.07); g.lineWidth = 1.6; g.beginPath(); g.moveTo(4, y); g.bezierCurveTo(w * 0.3, y - 14, w * 0.5, y + 12, w * (0.72 + (i % 3) * 0.08), y - 3); g.arc(w * (0.72 + (i % 3) * 0.08), y - 9, 6, 1.5, -2.6, true); g.stroke(); }
+    for (let i = 0; i < 6; i++) put(g, pearl, w * (0.2 + i * 0.09), h * 0.5 + Math.sin(i * 2) * 5, 16 + i * 6, 0, 0.35 + i * 0.1);
+    lids(g, w * 0.68, h * 0.5);
+  },
+  breath(g, w, h, rand) {
+    const t = THEMES.mist, pearl = paintPearl(t);
+    sky(g, w, h, t, rand);
+    for (let i = 0; i < 4; i++) { g.strokeStyle = alpha('#ffe9dc', 0.75 - i * 0.16); g.lineWidth = 1.4; g.setLineDash(i % 2 ? [3, 5] : []); g.beginPath(); g.arc(w / 2, h / 2, 24 + i * 11, 0, TAU); g.stroke(); }
+    g.setLineDash([]);
+    for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; put(g, pearl, w / 2 + Math.cos(a) * 9, h / 2 + Math.sin(a) * 8, 32, 0, 0.8); }
+    lids(g, w / 2, h / 2);
+  },
+  feather(g, w, h, rand) {
+    const t = THEMES.spring;
+    sky(g, w, h, t, rand);
+    land(g, w, h, t.wash, 0.6, hill(h * 0.82, 6, 23, 5), rand);
+    for (let i = 0; i < 46; i++) { const x = rand() * w, y = rand() * h; g.strokeStyle = alpha('#e6fbff', 0.2 + rand() * 0.5); g.lineWidth = 0.9; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y + 6 + rand() * 5); g.stroke(); }
+    g.save(); g.translate(w / 2, h * 0.4); g.rotate(-0.16);
+    g.fillStyle = alpha('#d8f5ef', 0.8); g.beginPath(); g.moveTo(-32, 2); g.quadraticCurveTo(0, -42, 32, 2); g.quadraticCurveTo(0, -10, -32, 2); g.fill();
+    g.strokeStyle = alpha('#24505a', 0.7); g.lineWidth = 0.8;
+    for (const k of [-28, -10, 10, 28]) { g.beginPath(); g.moveTo(k, -1); g.lineTo(0, 27); g.stroke(); }
+    g.restore();
+    put(g, paintNim('water', t), w * 0.54, h * 0.7, 44, -0.16);
   },
   energy(g, w, h, rand) {
     const t = THEMES.deep;

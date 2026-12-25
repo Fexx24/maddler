@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { newProgress } from '../src/core/progress';
-import { RIDDLES, Sim } from '../src/core/sim';
+import { Sim } from '../src/core/sim';
 import { bareWorld } from './helpers';
 
 it('Maddler stays after a wrong answer and asks the same question again', () => {
@@ -16,7 +16,7 @@ it('Maddler stays after a wrong answer and asks the same question again', () => 
     }
   };
   const answer = (right: boolean) => {
-    const orb = sim.room.objects.find((o) => o.type === 'orb' && o.props.index === sim.boss.index)!, want = RIDDLES[sim.boss.index];
+    const orb = sim.room.objects.find((o) => o.type === 'orb' && o.props.index === sim.boss.index)!, want = sim.riddles[sim.boss.index];
     Object.assign(sim.player, { x: orb.x + 14, y: orb.y + 14, steamLeft: 2, form: right ? want : want === 'water' ? 'ice' : 'water' });
     wait(200);
   };
