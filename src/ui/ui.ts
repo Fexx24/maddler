@@ -1,0 +1,214 @@
+import { buy, priceOf, slots, toggleCard, type Progress } from '../core/progress';
+import type { Form } from '../core/sim';
+import { CARDS, type CardId } from '../data/cards';
+import { SHOP } from '../data/shop';
+import { TEXT } from '../data/text';
+import { FORMS } from './controls';
+import { sfx } from './sfx';
+import { saveSettings, settings } from './store';
+
+const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+const ICONS: Record<Form | 'left' | 'right' | 'down' | 'jump', string> = {
+  water: '<path d="M12 3c4 5 6.5 8 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 11 8 8 12 3Z"/>',
+  ice: '<path d="M12 2.5 20 7v10l-8 4.5L4 17V7Z"/><path d="m4 7 8 4.5L20 7M12 11.5v10"/>',
+  steam: '<path d="M7 20c-3-3 3-5 0-8s2-5 1-8M13 20c-3-3 3-5 0-8s2-5 1-8M19 20c-3-3 3-5 0-8s2-5 1-8"/>',
+  left: '<path d="m15 5-7 7 7 7"/>', right: '<path d="m9 5 7 7-7 7"/>', down: '<path d="m5 9 7 7 7-7"/>', jump: '<path d="m5 15 7-7 7 7"/>',
+};
+const icon = (n: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/** All text and menus are HTML on top of the canvas: sharp, translatable, usable with screen readers. */
+export class UI {
+  readonly touch = $('touch');
+  private panel = $('panel');
+  private onClose?: () => void;
+  private voiceTimer = 0;
+  private toastTimer = 0;
+  private shown = '';
+  onPause: (paused: boolean) => void = () => {};
+
+  constructor() {
+    const hold = (n: 'left' | 'right' | 'down' | 'jump') => `<button data-hold="${n}" class="${n}" tabindex="-1">${icon(n)}</button>`;
+    this.touch.innerHTML =
+      `<div class="pad">${hold('left')}${hold('down')}${hold('right')}</div>` +
+      `<div class="acts"><div class="forms">${FORMS.map((f) => `<button data-form="${f}" class="${f}" tabindex="-1">${icon(f)}</button>`).join('')}</div>${hold('jump')}</div>`;
+    const touchMode = (on: boolean) => {
+      if (document.body.classList.contains('touch') === on) return;
+      document.body.classList.toggle('touch', on);
+      dispatchEvent(new Event('resize')); // the picture makes room for the buttons
+    };
+    touchMode(matchMedia('(pointer: coarse)').matches);
+    addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') touchMode(true); });
+    addEventListener('keydown', () => touchMode(false));
+    this.translate();
+  }
+
+  get t() { return TEXT[settings.lang]; }
+  get open() { return !this.panel.hidden; }
+
+  translate() {
+    document.documentElement.lang = settings.lang;
+    const u = this.t.ui;
+    $('rotate').textContent = u.rotate;
+    $('menuButton').setAttribute('aria-label', u.menu);
+    this.touch.querySelectorAll<HTMLElement>('[data-form]').forEach((b) => b.setAttribute('aria-label', this.t.forms[b.dataset.form as Form]));
+    this.touch.querySelectorAll<HTMLElement>('[data-hold]').forEach((b) =>
+      b.setAttribute('aria-label', u[b.dataset.hold as 'left' | 'right' | 'down' | 'jump']));
+  }
+
+  hud(coins: number, form: Form, energy: number, prompt: 'read' | 'trade' | undefined) {
+    const state = `${coins}|${form}|${energy}|${prompt}|${settings.lang}`;
+    if (state === this.shown) return;
+    this.shown = state;
+    $('coins').textContent = String(coins);
+    this.touch.querySelectorAll<HTMLElement>('[data-form]').forEach((b) => {
+      b.classList.toggle('current', b.dataset.form === form);
+      b.classList.toggle('empty', energy < 1 && b.dataset.form !== form);
+    });
+    const p = $('prompt');
+    p.hidden = !prompt;
+    if (prompt) p.innerHTML = `<kbd>E</kbd> ${this.t.ui[prompt]}`;
+  }
+
+  // --- small messages --------------------------------------------------------
+
+  /** Maddler speaking. Does not interrupt the game. */
+  voice(text: string, sticky = false) {
+    const v = $('voice');
+    clearTimeout(this.voiceTimer);
+    v.textContent = text;
+    v.classList.add('on');
+    sfx.voice();
+    if (!sticky) this.voiceTimer = window.setTimeout(() => this.hush(), 3500 + text.length * 55);
+  }
+  hush() { clearTimeout(this.voiceTimer); $('voice').classList.remove('on'); }
+  get speaking() { return $('voice').classList.contains('on'); }
+
+  toast(text: string) {
+    const t = $('toast');
+    clearTimeout(this.toastTimer);
+    t.textContent = text;
+    t.classList.add('on');
+    this.toastTimer = window.setTimeout(() => t.classList.remove('on'), 2600);
+  }
+
+  // --- panels ----------------------------------------------------------------
+
+  private show(cls: string, children: (Node | string)[], onClose?: () => void) {
+    this.panel.className = cls;
+    this.panel.replaceChildren(...children);
+    this.panel.hidden = false;
+    this.onClose = onClose;
+    this.onPause(true);
+    this.panel.querySelector<HTMLElement>('[data-focus]')?.focus({ preventScroll: true });
+  }
+
+  close() {
+    if (!this.open) return;
+    const then = this.onClose;
+    this.onClose = undefined;
+    this.panel.hidden = true;
+    this.onPause(false);
+    then?.();
+  }
+
+  private button(text: string, run: () => void, cls = '') {
+    const b = el('button', cls, text);
+    b.addEventListener('click', run);
+    return b;
+  }
+
+  moveFocus(dir: number) {
+    const all = [...this.panel.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+    all[(all.indexOf(document.activeElement as HTMLButtonElement) + dir + all.length) % all.length]?.focus();
+  }
+  confirm() { if (document.activeElement instanceof HTMLButtonElement) document.activeElement.click(); }
+
+  title(hasSave: boolean, start: (fresh: boolean) => void) {
+    const u = this.t.ui;
+    const nav = el('div', 'stack');
+    const first = this.button(hasSave ? u.resume : u.play, () => { this.close(); start(!hasSave); }, 'primary');
+    first.dataset.focus = '';
+    nav.append(first);
+    if (hasSave) {
+      const again = this.button(u.newGame, () => {
+        if (again.dataset.sure) { this.close(); start(true); }
+        else { again.dataset.sure = '1'; again.textContent = u.confirmNew; }
+      });
+      nav.append(again);
+    }
+    nav.append(this.langButton(() => this.title(hasSave, start)));
+    this.show('title', [el('h1', '', 'maddler'), el('p', 'sub', u.subtitle), nav, el('p', 'keys', u.keys)]);
+  }
+
+  private langButton(redraw: () => void) {
+    return this.button(`${this.t.ui.language}: ${settings.lang === 'de' ? 'Deutsch' : 'English'}`, () => {
+      settings.lang = settings.lang === 'de' ? 'en' : 'de';
+      saveSettings();
+      this.translate();
+      redraw();
+    });
+  }
+
+  /** Story text, one page at a time. */
+  story(pages: string[], done?: () => void) {
+    const [page, ...rest] = pages;
+    const next = this.button(rest.length ? this.t.ui.next : this.t.ui.close, () => (rest.length ? this.story(rest, done) : this.close()), 'primary');
+    next.dataset.focus = '';
+    this.show('story', [el('p', '', page), next], done);
+  }
+
+  reward(label: string, name: string, effect: string) {
+    sfx.reward();
+    const b = this.button(this.t.ui.close, () => this.close(), 'primary');
+    b.dataset.focus = '';
+    this.show('story reward', [el('p', 'label', label), el('h2', '', name), el('p', '', effect), b]);
+  }
+
+  private cardList(p: Progress, redraw: () => void) {
+    const u = this.t.ui, list = el('div', 'cards');
+    for (const id of p.cards as CardId[]) {
+      const on = p.equipped.includes(id), [name, effect] = this.t.cards[id];
+      const card = el('button', `card ${CARDS[id].form}${on ? ' on' : ''}`);
+      card.append(el('strong', '', name), el('span', '', effect),
+        el('em', '', on ? u.equipped : p.equipped.length < slots(p) ? u.equip : u.full));
+      card.setAttribute('aria-pressed', String(on));
+      card.addEventListener('click', () => { if (toggleCard(p, id)) redraw(); else sfx.denied(); });
+      list.append(card);
+    }
+    return p.cards.length ? list : el('p', 'hint', u.noCards);
+  }
+
+  menu(p: Progress, act: { well: () => void; changed: () => void }) {
+    const u = this.t.ui, redraw = () => { act.changed(); this.menu(p, act); };
+    const back = this.button(u.back, () => this.close(), 'primary');
+    back.dataset.focus = '';
+    const row = el('div', 'row');
+    row.append(back, this.button(u.toWell, () => { this.close(); act.well(); }),
+      this.button(`${u.sound}: ${settings.sound ? u.on : u.off}`, () => { settings.sound = !settings.sound; saveSettings(); redraw(); }),
+      this.langButton(redraw));
+    this.show('menu', [el('h2', '', `${u.cards} (${u.slots}: ${p.equipped.length}/${slots(p)})`), this.cardList(p, redraw), row, el('p', 'keys', u.keys)]);
+  }
+
+  shop(p: Progress, changed: () => void) {
+    const u = this.t.ui, list = el('div', 'cards');
+    for (const item of SHOP) {
+      const price = priceOf(p, item), [name, effect] = this.t.shop[item.id];
+      const b = el('button', 'card any');
+      b.disabled = price === undefined || p.coins < price;
+      b.append(el('strong', '', name), el('span', '', effect), el('em', '', price === undefined ? u.soldOut : `${price} ${u.coins}`));
+      b.addEventListener('click', () => { if (buy(p, item)) { sfx.coin(); changed(); this.shop(p, changed); } });
+      list.append(b);
+    }
+    const close = this.button(u.close, () => this.close(), 'primary');
+    close.dataset.focus = '';
+    this.show('menu', [el('h2', '', `${u.shop} (${u.coins}: ${p.coins})`), list, close]);
+  }
+}

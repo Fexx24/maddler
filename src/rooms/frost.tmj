@@ -1,0 +1,222 @@
+{
+ "type": "map",
+ "version": "1.10",
+ "tiledversion": "1.11.0",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "infinite": false,
+ "compressionlevel": -1,
+ "width": 30,
+ "height": 17,
+ "tilewidth": 32,
+ "tileheight": 32,
+ "nextlayerid": 3,
+ "nextobjectid": 11,
+ "properties": [
+  {
+   "name": "theme",
+   "type": "string",
+   "value": "frost"
+  }
+ ],
+ "tilesets": [
+  {
+   "firstgid": 1,
+   "source": "tiles.tsj"
+  }
+ ],
+ "layers": [
+  {
+   "id": 1,
+   "name": "tiles",
+   "type": "tilelayer",
+   "x": 0,
+   "y": 0,
+   "width": 30,
+   "height": 17,
+   "opacity": 1,
+   "visible": true,
+   "data": [
+1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,
+1,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,1,1,1,1,1,1,
+1,1,1,4,4,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,
+1,1,1,0,0,1,1,1,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,
+1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,
+1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+]
+  },
+  {
+   "id": 2,
+   "name": "objects",
+   "type": "objectgroup",
+   "draworder": "topdown",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "objects": [
+    {
+     "id": 1,
+     "name": "",
+     "type": "voice",
+     "x": 160,
+     "y": 384,
+     "width": 96,
+     "height": 96,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "value": "frost"
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "",
+     "type": "coin",
+     "x": 296.0,
+     "y": 136.0,
+     "width": 16.0,
+     "height": 16.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 3,
+     "name": "",
+     "type": "coin",
+     "x": 328.0,
+     "y": 136.0,
+     "width": 16.0,
+     "height": 16.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 4,
+     "name": "",
+     "type": "chest",
+     "x": 128,
+     "y": 320,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "card",
+       "type": "string",
+       "value": "glide"
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "name": "",
+     "type": "door",
+     "x": 768,
+     "y": 416,
+     "width": 32,
+     "height": 64,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "needs",
+       "type": "string",
+       "value": "plate"
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "",
+     "type": "tablet",
+     "x": 64,
+     "y": 432.0,
+     "width": 32,
+     "height": 48.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "value": "ice"
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "",
+     "type": "well",
+     "x": 224,
+     "y": 448,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 8,
+     "name": "plate",
+     "type": "plate",
+     "x": 320,
+     "y": 472.0,
+     "width": 32,
+     "height": 8.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "time",
+       "type": "float",
+       "value": 2.4
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "",
+     "type": "coin",
+     "x": 872.0,
+     "y": 456.0,
+     "width": 16.0,
+     "height": 16.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 10,
+     "name": "",
+     "type": "coin",
+     "x": 904.0,
+     "y": 456.0,
+     "width": 16.0,
+     "height": 16.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    }
+   ]
+  }
+ ]
+}

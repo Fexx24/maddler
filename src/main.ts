@@ -1,0 +1,134 @@
+import '@fontsource/alegreya/latin-400.css';
+import '@fontsource/alegreya/latin-400-italic.css';
+import '@fontsource/alegreya/latin-500.css';
+import Phaser from 'phaser';
+import { newProgress, type Checkpoint } from './core/progress';
+import { Sim, type SimEvent } from './core/sim';
+import { HALF } from './core/tuning';
+import { RES, themeOf } from './game/paint';
+import { VIEW, WorldScene, type Hooks } from './game/WorldScene';
+import { loadWorld } from './rooms';
+import './style.css';
+import { Controls } from './ui/controls';
+import { sfx, unlockAudio } from './ui/sfx';
+import { loadSave, save } from './ui/store';
+import { UI } from './ui/ui';
+
+const world = loadWorld();
+const startPoint = (): Checkpoint => {
+  for (const r of world.rooms.values()) {
+    const s = r.objects.find((o) => o.type === 'start');
+    if (s) return { room: r.id, x: s.x + s.w / 2, y: s.y + s.h - HALF };
+  }
+  throw new Error('No start object in any room');
+};
+
+const ui = new UI();
+const controls = new Controls(ui.touch);
+const stored = loadSave();
+// A save may point to a room that no longer exists after an update.
+const sim = new Sim(world, stored && world.rooms.has(stored.checkpoint.room) ? stored : newProgress(startPoint()));
+const persist = () => save(sim.progress);
+const scene = new WorldScene();
+
+ui.onPause = (paused) => {
+  controls.enabled = !paused;
+  controls.release();
+  document.body.classList.toggle('paused', paused);
+};
+
+function interact() {
+  const o = sim.nearby();
+  if (!o || ui.open) return;
+  if (o.type === 'shop') ui.shop(sim.progress, persist);
+  else ui.story([ui.t.tablets[String(o.props.key)]]);
+}
+
+function backToWell() {
+  sim.die();
+  const events = sim.events;
+  sim.events = [];
+  if (events.some((e) => e.type === 'room')) scene.showRoom();
+  events.forEach(onEvent);
+}
+
+controls.onCommand = (c) => {
+  if (ui.open) {
+    if (c === 'confirm') ui.confirm();
+    else if (c === 'up') ui.moveFocus(-1);
+    else if (c === 'downNav') ui.moveFocus(1);
+    else if (c === 'menu' && started) ui.close();
+  } else if (c === 'interact') interact();
+  else if (c === 'well') backToWell();
+  else if (c === 'menu') ui.menu(sim.progress, { well: backToWell, changed: persist });
+};
+document.getElementById('prompt')!.addEventListener('click', interact);
+document.getElementById('menuButton')!.addEventListener('click', () => controls.onCommand('menu'));
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, unlockAudio);
+
+function onEvent(e: SimEvent) {
+  const t = ui.t;
+  switch (e.type) {
+    case 'form': sfx[e.form](); break;
+    case 'denied': sfx.denied(); ui.toast(t.denied[e.reason]); break;
+    case 'jump': case 'land': case 'die': case 'coin': case 'break': case 'switch': case 'door': sfx[e.type](); break;
+    case 'stomp': sfx.land(); break;
+    case 'splash': sfx.water(); break;
+    case 'extinguish': sfx.steam(); break;
+    case 'well': sfx.well(); break;
+    case 'voice': ui.voice(t.voices[e.key]); break;
+    case 'riddle': ui.voice(t.riddles[e.index], true); break;
+    case 'room': document.body.style.background = themeOf(sim.room).ink; ui.hush(); break;
+    case 'ability': ui.reward(t.ui.gotAbility, ...t.abilities[e.ability]); break;
+    case 'chest':
+      if (e.card) ui.reward(t.ui.gotCard, ...t.cards[e.card]);
+      else { sfx.reward(); ui.toast(`${t.ui.gotCoins}: ${e.coins}`); }
+      break;
+    case 'won': ui.hush(); ui.story(t.ending); break;
+  }
+  if (e.type === 'die' && ui.speaking) ui.hush();
+  if (!['form', 'denied', 'jump', 'land', 'splash', 'stomp', 'riddle'].includes(e.type)) persist();
+}
+
+let started = false;
+function start(fresh: boolean) {
+  started = true;
+  if (!fresh) return;
+  sim.progress = newProgress(startPoint());
+  sim.respawn();
+  sim.events = [];
+  scene.showRoom();
+  persist();
+  ui.story(ui.t.intro);
+}
+
+const hooks: Hooks = {
+  sim,
+  input: () => controls.read(),
+  running: () => started && !ui.open,
+  event: onEvent,
+  speaking: () => ui.speaking,
+  frame: () => {
+    controls.pollGamepad();
+    const near = started && !ui.open ? sim.nearby() : undefined;
+    ui.hud(sim.progress.coins, sim.player.form, sim.player.energy, near && (near.type === 'shop' ? 'trade' : 'read'));
+  },
+};
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: VIEW.w * RES,
+  height: VIEW.h * RES,
+  backgroundColor: themeOf(sim.room).ink,
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  input: { keyboard: false, mouse: false, touch: false, gamepad: false },
+  audio: { noAudio: true },
+  banner: false,
+});
+game.scene.add('world', scene, true, hooks);
+document.body.style.background = themeOf(sim.room).ink;
+ui.title(!!stored, start);
+
+// Lets automated tests and curious people look inside.
+Object.assign(window, { maddler: { sim, scene, ui } });
