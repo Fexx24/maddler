@@ -6,7 +6,7 @@ import { HALF, STEP, TILE } from '../core/tuning';
 import { breeze, driftFleck, growBlades, paintMistBank, paintTree, scatter, type Blade, type Fleck } from './nature';
 import { SKINS, type Skin } from '../data/skins';
 import { NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPuff, paintSky, paintSmoke, paintTerrain, paintThing, RES, ridge, rng, themeOf, type Theme } from './paint';
-import { countdown, drawChase, drawDuel, drawLift, drawLight, drawSponge, drawThing, drawWaters, FORM_COLOR, heart, lookOf, num, poolStrips, THING_SCALE, type Layers, type Look, type Strip } from './things';
+import { countdown, drawChase, drawDuel, drawLift, drawLight, drawSponge, drawThing, drawWaters, FORM_COLOR, heart, lookOf, num, poolStrips, seen, THING_SCALE, type Layers, type Look, type Strip } from './things';
 
 export const VIEW = { w: 960, h: 540 };
 const GOLD = 0xe9c46a;
@@ -106,14 +106,14 @@ export class WorldScene extends Phaser.Scene {
   init(hooks: Hooks) { this.hooks = hooks; }
 
   create() {
-    this.textures.addCanvas('puff', paintPuff(64, false));
-    this.textures.addCanvas('dot', paintPuff(24, true));
-    this.textures.addCanvas('brittle', paintBlock(false));
-    this.textures.addCanvas('cracked', paintBlock(true));
+    this.picture('puff', paintPuff(64, false));
+    this.picture('dot', paintPuff(24, true));
+    this.picture('brittle', paintBlock(false));
+    this.picture('cracked', paintBlock(true));
 
-    this.textures.addCanvas('robe', paintMaddler());
+    this.picture('robe', paintMaddler());
     this.robe = this.add.image(0, 0, 'robe').setOrigin(0.5, 150 / 560).setDepth(4.5).setVisible(false);
-    for (let i = 0; i < 3; i++) this.textures.addCanvas(`smoke${i}`, paintSmoke(i));
+    for (let i = 0; i < 3; i++) this.picture(`smoke${i}`, paintSmoke(i));
     for (let i = 0; i < 30; i++)
       this.smoke.push({ img: this.add.image(0, 0, `smoke${i % 3}`).setDepth(i % 4 ? 4.55 : 4.45), age: i / 30, life: 3.5 + (i % 5) * 0.7, x: Math.random() * 2 - 1, y: Math.random(), spin: Math.random() - 0.5 });
     this.ring = this.add.graphics().setDepth(4.4);
@@ -141,6 +141,19 @@ export class WorldScene extends Phaser.Scene {
     this.showRoom();
   }
 
+  /** Not `addCanvas`: that keeps a second full copy of every picture in memory and reads it back from the graphics card, which takes long. */
+  private picture(key: string, c: HTMLCanvasElement) { return this.textures.addImage(key, c as unknown as HTMLImageElement); }
+
+  /** The paintings of this room and of the one before, so that turning back and short looks elsewhere need no new ones. */
+  private gallery = new Map<string, { sky: HTMLCanvasElement; hills: HTMLCanvasElement[]; rock: HTMLCanvasElement }>();
+  private paintings(room: Room) {
+    const kept = this.gallery.get(room.id) ?? { sky: paintSky(room), hills: [0, 1, 2].map((d) => paintHills(room, d)), rock: paintTerrain(room) };
+    this.gallery.delete(room.id); // to the end of the list
+    this.gallery.set(room.id, kept);
+    for (const id of this.gallery.keys()) if (this.gallery.size > 2) this.gallery.delete(id);
+    return kept;
+  }
+
   /** Paints the current room. Called on every room change. */
   showRoom() {
     const sim = this.hooks.sim, room = sim.room, n = ++this.painted;
@@ -156,15 +169,16 @@ export class WorldScene extends Phaser.Scene {
     this.blocks.clear();
     const image = (name: string, c: HTMLCanvasElement, depth: number) => {
       const key = `${name}${n}`;
-      this.textures.addCanvas(key, c);
+      this.picture(key, c);
       this.textures_.push(key);
       const img = this.add.image(0, 0, key).setOrigin(0).setDepth(depth);
       this.roomLayer.push(img);
       return img;
     };
-    image('sky', paintSky(room), 0).setPosition(-40, -40);
+    const art = this.paintings(room);
+    image('sky', art.sky, 0).setPosition(-40, -40);
     for (let d = 0; d < 3; d++) {
-      const top = ridge(room, d), hill = image(`hill${d}`, paintHills(room, d), 1 + d);
+      const top = ridge(room, d), hill = image(`hill${d}`, art.hills[d], 1 + d);
       let high = hill.height;
       for (let x = 0; x <= hill.width; x += 8) high = Math.min(high, top(x));
       hill.setCrop(0, high - 8, hill.width, hill.height - high + 8); // nothing but air above the ridge
@@ -176,7 +190,7 @@ export class WorldScene extends Phaser.Scene {
     const wooded = !['waves', 'clouds', 'pillars'].includes(this.theme.far ?? ''); // nothing grows on waves and clouds
     for (let d = 0; d < 3; d++) {
       const top = ridge(room, d);
-      for (let v = 0; wooded && v < 3; v++) { const key = `tree${d}${v}_${n}`; this.textures.addCanvas(key, paintTree(this.theme, d, v)); this.textures_.push(key); }
+      for (let v = 0; wooded && v < 3; v++) { const key = `tree${d}${v}_${n}`; this.picture(key, paintTree(this.theme, d, v)); this.textures_.push(key); }
       for (let i = 0; wooded && i < 9 + d * 4; i++) {
         const x = rand() * (room.w + 160), img = this.add.image(0, 0, `tree${d}${i % 3}_${n}`).setOrigin(0.5, 1).setDepth(1 + d - 0.05);
         img.setScale((0.45 + rand() * 0.5) * (0.7 + d * 0.25)).setFlipX(rand() < 0.5).setAlpha(0.55 + d * 0.15);
@@ -191,11 +205,11 @@ export class WorldScene extends Phaser.Scene {
     }
     this.blades = growBlades(room, this.theme).map((b) => ({ ...b, tint: num(b.color) }));
     this.flecks = scatter(room, 44);
-    this.addRock(room, n);
+    this.addRock(room, n, art.rock);
 
     const kinds = new Set(sim.bodies.list.map(lookOf).filter((k) => k !== undefined));
     if (room.tiles.includes(T.rubble)) kinds.add('rubble' as never);
-    for (const kind of kinds) { this.textures.addCanvas(`${kind}${n}`, paintThing(kind as 'crate', this.theme)); this.textures_.push(`${kind}${n}`); }
+    for (const kind of kinds) { this.picture(`${kind}${n}`, paintThing(kind as 'crate', this.theme)); this.textures_.push(`${kind}${n}`); }
     this.things = sim.bodies.list.map((b) => {
       const look = lookOf(b);
       if (!look) return { seenX: b.x, seenY: b.y };
@@ -239,9 +253,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** The rock as patches of 5 x 4 tiles. Patches without rock are left out, which saves most of the screen. */
-  private addRock(room: Room, n: number) {
+  private addRock(room: Room, n: number, painted: HTMLCanvasElement) {
     const key = `rock${n}`, W = 5, H = 4, S = TILE * RES;
-    const tex = this.textures.addCanvas(key, paintTerrain(room))!;
+    const tex = this.picture(key, painted)!;
     this.textures_.push(key);
     const used = (c: number, r: number) => {
       // one tile of margin, because edges, icicles and brush strokes reach beyond their tile
@@ -505,7 +519,7 @@ export class WorldScene extends Phaser.Scene {
     this.shine.clear();
     this.drawMaddler(x, y, dt);
     const layers: Layers = this, cam = this.cameras.main.worldView, look: Look = { theme: this.theme, t, dt, view: { x: cam.x, y: cam.y, w: cam.width || VIEW.w, h: cam.height || VIEW.h } };
-    for (const o of sim.room.objects) if ((o.type !== 'well' || sim.active(o)) && !drawThing(sim, o, layers, look)) this.drawObject(o, t, dt);
+    for (const o of sim.room.objects) if ((o.type !== 'well' || sim.active(o)) && !drawThing(sim, o, layers, look) && (o.type === 'door' || seen(look.view, o.x, o.y, o.w, o.h, 120))) this.drawObject(o, t, dt);
     this.drawBodies(mix, layers, look);
     drawWaters(sim, this.strips, layers, look);
     drawLight(sim, layers, look);
@@ -548,7 +562,9 @@ export class WorldScene extends Phaser.Scene {
 
     const g = this.grass, gusts = Array.from({ length: room.cols }, (_, i) => breeze(i * TILE, t));
     g.clear();
+    const v = this.view;
     for (const b of this.blades) {
+      if (b.x < v.x - 40 || b.x > v.x + v.w + 40 || b.y < v.y - 40 || b.y > v.y + v.h + 40) continue;
       const size = Math.abs(b.len), dx = b.x - nx, near = Math.abs(dx) < 24 && Math.abs(b.y - (ny + HALF)) < 14 ? 1 - Math.abs(dx) / 24 : 0;
       // spring towards the wind; Nim pushes blades aside and drags them along
       const want = b.lean + gusts[Math.max(0, Math.min(gusts.length - 1, b.x >> 5))] * size * 0.75 * calm + near * (Math.sign(dx) * 7 + p.vx * 0.045);
@@ -562,6 +578,7 @@ export class WorldScene extends Phaser.Scene {
     a.clear();
     for (const f of this.flecks) {
       driftFleck(f, room, this.theme, t, dt * calm);
+      if (f.x < v.x - 20 || f.x > v.x + v.w + 20 || f.y < v.y - 20 || f.y > v.y + v.h + 20) continue;
       if (kind === 'moss') {
         const turn = t * 1.6 + f.phase, w = 3.4 * f.depth, c = Math.cos(turn) * w, s = Math.sin(turn * 0.7) * w * 0.6;
         a.fillStyle(f.phase < 3 ? glow : num(this.theme.edge), 0.6).fillTriangle(f.x - c, f.y - s, f.x + c, f.y + s, f.x - s, f.y + c * 0.5);
@@ -794,7 +811,7 @@ export class WorldScene extends Phaser.Scene {
   /** Nim mirrors the colours of the room, so his look is painted anew for each one, and whenever he wears something else. */
   dress() {
     const n = ++this.coat, old = this.coats, worn = SKINS[this.hooks.sim.progress.skin];
-    const skin = (name: string, c: HTMLCanvasElement) => { this.textures.addCanvas(`${name}_${n}`, c); this.coats.push(`${name}_${n}`); };
+    const skin = (name: string, c: HTMLCanvasElement) => { this.picture(`${name}_${n}`, c); this.coats.push(`${name}_${n}`); };
     this.coats = [];
     this.worn = worn;
     this.wears = this.hooks.sim.progress.skin;

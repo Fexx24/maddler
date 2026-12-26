@@ -57,7 +57,7 @@ export function drawWaters(sim: Sim, strips: Strip[], l: Layers, k: Look) {
   for (const o of sim.of('lake')) if (!sim.isDoorClosed(o)) water(l.front, o.x, o.y, o.w, o.h, k.t, k.view, true);
 }
 
-const seen = (v: Look['view'], x: number, y: number, w: number, h: number, m = 60) => x + w > v.x - m && x < v.x + v.w + m && y + h > v.y - m && y < v.y + v.h + m;
+export const seen = (v: Look['view'], x: number, y: number, w: number, h: number, m = 60) => x + w > v.x - m && x < v.x + v.w + m && y + h > v.y - m && y < v.y + v.h + m;
 
 /** A jagged line that jumps several times per second. */
 function spark(g: G, x0: number, y0: number, x1: number, y1: number, seed: number, wild: number) {

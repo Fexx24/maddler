@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { mend } from '../src/core/chapters';
 import { newProgress, deserialize, serialize } from '../src/core/progress';
 import { inView, shots } from '../src/core/reveal';
 import { T, type Room } from '../src/core/room';
@@ -299,4 +300,8 @@ it('a place saved behind a door that has shut since is not used any more', () =>
 it('nothing can be pushed out of the cleft, where it would be missing on the plates', () => {
   const r = world.get('kluft'), at = (c: number, y: number) => r.tiles[y * r.cols + c];
   expect([10, 11, 12].every((y) => at(25, y) === T.grate)).toBe(true);
+
+  // and a save in which that has already happened gets its blocks back
+  const p = { ...newProgress({ room: 'markt', x: 100, y: 100 }), things: { kluft: { 15: [35 * TILE, 368, 0] }, see: { 3: [1, 2, 0] } } };
+  expect(Object.keys(mend(p, world).things)).toEqual(['see']);
 });

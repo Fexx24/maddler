@@ -1,7 +1,7 @@
 import { CHAPTERS, type Chapter } from '../data/chapters';
 import { gainSkin, type Checkpoint, type Progress } from './progress';
 import type { World } from './room';
-import { HALF } from './tuning';
+import { HALF, TILE } from './tuning';
 
 /** What a chapter keeps when it is played again. Coins lie there anew, so that everything in the shop can be had in the end. */
 const KEPT = ['chest'];
@@ -50,6 +50,9 @@ export function mend(p: Progress, world: World) {
   const ended = CHAPTERS.filter((c) => c.goal && p.done.has(c.goal) && !p.finished.includes(c.id)).map((c) => c.id);
   if (ended.length) p.finished = [...p.finished, ...ended];
   if (ended.includes('question')) gainSkin(p, 'smoke');
+  // A grate now keeps the blocks of the cleft in. One that was pushed out before would be missing on the plates for ever.
+  const cleft = p.things.kluft;
+  if (cleft && Object.values(cleft).some(([x]) => x > 26 * TILE)) { const { kluft: _, ...others } = p.things; p.things = others; }
   if (HATCH.every((f) => p.done.has(f))) return p;
   const well = world.get('warte').objects.find((o) => o.type === 'well')!, below: Checkpoint = { room: 'warte', x: well.x + well.w / 2, y: well.y + well.h - HALF };
   const lost = (c?: Checkpoint) => !!c && ABOVE.includes(c.room);
