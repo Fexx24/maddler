@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { CHAPTERS } from '../src/data/chapters';
 import { newProgress } from '../src/core/progress';
 import { T, type Room } from '../src/core/room';
-import { Sim, type Form } from '../src/core/sim';
+import { Sim, type Form, type Input } from '../src/core/sim';
 import { TILE } from '../src/core/tuning';
 import { bareWorld } from './helpers';
 import { solve } from './solver';
@@ -14,6 +14,26 @@ import { solve } from './solver';
 const world = bareWorld();
 /** What Nim can do at the latest when he enters a chapter. */
 const KNOWN: Record<string, string[]> = { ring: [], sea: ['stomp'], glacier: ['stomp', 'jet'], clouds: ['stomp', 'jet', 'ram'], question: ['stomp', 'jet', 'ram', 'hover'] };
+
+/**
+ * What anybody tries first: walk one way, then the other, perhaps back once more, with or without hopping. These are real inputs, so a way found
+ * like this is a way. It spares the search, which is led by the distance to help and gets lost where a lift lies far from it.
+ */
+function strolls(sim: Sim, out: (s: Sim) => boolean, diving: boolean): boolean {
+  const from = sim.snapshot();
+  for (const first of [-1, 1] as const) for (const back of [1200, 240, 420, 600]) for (const turn of [0, 120, 240, 420, 600]) for (const hop of [false, true]) {
+    sim.restore(from);
+    for (let i = 0; i < 1500; i++) {
+      sim.step({ x: i < turn || i >= turn + back ? first : -first, jump: hop && i % 40 < 20 } as Input);
+      const died = sim.events.some((e) => e.type === 'die');
+      sim.events = [];
+      if (died && !diving) break;
+      if (died || out(sim)) { sim.restore(from); return true; }
+    }
+  }
+  sim.restore(from);
+  return false;
+}
 
 function stuckSpots(room: Room, on: string[] = [], among?: Set<string>, coarse = true): string[] {
   const broken = room.tiles.flatMap((t, i) => (t === T.brittle || t === T.cracked || t === T.rubble ? [`${room.id}:b${i}`] : []));
@@ -40,7 +60,8 @@ function stuckSpots(room: Room, on: string[] = [], among?: Set<string>, coarse =
         const out = (s: Sim) => s.room !== room || wells.has(`${s.progress.checkpoint.x},${s.progress.checkpoint.y}`) || (s.player.grounded && safe.has(spot(s)));
         // Later rooms are full of thorns and lightning: whoever is hit there is back at a save point, so that is a way out.
         const diving = abilities.length > 0, from = sim.snapshot();
-        let { solved } = solve(sim, out, { coarse, seconds: 4, diving, score });
+        let solved = strolls(sim, out, diving);
+        if (!solved) ({ solved } = solve(sim, out, { coarse, seconds: 4, diving, score }));
         if (!solved && abilities.length > 1) {
           sim.restore(from);
           ({ solved } = solve(sim, out, { coarse: false, seconds: 8, diving, score }));
