@@ -78,6 +78,27 @@ r.lens('l1', 8, 17, time=9.5).lens('l2', 33, 17).door('l1,l2', 3, 15, 3).rock(3,
 r.air(37, 0, 2, 1).air(37, 1, 3, 10).air(40, 8, 4, 3).rock(39, 0, 1, 1).rock(37, 9, 1, 1).rock(39, 7, 1, 1).rock(37, 5, 1, 1).rock(39, 3, 1, 1).rock(37, 1, 1, 1)
 r.coins((28, 10), (6, 17), (18, 9), (42, 10))
 
-r = Room('herz', 0, 322, 40, 20, 'memory')
+# The hall of meltwater. Ice floats, but light melts it: the mirror has to shield the blocks on their way to the shelf.
+# The water only comes once the ray in the room below has thawed the spring.
+r = Room('schmelze', -4, 322, 44, 20, 'glacier')
+r.voice('ice5', 40, 15, 2, 3)
+r.air(34, 3, 9, 15).air(43, 15, 1, 3).well(41, 17).tablet('float', 38, 17).rock(40, 15, 2, 1).rock(37, 13, 2, 1).rock(34, 11, 2, 1)
+r.air(31, 3, 3, 6).air(9, 3, 22, 15).rock(28, 14, 2, 1).rock(25, 16, 2, 1).well(32, 8).lever('m', 33, 6)
+r.rock(12, 7, 11, 1).grate(13, 7).grate(12, 6).mirror('/', 18, 6).sun('down', 13, 3, when='glacier:sun').lens('a', 4, 6, keep=True)
+r.air(10, 18, 2, 2).door('a', 10, 18, 1, 2).tide(4, 9, 27, 9, 0, 9, 'glacier:melt,m').block(17, 17).block(22, 17)
+r.air(4, 3, 5, 7).plate('h1', 4, 9, hold=True).plate('h2', 5, 9, hold=True).lever('m', 8, 8)
+r.air(3, 7, 1, 3).air(1, 7, 2, 11).door('h1,h2', 3, 7, 3).air(0, 15, 1, 3).well(2, 17)
+r.coins((15, 12), (20, 14), (27, 12), (15, 5), (6, 5), (36, 5))
+
+# The wind pushes a mirror below the gallery, and its ray wanders over three lenses. Nim has to be at the door when all are lit.
+r = Room('lichtspiel', -4, 342, 44, 20, 'cave')
+r.air(1, 3, 42, 14).air(10, 0, 2, 3).wind(10, 0, 2, 17, 0, -260).well(8, 16).tablet('sweep', 5, 16).rock(6, 12, 3, 1)
+r.sun('left', 42, 16).mirror('\\', 14, 16).stone(22, 16).air(30, 17).wind(13, 15, 27, 2, -260, 0, when='!v').wind(13, 15, 27, 2, 260, 0, when='v')
+r.rock(15, 10, 28, 1).grate(16, 10).grate(24, 10).grate(32, 10).stone(24, 9).lever('v', 18, 7).well(20, 9)
+r.lens('l1', 16, 3, time=5.2).lens('l2', 24, 3, time=5.2).lens('l3', 32, 3, time=5.2)
+r.rock(36, 3, 1, 4).door('l1,l2,l3', 36, 7, 3).wheel('glacier:melt', 40, 9).chest(41, 9, coins=15)
+r.coins((28, 8), (33, 6), (38, 8), (2, 16), (12, 8), (35, 15))
+
+r = Room('herz', -44, 322, 40, 20, 'memory')
 r.air(2, 3, 38, 15).rock(39, 3, 1, 12).sun('down', 10, 3).rock(15, 7, 12, 1).drifter(8, 9, 4, 0, 3.2).well(33, 17)
 r.rock(18, 9, 2, 6).rubble(18, 15, 2, 3).rock(28, 3, 2, 12).rubble(28, 15, 2, 3).obj('memory', 23, 6, 1, 1, key='glacier', flag='glacier:end')

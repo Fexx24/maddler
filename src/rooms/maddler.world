@@ -206,8 +206,22 @@
    "height": 640
   },
   {
+   "fileName": "schmelze.tmj",
+   "x": -128,
+   "y": 10304,
+   "width": 1408,
+   "height": 640
+  },
+  {
+   "fileName": "lichtspiel.tmj",
+   "x": -128,
+   "y": 10944,
+   "width": 1408,
+   "height": 640
+  },
+  {
    "fileName": "herz.tmj",
-   "x": 0,
+   "x": -1408,
    "y": 10304,
    "width": 1280,
    "height": 640
