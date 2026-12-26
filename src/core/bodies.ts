@@ -24,6 +24,8 @@ export interface Body {
   n: number;
   /** A lift worked by a plate: the end it is going to, and whether Nim rides on it. */
   goal?: number; ridden?: boolean;
+  /** lift: seconds for which it goes back up, because Nim was under it. */
+  jam?: number;
 }
 
 /** Half size of everything that can be pushed. Blocks and stones are a full tile high, so they can fill pits. */
@@ -177,7 +179,12 @@ export class Bodies {
 
   private stepLift(b: Body) {
     const { dx = 0, dy = 0, speed = 60, needs = '' } = b.o.props, X = Number(dx) * TILE, Y = Number(dy) * TILE;
-    const on = this.sim.holds(String(needs)), to = !on ? 0 : this.called(b) ? this.goalOf(b) : 1;
+    const on = this.sim.holds(String(needs));
+    let to = !on ? 0 : this.called(b) ? this.goalOf(b) : 1;
+    // Like a good garage door: whoever is under it, perhaps in its pit, is never held down. It makes way until he has jumped out.
+    const p = this.sim.player, up = Y < 0 ? 1 : 0;
+    if (Y && to !== up && p.y > b.y && cols(b, b.hw, p, HALF) && p.y - HALF - (b.y + b.hh) < 4) b.jam = 1.3;
+    if (b.jam) { b.jam = Math.max(0, b.jam - STEP); to = up; }
     if (b.n === to) return;
     const length = Math.abs(X) + Math.abs(Y), k = Math.min(Math.abs(to - b.n), (Number(speed) * STEP) / length) * Math.sign(to - b.n);
     const mx = X * k, my = Y * k;

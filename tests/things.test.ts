@@ -263,3 +263,40 @@ it('a closed door shuts a grate as well, and Nim is never locked out of the tank
   walk(s);
   expect(s.player.x).toBeGreaterThan(30 * TILE);
 });
+
+it('nobody is shut in with his crate on the island: as ice he opens the door from inside', () => {
+  const s = new Sim(world, newProgress({ room: 'insel', x: 31.8 * TILE, y: 9 * TILE - HALF })), door = s.of('door').find((o) => o.props.needs === 'p')!;
+  Object.assign(s.bodies.list[0], { x: 33.2 * TILE, y: 9 * TILE - 14 });
+  run(s, {}, 30);
+  expect(s.isDoorClosed(door)).toBe(true);
+  run(s, { form: 'ice' }, 1); run(s, { x: -1 }, 90);
+  expect(s.player.x).toBeLessThan(28 * TILE);
+});
+
+it('a lift never holds Nim down in its pit', () => {
+  const s = new Sim(world, newProgress({ room: 'leuchtturm', x: 7 * TILE, y: 27 * TILE - HALF })), lift = s.bodies.list.find((b) => b.kind === 'lift' && b.o.x === 3 * TILE)!;
+  s.markDone('l1');
+  run(s, {}, 300);
+  Object.assign(s.player, { x: 4.5 * TILE, y: 28 * TILE - HALF, form: 'ice' });
+  s.progress.done = new Set(); // somebody pulls the lever
+  run(s, {}, 400);
+  expect(s.player.y).toBeGreaterThan(27 * TILE);
+  for (let i = 0; i < 240 && s.player.x < 6.4 * TILE; i++) run(s, { x: 1, jump: i % 40 < 24 }, 1);
+  expect(s.player.x).toBeGreaterThan(6.3 * TILE);
+  run(s, {}, 400);
+  expect(lift.n).toBe(0); // and then it comes down after all
+});
+
+it('a place saved behind a door that has shut since is not used any more', () => {
+  const well = { room: 'becken', x: 5.5 * TILE, y: 6 * TILE }, inside = { room: 'becken', x: 41.5 * TILE, y: 12 * TILE - HALF };
+  const p = { ...newProgress(inside), well, done: new Set(['question:water']) };
+  expect(new Sim(world, p).progress).toMatchObject({ checkpoint: well, well: undefined });
+  // an open place is kept
+  const open = { room: 'becken', x: 13.5 * TILE, y: 20 * TILE };
+  expect(new Sim(world, { ...newProgress(open), well }).progress.checkpoint).toEqual(open);
+});
+
+it('nothing can be pushed out of the cleft, where it would be missing on the plates', () => {
+  const r = world.get('kluft'), at = (c: number, y: number) => r.tiles[y * r.cols + c];
+  expect([10, 11, 12].every((y) => at(25, y) === T.grate)).toBe(true);
+});

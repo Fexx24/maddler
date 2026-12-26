@@ -82,7 +82,10 @@ export class Controls {
   /** Call once per frame, also while a dialog is open. */
   pollGamepad() {
     const g = navigator.getGamepads?.().find((p) => p?.connected);
-    if (!g) return;
+    if (!g) { // pulled out while a button was held: let go of it
+      if (this.pad.length) { this.pad = []; this.padHeld = { left: false, right: false, jump: false, down: false }; }
+      return;
+    }
     const now = g.buttons.map((b) => b.pressed), x = g.axes[0] ?? 0, y = g.axes[1] ?? 0;
     const pressed = (i: number) => now[i] && !this.pad[i];
     this.padHeld = { left: x < -0.35 || now[14], right: x > 0.35 || now[15], down: y > 0.6 || now[13], jump: now[0] };

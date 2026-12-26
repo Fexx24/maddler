@@ -56,6 +56,8 @@ r.drifter(13, 22, 7, 0, 3).drifter(20, 15, -7, 0, 3, 1)
 r.rock(24, 9, 11, 2).plate('p', 26, 8, 2, hold=True).wind(13, 3, 12, 6, 260, -260, when='v').lever('v', 6, 6).rock(5, 8, 3, 2).rock(9, 6, 2, 1).rock(9, 10, 2, 1).rock(12, 12, 3, 1)
 r.pool(11, 0, 2, 2).air(11, 2, 2, 1).door('clouds:rain', 11, 2, 1, 2).door('p', 29, 3, 6).wheel('clouds:rain', 33, 7).chest(34, 8, card='breath')
 r.coins((17, 26), (17, 18), (17, 12), (3, 29), (4, 29)).tablet('ride', 28, 29)
+# Whoever pushes the crate through the door in front of him would be shut in: this plate lets him out as ice. Last, so that saves keep their numbers.
+r.plate('p', 30, 8, hold=True)
 
 # West wind leads here. Steam stays warm in light, so a ray under a ceiling is a road. The rain has to lift the crate to the switch.
 r = Room('lichtweg', 0, 478, 40, 22, 'aurora')

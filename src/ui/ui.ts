@@ -261,7 +261,7 @@ export class UI {
     const next = this.button(rest.length ? this.t.ui.next : this.t.ui.close, () => { quiet(); if (rest.length) this.story(rest, done, voiced, at + 1); else this.close(); }, 'primary');
     if (line) void say(`${voiced}${at}`);
     next.dataset.focus = '';
-    this.show('story', [el('p', '', page), next], done);
+    this.show('story', [el('p', '', page), next], voiced ? () => { quiet(); done?.(); } : done); // also when it is closed with a key
   }
 
   /** What the three forms can do and where Nim starts again: once at the beginning with a button, later as a page of the menu. */

@@ -114,6 +114,9 @@ function finish(c: Chapter) {
   ui.story(ui.t.endings[c.id], () => { if (present) ui.reward(ui.t.ui.gotSkin, ...ui.t.skins.smoke, 'skin smoke', overview); else overview(); }, c.id);
 }
 
+/** The last ending waits for the light to fade, and for a menu that was opened meanwhile. */
+function theEnd() { if (ui.open) setTimeout(theEnd, 300); else finish(CHAPTERS[CHAPTERS.length - 1]); }
+
 /** Maddler announces what comes next in the last fight. It never stops the game. */
 function announce(at: 'next' | 'begin' | 'phase') {
   const d = sim.duel;
@@ -206,7 +209,7 @@ function onEvent(e: SimEvent) {
       if (e.what === 'flare') sfx.burn();
       if (e.what === 'crash') sfx.break();
       if (e.what === 'guard') sfx.guard();
-      if (e.what === 'over') setTimeout(() => finish(CHAPTERS[CHAPTERS.length - 1]), 1600);
+      if (e.what === 'over') setTimeout(theEnd, 1600);
       break;
     case 'room': document.body.style.background = themeOf(sim.room).ink; ui.hush(); break;
     case 'ability': ui.reward(t.ui.gotAbility, ...t.abilities[e.ability]); break;
@@ -226,7 +229,7 @@ function onEvent(e: SimEvent) {
 function prepareRoom() {
   const t = ui.t, names = sim.of('voice').map((o) => String(o.props.key));
   if (sim.riddles.length) names.push('wrong', ...t.riddles.map((_, i) => `riddle${i}`));
-  if (sim.of('duel').length) names.push('heat', 'wind', 'flood', 'hunt', 'storm', 'storm2', 'lost', ...t.duel.ask.map((_, i) => `ask${i}`), ...t.duel.answer.map((_, i) => `answer${i}`));
+  if (sim.of('duel').length) names.push('heat', 'wind', 'flood', 'hunt', 'storm', 'storm2', ...t.duel.ask.map((_, i) => `ask${i}`), ...t.duel.answer.map((_, i) => `answer${i}`));
   prepare(names);
 }
 

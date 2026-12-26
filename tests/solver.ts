@@ -12,7 +12,7 @@ const doneId = (done: ReadonlySet<string>) => {
 const thingsId = (t: object) => { let id = ids.get(t); if (id === undefined) ids.set(t, (id = JSON.stringify(t))); return id; };
 
 /** Player state is bucketed coarsely, so the search stays small but may miss pixel-perfect tricks. */
-const keyOf = (s: Sim, coarse = false) => {
+export const keyOf = (s: Sim, coarse = false) => {
   const cell = coarse ? 12 : 8, vx = coarse ? 120 : 80, vy = coarse ? 200 : 140;
   const p = s.player;
   let more = '';
@@ -27,7 +27,7 @@ const keyOf = (s: Sim, coarse = false) => {
     (s.duel ? `|${s.duel.phase}${s.duel.step}${s.duel.lives}${s.duel.out}${s.duel.round}${s.duel.shown}${s.duel.ghosts.map((h) => `g${h.form[0]}${h.x >> 5},${h.y >> 5}`)}${s.duel.embers.map((h) => `e${h.to}`)}${s.duel.icicles.map((h) => `i${h.x >> 4},${h.y >> 5}`)}${Math.floor(s.duel.t / (STEP * HOLD * 2))}${s.duel.shades.map((h) => `/${h.x >> 5},${h.y >> 5}`)}` : '');
 };
 
-const ACTIONS: Input[] = [];
+export const ACTIONS: Input[] = [];
 for (const x of [1, -1, 0]) for (const jump of [false, true]) ACTIONS.push({ x, jump, down: false });
 ACTIONS.push({ x: 0, jump: false, down: true });
 for (const form of ['water', 'ice', 'steam'] as Form[]) for (const x of [0, 1, -1]) ACTIONS.push({ x, jump: false, down: false, form });

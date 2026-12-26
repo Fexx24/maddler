@@ -791,11 +791,11 @@ export class WorldScene extends Phaser.Scene {
     if (Math.abs(p.vx) > 70) this.spray(p.x - p.facing * 8, p.y + HALF - 2, FORM_COLOR.ice, 3); // shavings
   }
 
-  /** Traces of an ability, and the shell of the card "second skin". */
   /** Nim mirrors the colours of the room, so his look is painted anew for each one, and whenever he wears something else. */
   dress() {
-    const n = ++this.coat, worn = SKINS[this.hooks.sim.progress.skin];
-    const skin = (name: string, c: HTMLCanvasElement) => { this.textures.addCanvas(`${name}_${n}`, c); this.textures_.push(`${name}_${n}`); };
+    const n = ++this.coat, old = this.coats, worn = SKINS[this.hooks.sim.progress.skin];
+    const skin = (name: string, c: HTMLCanvasElement) => { this.textures.addCanvas(`${name}_${n}`, c); this.coats.push(`${name}_${n}`); };
+    this.coats = [];
     this.worn = worn;
     this.wears = this.hooks.sim.progress.skin;
     skin('water', paintNim('water', this.theme, worn));
@@ -809,8 +809,10 @@ export class WorldScene extends Phaser.Scene {
       cut.add(`s${i}`, 0, 0, (i * full) / SLICES, full, full / SLICES);
       img.setTexture(`water_${n}`, `s${i}`);
     });
+    old.forEach((k) => this.textures.remove(k));
   }
   private coat = 0;
+  private coats: string[] = [];
   private worn: Skin = SKINS.dew;
   wears = '';
 

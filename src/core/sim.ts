@@ -172,7 +172,7 @@ export class Sim {
     // Everything lies where Nim left it, and what lies on a plate has already been working.
     this.bodies.place(this.progress.things[room.id]);
     for (const o of this.of('plate')) {
-      const time = o.props.hold ? 0.2 : Number(o.props.time ?? 0);
+      const time = o.props.hold ? 0.2 : Number(o.props.time ?? 0) * this.stats.clock;
       if (time > 0 && this.active(o) && this.bodies.hits(o, onPlate)) this.timers[o.name] = time;
     }
     this.updateDoors(true);
@@ -201,8 +201,15 @@ export class Sim {
   private levelOf(o: RoomObject) { return Number(this.holds(String(o.props.full)) ? o.props.high : o.props.low) * TILE; }
 
   respawn() {
+    const { well } = this.progress;
+    this.enter(this.world.get(this.progress.checkpoint.room));
+    // Progress was saved behind a door that has shut since, perhaps because its crate lies elsewhere now: begin at the save point instead.
+    if (well && this.shutIn(this.progress.checkpoint)) {
+      this.progress.checkpoint = well;
+      this.progress.well = undefined;
+      this.enter(this.world.get(well.room));
+    }
     const c = this.progress.checkpoint;
-    this.enter(this.world.get(c.room));
     this.player = {
       x: c.x, y: c.y, vx: 0, vy: 0, form: 'water', steamLeft: 0,
       burst: 0, rest: 0, fresh: true, guard: this.stats.guard > 0, lever: 0,
@@ -210,6 +217,18 @@ export class Sim {
       coyote: 0, buffer: 0, steamReady: true, jumpHeld: true, downHeld: true, facing: 1, grip: -1, gripped: 0, stuck: 0,
     };
     this.bodies.yield();
+  }
+
+  /** Is there neither a save point nor a way out of the room on this side of the closed doors? */
+  private shutIn(at: { x: number; y: number }) {
+    const { cols, rows } = this.room, from = Math.floor(at.y / TILE) * cols + Math.floor(at.x / TILE), seen = new Set([from]);
+    const wells = new Set(this.of('well').filter((o) => this.active(o)).map((o) => Math.floor((o.y + o.h - HALF) / TILE) * cols + Math.floor((o.x + o.w / 2) / TILE)));
+    for (const i of seen) {
+      const c = i % cols, r = Math.floor(i / cols);
+      if (wells.has(i) || !c || !r || c === cols - 1 || r === rows - 1) return false;
+      for (const j of [i - 1, i + 1, i - cols, i + cols]) if (this.room.tiles[j] !== T.solid && !this.closed.has(j)) seen.add(j);
+    }
+    return true;
   }
 
   private updateDoors(silent = false) {

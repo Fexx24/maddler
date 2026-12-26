@@ -1,5 +1,5 @@
 import { CHAPTERS, type Chapter } from '../data/chapters';
-import type { Checkpoint, Progress } from './progress';
+import { gainSkin, type Checkpoint, type Progress } from './progress';
 import type { World } from './room';
 import { HALF } from './tuning';
 
@@ -46,6 +46,10 @@ export function replay(p: Progress, world: World, c: Chapter, start: Checkpoint)
  */
 const ABOVE = ['auge', 'wort'], HATCH = ['clouds:c1', 'clouds:c2', 'clouds:c3'];
 export function mend(p: Progress, world: World) {
+  // The game may have been closed between the last riddle and the end of the chapter: nothing of it gets lost.
+  const ended = CHAPTERS.filter((c) => c.goal && p.done.has(c.goal) && !p.finished.includes(c.id)).map((c) => c.id);
+  if (ended.length) p.finished = [...p.finished, ...ended];
+  if (ended.includes('question')) gainSkin(p, 'smoke');
   if (HATCH.every((f) => p.done.has(f))) return p;
   const well = world.get('warte').objects.find((o) => o.type === 'well')!, below: Checkpoint = { room: 'warte', x: well.x + well.w / 2, y: well.y + well.h - HALF };
   const lost = (c?: Checkpoint) => !!c && ABOVE.includes(c.room);

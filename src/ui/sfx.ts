@@ -129,10 +129,17 @@ function tone(from: number, to: number, time: number, gain = 0.12, type: Oscilla
   o.stop(t + time + 0.02);
 }
 
+/** Fading noise by length. Computed once, not again for every step and splash. */
+const hisses = new Map<number, AudioBuffer>();
 function noise(freq: number, time: number, gain = 0.15, type: BiquadFilterType = 'bandpass') {
   if (!ctx || !settings.sound) return;
-  const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * time), ctx.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+  let b = hisses.get(time);
+  if (!b) {
+    b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * time), ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+    hisses.set(time, b);
+  }
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = b;
   f.type = type;

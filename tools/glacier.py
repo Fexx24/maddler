@@ -33,7 +33,7 @@ r.rubble(35, 13, 2, 3).air(37, 13, 3, 3).coins((16, 12), (22, 6), (32, 14), (38,
 
 r = Room('kluft', 84, 320, 40, 20, 'cave')
 r.air(30, 0, 4, 2).air(27, 2, 12, 11).well(29, 12).ability('ram', 36, 12)
-r.air(1, 10, 25, 3).air(14, 7, 11, 3).rubble(25, 10, 2, 3).rock(22, 12, 3, 1).block(23, 11).stone(19, 12).rock(12, 12, 1, 1)
+r.air(1, 10, 25, 3).air(14, 7, 11, 3).rubble(26, 10, 1, 3).grate(25, 10, 1, 3).rock(22, 12, 3, 1).block(23, 11).stone(19, 12).rock(12, 12, 1, 1)
 r.plate('s1', 13, 12, hold=True).plate('s2', 14, 12, hold=True).door('s1,s2', 7, 10, 3).air(0, 10, 1, 3).wheel('s1', 2, 12).wheel('s2', 3, 12)
 r.coins((28, 4), (37, 5), (10, 11), (4, 10)).tablet('ram', 32, 12)
 

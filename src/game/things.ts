@@ -127,7 +127,7 @@ function lever(sim: Sim, o: RoomObject, l: Layers, k: Look) {
 
 /** Ring that runs empty while something stays on for a limited time. */
 export function countdown(g: G, sim: Sim, o: RoomObject, cx: number, cy: number, r: number) {
-  const time = Number(o.props.time ?? 0), left = sim.timers[o.name] ?? 0;
+  const time = Number(o.props.time ?? 0) * sim.stats.clock, left = sim.timers[o.name] ?? 0;
   if (!time || !left || sim.isDone(o.name)) return;
   g.lineStyle(4, 0x0a121c, 0.55).strokeCircle(cx, cy, r).lineStyle(3, left < 1 ? 0xff9a6b : 0xffffff, 0.95);
   g.beginPath().arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, left / time)).strokePath();

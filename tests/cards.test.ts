@@ -52,3 +52,9 @@ it('a save above the new hatch goes on below it', () => {
   expect(s.player.grounded).toBe(true);
   expect(mend({ ...newProgress(up), done: new Set(LIGHTS) }, world).checkpoint).toEqual(up);
 });
+
+it('a game that was closed right after the last riddle of a chapter keeps its end', () => {
+  const at = { room: 'antwort', x: 5 * TILE, y: 27 * TILE }, p = mend({ ...newProgress(at), done: new Set([...LIGHTS, 'question:end', 'sea:end']) }, world);
+  expect(p.finished.sort()).toEqual(['question', 'sea']);
+  expect(p.skins).toContain('smoke');
+});

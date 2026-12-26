@@ -17,7 +17,7 @@ export const ROUTES: Record<string, { room: string; abilities: string[]; goals: 
   glacier: {
     room: 'moraene', abilities: ['jet'],
     goals: `@16,11/wi K2@31,11/wi >see @33,13/w @37,11/w @42,15 >stollen @16,12/w @16,12/w +c2/w K1@26,15/w @28,12/w >kluft/i a:ram
-      @24,11/i K0@16,12/i K0@13,12/i @23,10/w @25,12/w K1@14,12/i @8,12/i >tiefeis >see @42,15 >stollen
+      @24,11/wi K0@16,12/i K0@13,12/i @23,10/w @25,12/w K1@14,12/i @8,12/i >tiefeis >see @42,15 >stollen
       @28,12/w @33,15/i >rutsche @15,15/i K0@28,16/i @33,6/w @42,4 @37,2 >gipfel
       @5,18/w K2@18,19/i K1@30,18/i @32,15/w @37,11/w K0@21,10/i @13,10/i ^8,3 +glacier:sun/s >spiegel
       K1@21,7/w @11,6/w K0@16,11/i @7,23 @20,23 K2@30,23/w +glacier:d1 >kammer
