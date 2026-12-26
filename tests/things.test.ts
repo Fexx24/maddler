@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { newProgress, deserialize, serialize } from '../src/core/progress';
-import { shots } from '../src/core/reveal';
+import { inView, shots } from '../src/core/reveal';
 import { T, type Room } from '../src/core/room';
 import { Sim } from '../src/core/sim';
 import { HALF, TILE } from '../src/core/tuning';
@@ -238,4 +238,13 @@ it('from the end of the gallery the hatch leads out, although the door has shut'
   s.respawn();
   run(s, { x: -1 }, 90);
   expect(s.player.y).toBeGreaterThan(12 * TILE);
+});
+
+it('the camera only moves for changes that are out of sight, and a phone has less in sight', () => {
+  const s = new Sim(world, newProgress({ room: 'gipfel', x: -4000, y: -4000 })), door = s.of('door')[0], [look] = shots(world, s, 'g', false);
+  const at = (x: number, y: number) => ({ x, y, w: 960, h: 540 }), mid = at(door.x - 480, door.y - 200), edge = at(door.x + door.w + 30 - 960, door.y - 200);
+  expect([inView(look, 'gipfel', mid, false), inView(look, 'gipfel', mid, true)]).toEqual([true, true]);
+  expect([inView(look, 'gipfel', edge, false), inView(look, 'gipfel', edge, true)]).toEqual([true, false]);
+  expect(inView(look, 'gipfel', at(door.x + 200, door.y - 200), false)).toBe(false);
+  expect(inView(look, 'spiegel', mid, false)).toBe(false); // another room is never in sight
 });

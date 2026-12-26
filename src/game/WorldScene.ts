@@ -337,6 +337,11 @@ export class WorldScene extends Phaser.Scene {
 
   get showing() { return !!this.film; }
 
+  /** The part of the room that is on screen right now. */
+  get view() { const v = this.cameras.main.worldView; return { x: v.x, y: v.y, w: v.width || VIEW.w, h: v.height || VIEW.h }; }
+  /** A little sparkle for changes that Nim sees himself. */
+  mark(list: Shot[]) { for (const s of list) this.spray(s.x, s.y, GOLD, 22); }
+
   /** Pans to each place in turn, or fades to it if it is in another room. The game waits meanwhile. */
   show(world: World, shots: Shot[], chime: (whole: boolean) => void, end: () => void) {
     this.film = { world, shots, i: 0, t: 0, hooks: this.hooks, done: false, chime, end };

@@ -15,6 +15,27 @@ export interface Shot {
   whole: boolean;
   /** Something that needs a moment until one sees it: rising water, a lift, wind. */
   slow: boolean;
+  /** Where the change can be seen, in the px of its room. */
+  area: Box;
+}
+interface Box { x: number; y: number; w: number; h: number }
+
+/**
+ * Does Nim see this change anyway? Then the camera stays with him.
+ * On a phone the picture is small and thumbs and hints lie at its edges, so what happens there does not count as seen.
+ */
+export function inView(s: Shot, room: string, view: Box, phone: boolean) {
+  if (s.room !== room) return false;
+  const mx = phone ? 64 : 16, my = phone ? 56 : 16, a = s.area;
+  const w = Math.min(a.x + a.w, view.x + view.w - mx) - Math.max(a.x, view.x + mx), h = Math.min(a.y + a.h, view.y + view.h - my) - Math.max(a.y, view.y + my);
+  return w >= Math.min(a.w, 96) && h >= Math.min(a.h, 48);
+}
+
+/** The part of an object that changes: of a tide the band between low and high water. */
+function areaOf(o: RoomObject): Box {
+  if (o.type !== 'tide') return { x: o.x, y: o.y, w: o.w, h: o.h };
+  const low = Number(o.props.low) * TILE, high = Number(o.props.high) * TILE;
+  return { x: o.x, y: o.y + o.h - Math.max(low, high), w: o.w, h: Math.abs(high - low) };
 }
 
 /** What matters most is shown first. */
@@ -40,12 +61,13 @@ export function shots(world: World, sim: Sim, flag: string, lasting: boolean): S
   const seen = new Set<string>();
   for (const { room, o, terms, here } of uses) {
     const missing = terms.filter((t) => t !== flag && t !== `!${flag}` && !lit(sim, room, t));
-    let kind = o.type, to: { x: number; y: number } = focus(o, flag, terms);
+    let kind = o.type, to: { x: number; y: number } = focus(o, flag, terms), area = areaOf(o);
     if (o.type === 'tide' && missing.length) {
       const lever = room.objects.find((q) => q.type === 'lever' && missing.includes(String(q.props.flag)));
       if (!lever) continue;
       kind = 'lever';
       to = { x: lever.x + lever.w / 2, y: lever.y + lever.h / 2 };
+      area = areaOf(lever);
     }
     // Both sides of one and the same door need only one look.
     // A hatch and the wind behind it are one place, too.
@@ -53,7 +75,7 @@ export function shots(world: World, sim: Sim, flag: string, lasting: boolean): S
     if (seen.has(room.id + kind) || (gate && gates.has(gate)) || list.length >= (here ? MOST : MOST_HERE)) continue;
     seen.add(room.id + kind);
     if (gate) gates.add(gate).add(`${room.id}|${terms}`);
-    list.push({ room: room.id, ...to, key, on, whole: lasting && (kind === 'lever' || !missing.length), slow: ['lift', 'tide', 'wind', 'zone', 'current', 'glass'].includes(kind) });
+    list.push({ room: room.id, ...to, area, key, on, whole: lasting && (kind === 'lever' || !missing.length), slow: ['lift', 'tide', 'wind', 'zone', 'current', 'glass'].includes(kind) });
   }
   return list;
 }

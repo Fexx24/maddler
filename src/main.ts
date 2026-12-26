@@ -6,7 +6,7 @@ import { currentChapter, mend, replay } from './core/chapters';
 import { attackOf } from './core/duel';
 import { CHAPTERS, type Chapter } from './data/chapters';
 import { newProgress, type Checkpoint } from './core/progress';
-import { propped, shots, type Shot } from './core/reveal';
+import { inView, propped, shots, type Shot } from './core/reveal';
 import { Sim, type SimEvent } from './core/sim';
 import { HALF } from './core/tuning';
 import { themeOf } from './game/paint';
@@ -157,8 +157,14 @@ function reveal(flag: string, lasting: boolean) {
 }
 function showLooks() {
   if (!looks.length || ui.open || ui.scene || !started) return;
-  const list = looks;
+  const near = looks.filter((s) => inView(s, sim.room.id, scene.view, document.body.classList.contains('touch'))), list = looks.filter((s) => !near.includes(s));
   looks = [];
+  scene.mark(near);
+  if (!list.length) { // everything happened before his eyes: the sound is enough
+    if (saved) { sfx.solved(near.some((s) => s.whole)); ui.toast(ui.t.ui.saved); }
+    saved = false;
+    return;
+  }
   ui.stage(true);
   scene.show(world, list, (whole) => sfx.solved(whole), () => { ui.stage(false); if (saved) ui.toast(ui.t.ui.saved); saved = false; });
 }
