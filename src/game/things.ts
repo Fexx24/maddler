@@ -238,7 +238,7 @@ function nimling(sim: Sim, o: RoomObject, l: Layers, k: Look) {
   const x = o.x + o.w / 2, y = o.y + o.h - 8, a = Math.max(0, Math.min(1, (132 - Math.hypot(sim.player.x - x, sim.player.y - y)) / 50));
   if (a > 0) {
     // In front of the painted cave, but behind the rock that hides it.
-    l.fixtures.fillStyle(0xbffff2, 0.14 * a).fillCircle(x, y, 17 + Math.sin(k.t * 3) * 2);
+    l.fixtures.fillStyle(0xbffff2, 0.14 * a).fillCircle(x, y - 8, 13 + Math.sin(k.t * 3) * 1.5);
     drawNimling(l.fixtures, x, y - Math.abs(Math.sin(k.t * 4)) * 4, 1.15, a, k.t);
   }
   // the glint lies on the rock in front of it
