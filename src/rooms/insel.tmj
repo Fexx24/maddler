@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 36, "height": 38, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 27, "properties": [{"name": "theme", "type": "string", "value": "sky"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 36, "height": 38, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 28, "properties": [{"name": "theme", "type": "string", "value": "sky"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 36, "height": 38, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -60,4 +60,4 @@
 {"id": 18, "name": "", "type": "coin", "x": 104.0, "y": 936.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 19, "name": "", "type": "coin", "x": 136.0, "y": 936.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 20, "name": "", "type": "tablet", "x": 896, "y": 912.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "ride"}]}, 
-{"id": 26, "name": "p", "type": "plate", "x": 960, "y": 280.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}]}]}
+{"id": 27, "name": "p", "type": "plate", "x": 992, "y": 280.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}]}]}

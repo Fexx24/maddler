@@ -38,6 +38,8 @@ r.air(30, 6, 5, 15).grate(29, 20).air(36, 20, 6, 1).grate(35, 20).door('!u', 29,
 r.air(27, 8, 2, 3).grate(29, 8, 1, 3).tide(27, 10, 3, 1, 0, 1, 'u')
 r.air(35, 6, 7, 6).tide(35, 10, 4, 2, 0, 2, 'u').plate('r', 37, 11, hold=True).lever('u', 36, 8).lens('l', 41, 20).door('l,r', 39, 6, 6).wheel('question:water', 41, 8)
 r.coins((3, 12), (14, 13), (19, 18), (25, 13), (33, 12), (39, 20)).tablet('becken', 18, 5)
+# Nobody may be shut in behind the door: as ice he opens it from inside. Last, so that saves keep their numbers.
+r.plate('r', 41, 11, hold=True)
 
 # The trial of steam. (The first two bolts let a steady climb pass, the third wants Nim to stand still.)
 # Free the light, bring it to the chimney, ride it up between the lightning, then turn the wind and stand still at the right moment.

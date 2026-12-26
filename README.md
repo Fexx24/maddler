@@ -47,6 +47,8 @@ am Rand zusammenpassen.
   spielen die Aufnahme nach. `node tools/play.mjs try raum x,y ziel ...` probiert einzelne Stellen aus.
 - `tests/stranded.test.ts` sucht von jeder begehbaren Stelle einen Ausweg. Für einzelne Räume:
   `ROOMS=hafen,mole npx vitest run tests/stranded.test.ts`
+- `node tools/play.mjs traps sea 0 4` geht weiter: Es probiert in jedem Kapitel viele Zustände aus (Kisten verschoben, Hebel
+  umgelegt, gescheitert, zurückgesetzt) und meldet Stellen ohne Ausweg. `traps again datei 20 0 4` sieht sich Funde länger an.
 
 Kacheln: fest, Gitter (nur Eis steht darauf), Dornen (nur für Wasser tödlich), brüchig (bricht unter fallendem Eis),
 gesprungen (nur mit Eisschlag), Wasser, lose Wand (nur mit Gleitstoß), Wolke (trägt nur Wasser und Kisten),

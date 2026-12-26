@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 24, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 44, "properties": [{"name": "theme", "type": "string", "value": "deep"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 24, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 47, "properties": [{"name": "theme", "type": "string", "value": "deep"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 44, "height": 24, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -51,7 +51,7 @@
 {"id": 23, "name": "", "type": "lever", "x": 992, "y": 576, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "flag", "type": "string", "value": "u"}, {"name": "again", "type": "bool", "value": true}]}, 
 {"id": 39, "name": "", "type": "tide", "x": 864, "y": 320, "width": 96, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "low", "type": "int", "value": 0}, {"name": "high", "type": "int", "value": 1}, {"name": "full", "type": "string", "value": "u"}]}, 
 {"id": 24, "name": "", "type": "tide", "x": 1120, "y": 320, "width": 128, "height": 64, "rotation": 0, "visible": true, "properties": [{"name": "low", "type": "int", "value": 0}, {"name": "high", "type": "int", "value": 2}, {"name": "full", "type": "string", "value": "u"}]}, 
-{"id": 25, "name": "r", "type": "plate", "x": 1184, "y": 376.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}, 
+{"id": 46, "name": "r", "type": "plate", "x": 1184, "y": 376.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}, 
 {"id": 26, "name": "", "type": "lever", "x": 1152, "y": 256, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "flag", "type": "string", "value": "u"}]}, 
 {"id": 27, "name": "l", "type": "lens", "x": 1312, "y": 640, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 28, "name": "", "type": "door", "x": 1248, "y": 192, "width": 32, "height": 192, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "l,r"}]}, 
@@ -62,4 +62,5 @@
 {"id": 34, "name": "", "type": "coin", "x": 808.0, "y": 424.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 35, "name": "", "type": "coin", "x": 1064.0, "y": 392.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 36, "name": "", "type": "coin", "x": 1256.0, "y": 648.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
-{"id": 37, "name": "", "type": "tablet", "x": 576, "y": 144.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "becken"}]}]}]}
+{"id": 37, "name": "", "type": "tablet", "x": 576, "y": 144.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "becken"}]}, 
+{"id": 45, "name": "r", "type": "plate", "x": 1312, "y": 376.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}]}]}

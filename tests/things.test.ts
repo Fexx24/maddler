@@ -305,3 +305,17 @@ it('nothing can be pushed out of the cleft, where it would be missing on the pla
   const p = { ...newProgress({ room: 'markt', x: 100, y: 100 }), things: { kluft: { 15: [35 * TILE, 368, 0] }, see: { 3: [1, 2, 0] } } };
   expect(Object.keys(mend(p, world).things)).toEqual(['see']);
 });
+
+it('whoever dashes past the last door of the water trial without a crate can open it from inside', () => {
+  const p = newProgress({ room: 'becken', x: 36 * TILE, y: 12 * TILE - HALF });
+  p.abilities = ['stomp', 'jet', 'ram'];
+  const s = new Sim(world, p), door = s.of('door').find((o) => o.props.needs === 'l,r')!;
+  Object.assign(s.player, { x: 41 * TILE, y: 12 * TILE - HALF });
+  s.markDone('l'); // the light shines on its lens
+  run(s, {}, 40);
+  expect(s.isDoorClosed(door)).toBe(true);
+  run(s, { form: 'ice' }, 1); run(s, { x: 1 }, 40);
+  expect(s.isDoorClosed(door)).toBe(false);
+  run(s, { x: -1 }, 60);
+  expect(s.player.x).toBeLessThan(39 * TILE);
+});
