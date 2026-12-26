@@ -1,3 +1,4 @@
+import type { SkinId } from './skins';
 import type { CardId } from './cards';
 import type { Attack } from '../core/duel';
 import type { Chapter } from './chapters';
@@ -7,9 +8,9 @@ export type Lang = 'de' | 'en';
 interface Texts {
   ui: Record<
     'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'goBack' | 'sound' | 'music' | 'on' | 'off' |
-    'language' | 'coins' | 'chests' | 'of' | 'slots' | 'noCards' | 'worn' | 'full' | 'pick' | 'hidden' | 'soldOut' | 'toWell' | 'pull' | 'thingsBack' | 'saved' | 'menu' | 'read' | 'trade' |
+    'language' | 'coins' | 'chests' | 'of' | 'slots' | 'noCards' | 'worn' | 'full' | 'pick' | 'hidden' | 'toWell' | 'pull' | 'thingsBack' | 'saved' | 'menu' | 'read' | 'trade' |
     'gotCard' | 'gotCoins' | 'gotSlot' | 'gotAbility' | 'skip' | 'rotate' | 'settings' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' |
-    'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'enter' | 'speech' | 'lives', string>;
+    'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'skins' | 'pickSkin' | 'gotSkin' | 'moreLater' | 'allSold' | 'enter' | 'speech' | 'lives', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
   chapters: Record<Chapter['id'], [name: string, about: string]>;
   /** Per form: what it can do, what to watch out for. */
@@ -17,7 +18,9 @@ interface Texts {
   steps: Record<'move' | 'jump' | 'ice' | 'steam' | 'well' | 'done', [keyboard: string, touch: string]>;
   denied: Record<'zone' | 'space' | 'air', string>;
   cards: Record<CardId, [name: string, effect: string]>;
-  shop: Record<string, [name: string, effect: string]>;
+  skins: Record<SkinId, [name: string, about: string]>;
+  /** An empty card slot. */
+  slot: [name: string, effect: string];
   abilities: Record<string, [name: string, effect: string]>;
   intro: string[];
   tablets: Record<string, string>;
@@ -25,8 +28,8 @@ interface Texts {
   /** Maddler after a wrong answer. */
   wrong: string;
   riddles: string[];
-  /** The last fight. `ask` has one line per question of the first phase, `answer` one per question of the last. */
-  duel: Record<'ask' | 'answer', string[]> & Record<'heat' | 'wind' | 'flood' | 'storm' | 'lost', string> & { notes: Record<Attack['kind'] | 'twice', string> };
+  /** The last fight. `ask` has the questions of the first phase, answered by ANSWERS in core/duel.ts, `answer` one line per round of the last. */
+  duel: Record<'ask' | 'answer', string[]> & Record<'heat' | 'wind' | 'flood' | 'hunt' | 'storm' | 'storm2' | 'lost', string> & { notes: Record<Attack['kind'] | 'twice' | 'heart', string> };
   /** What is told after a chapter. */
   endings: Record<Chapter['id'], string[]>;
   /** What Maddler himself says in them: chapter and page. */
@@ -40,13 +43,13 @@ const de: Texts = {
     cards: 'Karten', shop: 'Die Sammlerin', close: 'Schließen', skip: 'Überspringen', next: 'Weiter', back: 'Weiterspielen', goBack: 'Zurück',
     sound: 'Ton', music: 'Musik', speech: 'Maddlers Stimme', lives: 'Leben', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', chests: 'Truhen', of: 'von', slots: 'Fassungen belegt',
     noCards: 'Noch keine Karten. Sie liegen in Truhen, und die Sammlerin im Markt verkauft auch welche.',
-    worn: 'Getragen', full: 'Alle Fassungen sind belegt. Leg zuerst eine Karte ab.', pick: 'Wähle eine Karte, um sie zu tragen oder abzulegen.', hidden: 'Noch nicht gefunden', soldOut: 'Ausverkauft', toWell: 'Zurück zum Speicherpunkt', pull: 'Klemmt? Runter hält fest, dann zieh sie weg.', thingsBack: 'In diesem Raum liegt alles wieder am Anfang.', saved: 'Zwischengespeichert',
+    worn: 'Getragen', full: 'Alle Fassungen sind belegt. Leg zuerst eine Karte ab.', pick: 'Wähle eine Karte, um sie zu tragen oder abzulegen.', hidden: 'Noch nicht gefunden', toWell: 'Zurück zum Speicherpunkt', pull: 'Klemmt? Runter hält fest, dann zieh sie weg.', thingsBack: 'In diesem Raum liegt alles wieder am Anfang.', saved: 'Zwischengespeichert',
     menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotSlot: 'Neue Fassung', gotAbility: 'Neue Fähigkeit',
     rotate: 'Dreh dein Gerät ins Querformat.', controls: 'Steuerung',
     keys: 'A/D oder Pfeile: bewegen · Leertaste: springen · 1/2/3: Wasser/Eis/Dampf · noch einmal: Fähigkeit der Gestalt · S: tauchen, stampfen · E: lesen, handeln · R: zurück zum Speicherpunkt · Esc: Menü',
     left: 'Links', right: 'Rechts', down: 'Runter', jump: 'Springen', guide: 'Gestalten', try: 'Ausprobieren', settings: 'Einstellungen',
     chapters: 'Kapitel', chapter: 'Kapitel', finished: 'Gelöst', here: 'Hier bist du gerade', locked: 'Verschlossen, bis das Kapitel davor gelöst ist.', soon: 'Dieser Teil der Geschichte wird noch geschrieben.',
-    replay: 'Noch einmal erleben', replayNote: 'Alles Gesammelte behältst du.', enter: 'Betreten',
+    replay: 'Noch einmal erleben', replayNote: 'Karten, Fassungen und Gewänder behältst du. Die Münzen liegen wieder da.', skins: 'Gewänder', pickSkin: 'Nur fürs Auge. Nims Kräfte ändern sich nicht.', gotSkin: 'Neues Gewand', moreLater: 'Nach dem nächsten Kapitel bringt sie neue Ware mit.', allSold: 'Du hast alles, was sie je gefunden hat.', enter: 'Betreten',
   },
   forms: { water: 'Wasser', ice: 'Eis', steam: 'Dampf' },
   chapters: {
@@ -92,11 +95,18 @@ const de: Texts = {
     draft: ['Rückenwind', 'Dampf fliegt schneller zur Seite.'],
     breath: ['Langer Atem', 'Verdichteter Dampf steht länger still.'],
     feather: ['Nieselregen', 'Halte Springen: Wasser schwebt langsam herab.'],
+    luck: ['Glücksmünze', 'Manche Münze zählt doppelt.'],
+    scent: ['Spürnase', 'Goldstaub führt dich zu Münzen.'],
+    hourglass: ['Wasseruhr', 'Türen bleiben länger offen.'],
+    swift: ['Eile', 'Strahl und Stoß laden schneller.'],
+    heart: ['Zweites Herz', 'Ein Treffer mehr im letzten Kampf.'],
   },
-  shop: {
-    slot: ['Leere Fassung', 'Du kannst eine Karte mehr tragen.'],
-    magnet: ['Karte: Sog', 'Münzen kommen von selbst.'],
+  skins: {
+    dew: ['Tau', 'So bist du gefallen.'], honey: ['Honig', 'Zäh, warm und golden.'], rose: ['Rosenwasser', 'Blüten treiben darin.'], ink: ['Tinte', 'Ein Brief, nie geschrieben.'],
+    moss: ['Moosachat', 'Feine Adern wie in einem Blatt.'], silver: ['Quecksilber', 'Die ganze Welt spiegelt sich darin.'], ember: ['Glut', 'Unter der Kruste brennt es noch.'],
+    aurora: ['Polarlicht', 'Ein Himmel, der nicht stillhält.'], stars: ['Sternennacht', 'Jeder Tropfen war einmal Himmel.'], smoke: ['Maddlers Rauch', 'Ein Geschenk. Er braucht ihn nicht mehr.'],
   },
+  slot: ['Leere Fassung', 'Du kannst eine Karte mehr tragen.'],
   abilities: {
     stomp: ['Eisschlag', 'Drücke als Eis in der Luft nach unten. Der Aufprall zerschlägt gesprungenen Stein.'],
     jet: ['Strahl', 'Drücke als Wasser noch einmal das Zeichen für Wasser. Du schießt nach vorn, auch in der Luft und gegen jede Strömung.'],
@@ -196,15 +206,19 @@ const de: Texts = {
     ask: [
       'Ich bin Wasser, das stehen geblieben ist.', 'Ich fülle jeden Raum und wiege nichts.', 'Ich habe ein Bett und schlafe nie.',
       'Der Kessel schreit nach mir, das Fenster weint um mich.', 'Im Winter bin ich das Dach der Fische.', 'Ich bin weich und höhle doch den Stein.',
+      'Ich wachse am Dachrand nach unten und fürchte den Mittag.', 'Man sieht dich durch mich nur halb, und wer mich greift, hält nichts.', 'Ich spiegle den Himmel, bis ein Kiesel ihn in Ringe schlägt.',
+      'Bei Kälte komme ich aus deinem Mund und sage doch kein Wort.', 'Ich sprenge den Fels, in den ich geschlichen bin.', 'Ich trage dich, wenn du liegst, und verschlinge dich, wenn du stehst.',
+      'Ich zog die schwersten Züge und war doch leichter als die Luft.', 'Ich baue Brücken über Nacht, und kein Hammer hat geschlagen.',
     ],
-    heat: 'Dann verbrenne!', wind: 'Halt dich fest, wenn du kannst!', flood: 'Alles ertrinkt. Auch du.',
-    storm: 'Genug gefragt. Jetzt antworte dem Sturm!',
+    heat: 'Dann verbrenne!', wind: 'Halt dich fest, wenn du kannst!', flood: 'Alles ertrinkt. Auch du.', hunt: 'Meine Geister vergessen niemanden.',
+    storm: 'Genug gefragt. Jetzt antworte dem Sturm!', storm2: 'Du stehst noch? Dann alles noch einmal, und schlimmer!',
     answer: ['Nur noch die eine. Was ist Wasser, wenn es alles sein kann?', 'Noch einmal! Was ist es?', 'Sag es mir. Bitte.'],
     lost: 'Wieder keine Antwort. Diese Runde beginnt von vorn.',
     notes: {
-      ask: 'Sei die Antwort, bevor der Ring sich schließt.', heat: 'Lösche alle Flammen als Wasser.', wind: 'Bleib als Eis von den Wänden weg.',
-      flood: 'Steig als Dampf über die Flut.', answer: 'Zeig ihm alle drei Gestalten, bevor der Ring sich schließt.',
-      twice: 'Zeig ihm alle drei Gestalten, und dann alle drei noch einmal.',
+      ask: 'Werde zur Antwort und berühre ihr Zeichen.', heat: 'Lösche als Wasser alle Feuer. Funken stecken sie wieder an: Fang sie ab.',
+      wind: 'Bleib als Eis in der Mitte und weich den Zapfen aus.', flood: 'Klettere hoch und steig als Dampf über die Flut.',
+      hunt: 'Das Zeichen auf dem Geist zeigt, welche Gestalt ihn besiegt.', answer: 'Berühre jedes Ringstück in seiner Gestalt. Das vertreibt auch die Schatten.',
+      twice: 'Füge den Ring zweimal zusammen.', heart: 'Füge den Ring zweimal zusammen. Dann steig zu seinem Herzen auf.',
     },
   },
   endings: {
@@ -254,13 +268,13 @@ const en: Texts = {
     cards: 'Cards', shop: 'The Collector', close: 'Close', skip: 'Skip', next: 'Next', back: 'Continue', goBack: 'Back',
     sound: 'Sound', music: 'Music', speech: 'Maddler’s voice', lives: 'Lives', on: 'on', off: 'off', language: 'Language', coins: 'Coins', chests: 'Chests', of: 'of', slots: 'sockets filled',
     noCards: 'No cards yet. Look for chests, or ask the Collector at the market.',
-    worn: 'Worn', full: 'All sockets are filled. Take a card off first.', pick: 'Choose a card to wear it or take it off.', hidden: 'Not found yet', soldOut: 'Sold out', toWell: 'Back to the save point', pull: 'Stuck? Down takes hold, then pull it away.', thingsBack: 'Everything in that room is back in its first place.', saved: 'Progress saved',
+    worn: 'Worn', full: 'All sockets are filled. Take a card off first.', pick: 'Choose a card to wear it or take it off.', hidden: 'Not found yet', toWell: 'Back to the save point', pull: 'Stuck? Down takes hold, then pull it away.', thingsBack: 'Everything in that room is back in its first place.', saved: 'Progress saved',
     menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotSlot: 'New setting', gotAbility: 'New ability',
     rotate: 'Turn your device sideways.', controls: 'Controls',
     keys: 'A/D or arrows: move · Space: jump · 1/2/3: water/ice/steam · again: ability of the form · S: dive, slam · E: read, trade · R: back to the save point · Esc: menu',
     left: 'Left', right: 'Right', down: 'Down', jump: 'Jump', guide: 'Forms', try: 'Try it', settings: 'Settings',
     chapters: 'Chapters', chapter: 'Chapter', finished: 'Solved', here: 'You are here', locked: 'Closed until the chapter before it is solved.', soon: 'This part of the story is still being written.',
-    replay: 'Live it again', replayNote: 'You keep everything you collected.', enter: 'Enter',
+    replay: 'Live it again', replayNote: 'You keep cards, settings and guises. The coins lie there again.', skins: 'Guises', pickSkin: 'Only for the eye. Nim’s powers stay the same.', gotSkin: 'New guise', moreLater: 'After the next chapter she brings something new.', allSold: 'You own everything she ever found.', enter: 'Enter',
   },
   forms: { water: 'Water', ice: 'Ice', steam: 'Steam' },
   chapters: {
@@ -306,11 +320,18 @@ const en: Texts = {
     draft: ['Tailwind', 'Steam drifts sideways faster.'],
     breath: ['Long Breath', 'Condensed steam stands still for longer.'],
     feather: ['Drizzle', 'Hold jump: water floats down slowly.'],
+    luck: ['Lucky Coin', 'Some coins count twice.'],
+    scent: ['Keen Nose', 'Golden dust leads you to coins.'],
+    hourglass: ['Water Clock', 'Doors stay open longer.'],
+    swift: ['Haste', 'Jet and ram reload faster.'],
+    heart: ['Second Heart', 'One more hit in the last fight.'],
   },
-  shop: {
-    slot: ['Empty Setting', 'One more card slot.'],
-    magnet: ['Card: Undertow', 'Coins come to you.'],
+  skins: {
+    dew: ['Dew', 'This is how you fell.'], honey: ['Honey', 'Thick, warm and golden.'], rose: ['Rose Water', 'Petals drift in it.'], ink: ['Ink', 'A letter never written.'],
+    moss: ['Moss Agate', 'Fine veins, as in a leaf.'], silver: ['Quicksilver', 'The whole world is mirrored in it.'], ember: ['Embers', 'Below the crust it still burns.'],
+    aurora: ['Northern Lights', 'A sky that will not hold still.'], stars: ['Starry Night', 'Every drop was once a sky.'], smoke: ['Maddler’s Smoke', 'A gift. He no longer needs it.'],
   },
+  slot: ['Empty Setting', 'One more card slot.'],
   abilities: {
     stomp: ['Ice Slam', 'Press down in mid-air as ice. The impact shatters cracked stone.'],
     jet: ['Jet', 'As water, press the sign for water again. You shoot forward, even in mid-air and against any current.'],
@@ -406,15 +427,19 @@ const en: Texts = {
     ask: [
       'I am water that stood still.', 'I fill every room and weigh nothing.', 'I have a bed and never sleep.',
       'The kettle screams for me, the window weeps for me.', 'In winter I am the roof of the fish.', 'I am soft, and yet I hollow out the stone.',
+      'I grow downward from the roof and fear the noon.', 'Through me you are only half seen, and whoever grasps me holds nothing.', 'I mirror the sky until a pebble breaks it into rings.',
+      'In the cold I come out of your mouth, and yet I say no word.', 'I split the rock I crept into.', 'I carry you when you lie down and swallow you when you stand.',
+      'I pulled the heaviest trains and was still lighter than air.', 'I build bridges overnight, and no hammer has struck.',
     ],
-    heat: 'Then burn!', wind: 'Hold on, if you can!', flood: 'Everything drowns. You too.',
-    storm: 'Enough questions. Now answer the storm!',
+    heat: 'Then burn!', wind: 'Hold on, if you can!', flood: 'Everything drowns. You too.', hunt: 'My ghosts forget no one.',
+    storm: 'Enough questions. Now answer the storm!', storm2: 'Still standing? Then all of it again, and worse!',
     answer: ['Only the one is left. What is water, if it can be everything?', 'Again! What is it?', 'Tell me. Please.'],
     lost: 'No answer again. This round begins anew.',
     notes: {
-      ask: 'Be the answer before the ring closes.', heat: 'Put out all flames as water.', wind: 'Stay away from the walls as ice.',
-      flood: 'Rise above the flood as steam.', answer: 'Show him all three forms before the ring closes.',
-      twice: 'Show him all three forms, and then all three again.',
+      ask: 'Become the answer and touch its sign.', heat: 'Put out all fires as water. Sparks light them again: catch them.',
+      wind: 'Stay in the middle as ice and dodge the icicles.', flood: 'Climb, then rise above the flood as steam.',
+      hunt: 'The sign on a ghost shows which form beats it.', answer: 'Touch each piece of the ring in its own form. That also drives the shades away.',
+      twice: 'Mend the ring twice.', heart: 'Mend the ring twice. Then rise to his heart.',
     },
   },
   endings: {

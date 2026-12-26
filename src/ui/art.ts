@@ -1,5 +1,6 @@
 import type { CardId } from '../data/cards';
 import type { Chapter } from '../data/chapters';
+import { SKINS, type Skin, type SkinId } from '../data/skins';
 import { alpha, canvas, grate, paintNim, paintPearl, rng, THEMES, thorns, wash, type Theme } from '../game/paint';
 
 /** Pictures for the menus, painted with the same washes and colours as the rooms. */
@@ -76,12 +77,12 @@ function lids(g: G, x: number, y: number) {
 
 // --- cards -------------------------------------------------------------------
 
-export type Picture = CardId | 'slot' | 'back';
+export type Picture = CardId | 'slot' | 'back' | `skin ${SkinId}`;
 /** Size of a card in CSS pixels. Painted at twice that. */
 export const CARD = { w: 148, h: 212 };
 const FRAME = { x: 10, y: 10, w: 128, h: 104 };
 
-const SCENES: Record<Exclude<Picture, 'back'>, (g: G, w: number, h: number, rand: Rand) => void> = {
+const SCENES: Record<CardId | 'slot', (g: G, w: number, h: number, rand: Rand) => void> = {
   spring(g, w, h, rand) {
     const t = THEMES.spring;
     sky(g, w, h, t, rand);
@@ -218,6 +219,68 @@ const SCENES: Record<Exclude<Picture, 'back'>, (g: G, w: number, h: number, rand
     g.restore();
     put(g, paintNim('water', t), w * 0.54, h * 0.7, 44, -0.16);
   },
+  luck(g, w, h, rand) {
+    const t = THEMES.spring;
+    sky(g, w, h, t, rand);
+    glow(g, w * 0.5, h * 0.46, 56, '#ffe08a', 0.8);
+    land(g, w, h, t.ink, 1, hill(h * 0.9, 2, 24, 1), rand);
+    for (const [dx, dy, back] of [[13, -9, 1], [-7, 5, 0]] as const) { // one coin and its twin
+      const x = w / 2 + dx, y = h * 0.48 + dy;
+      g.fillStyle = '#8a5a24'; g.beginPath(); g.arc(x + 1.5, y + 2, 25, 0, TAU); g.fill();
+      g.fillStyle = back ? '#dcae4e' : '#f3d27a'; g.beginPath(); g.arc(x, y, 25, 0, TAU); g.fill();
+      g.strokeStyle = '#a8742c'; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, 20, 0, TAU); g.stroke();
+      if (back) continue;
+      g.lineWidth = 2.6; g.lineCap = 'round';
+      for (let i = 0; i < 4; i++) { g.save(); g.translate(x, y - 1); g.rotate(i * TAU / 4 + TAU / 8); g.fillStyle = '#7c9b4c'; g.beginPath(); g.moveTo(0, -1); g.bezierCurveTo(-9, -7, -5, -15, 0, -10.5); g.bezierCurveTo(5, -15, 9, -7, 0, -1); g.fill(); g.restore(); }
+    }
+    for (let i = 0; i < 12; i++) { g.fillStyle = alpha('#fff3c4', 0.4 + rand() * 0.5); g.beginPath(); g.arc(rand() * w, rand() * h * 0.85, 0.7 + rand() * 1.2, 0, TAU); g.fill(); }
+  },
+  scent(g, w, h, rand) {
+    const t = THEMES.deep;
+    sky(g, w, h, t, rand);
+    land(g, w, h, t.wash, 0.6, hill(h * 0.6, 7, 24, 3), rand);
+    land(g, w, h, t.ink, 1, hill(h * 0.86, 3, 26, 1), rand);
+    glow(g, w * 0.82, h * 0.72, 30, '#ffe08a', 0.8);
+    g.fillStyle = '#5a3a1c'; g.fillRect(w * 0.73, h * 0.7, 25, 15); g.fillStyle = '#8a5a2c'; g.beginPath(); g.ellipse(w * 0.73 + 12.5, h * 0.7, 12.5, 7, 0, Math.PI, TAU); g.fill(); g.fillStyle = '#f0cd74'; g.fillRect(w * 0.73 + 10, h * 0.69, 5, 6);
+    for (let i = 0; i < 26; i++) { const k = i / 26, x = w * (0.3 + k * 0.48), y = h * (0.6 - Math.sin(k * 3.1) * 0.34 + k * 0.1) + (rand() - 0.5) * 7; g.fillStyle = alpha('#ffe08a', 0.35 + rand() * 0.6); g.beginPath(); g.arc(x, y, 0.8 + rand() * 1.5, 0, TAU); g.fill(); }
+    put(g, paintNim('water', t), w * 0.22, h * 0.66, 50, 0.2);
+  },
+  hourglass(g, w, h, rand) {
+    const t = THEMES.sea, x = w / 2, y = h * 0.49;
+    sky(g, w, h, t, rand);
+    glow(g, x, y, 56, t.glow, 0.7);
+    land(g, w, h, t.ink, 1, hill(h * 0.9, 2, 24, 2), rand);
+    g.fillStyle = '#dff6f5'; g.globalAlpha = 0.35;
+    const glass = () => { g.beginPath(); g.moveTo(x - 19, y - 32); g.bezierCurveTo(x - 19, y - 8, x - 3, y - 6, x - 3, y); g.bezierCurveTo(x - 3, y + 6, x - 19, y + 8, x - 19, y + 32); g.lineTo(x + 19, y + 32); g.bezierCurveTo(x + 19, y + 8, x + 3, y + 6, x + 3, y); g.bezierCurveTo(x + 3, y - 6, x + 19, y - 8, x + 19, y - 32); g.closePath(); };
+    glass(); g.fill(); g.globalAlpha = 1;
+    g.save(); glass(); g.clip();
+    g.fillStyle = '#4fc4bf'; g.fillRect(x - 20, y - 20, 40, 21); g.fillRect(x - 0.9, y, 1.8, 30);
+    g.beginPath(); g.moveTo(x - 20, y + 33); g.lineTo(x - 20, y + 26); g.quadraticCurveTo(x, y + 15, x + 20, y + 26); g.lineTo(x + 20, y + 33); g.fill();
+    g.restore();
+    glass(); g.strokeStyle = '#f0fffd'; g.lineWidth = 1.6; g.stroke();
+    g.fillStyle = '#6b4322'; g.fillRect(x - 25, y - 38, 50, 7); g.fillRect(x - 25, y + 31, 50, 7);
+    g.fillStyle = '#a87440'; g.fillRect(x - 25, y - 38, 50, 2); g.fillRect(x - 25, y + 31, 50, 2);
+  },
+  swift(g, w, h, rand) {
+    const t = THEMES.sky;
+    sky(g, w, h, t, rand);
+    land(g, w, h, t.ink, 1, hill(h * 0.92, 2, 24, 5), rand);
+    for (const [x, a] of [[0.2, 0.25], [0.38, 0.5], [0.7, 1]] as const) put(g, paintNim(a === 0.5 ? 'ice' : 'water', t), w * x, h * 0.5, 40 + a * 18, 1.3, a);
+    streaks(g, 0, h * 0.5, w * 0.75, 46, 16, '#ffffff', rand);
+  },
+  heart(g, w, h, rand) {
+    const t = THEMES.question, x = w / 2, y = h * 0.52;
+    sky(g, w, h, t, rand);
+    glow(g, x, y, 60, '#8ff0e4', 0.6);
+    g.strokeStyle = '#b9c6ff'; g.lineCap = 'round';
+    for (let i = 0; i < 3; i++) { g.globalAlpha = 0.6; g.lineWidth = 2.4; g.beginPath(); g.arc(x, y - 2, 43, i * 2.094 + 0.3, i * 2.094 + 1.9); g.stroke(); }
+    g.globalAlpha = 1;
+    const heart = (s: number) => { g.beginPath(); g.moveTo(x, y + 24 * s); g.bezierCurveTo(x - 38 * s, y - 2 * s, x - 22 * s, y - 32 * s, x, y - 13 * s); g.bezierCurveTo(x + 22 * s, y - 32 * s, x + 38 * s, y - 2 * s, x, y + 24 * s); };
+    const f = g.createRadialGradient(x, y - 2, 2, x, y, 30);
+    f.addColorStop(0, '#d8fffa'); f.addColorStop(0.5, '#4fc4bf'); f.addColorStop(1, '#0f5163');
+    heart(1); g.fillStyle = f; g.fill(); g.strokeStyle = '#d6fffa'; g.lineWidth = 1.5; heart(0.86); g.stroke();
+    g.fillStyle = '#ffffffd0'; g.beginPath(); g.ellipse(x - 11, y - 12, 5, 3, -0.6, 0, TAU); g.fill();
+  },
   slot(g, w, h, rand) {
     const t = THEMES.mist;
     sky(g, w, h, t, rand);
@@ -230,6 +293,24 @@ const SCENES: Record<Exclude<Picture, 'back'>, (g: G, w: number, h: number, rand
     }
   },
 };
+
+/** Nim in one of his looks: as water in front, as ice and steam beside it. */
+const STAGE: Record<SkinId, string> = { dew: 'spring', honey: 'mist', rose: 'spring', ink: 'sky', moss: 'mist', silver: 'frost', ember: 'question', aurora: 'glacier', stars: 'ember', smoke: 'question' };
+function worn(g: G, w: number, h: number, id: SkinId, rand: Rand) {
+  const t = THEMES[STAGE[id]], s = SKINS[id] as Skin;
+  sky(g, w, h, t, rand);
+  glow(g, w / 2, h * 0.5, 62, s.steam[1], 0.55);
+  land(g, w, h, t.wash, 0.5, hill(h * 0.68, 5, 20, 2), rand);
+  land(g, w, h, t.ink, 1, hill(h * 0.86, 2, 24, 4), rand);
+  put(g, paintPearl(t, s), w * 0.82, h * 0.3, 46);
+  g.fillStyle = s.eyes ?? s.line;
+  for (const d of [-3, 3]) { g.beginPath(); g.ellipse(w * 0.82 + d, h * 0.3, 1.2, 2, 0, 0, TAU); g.fill(); }
+  put(g, paintNim('ice', t, s), w * 0.17, h * 0.72, 40, 0.12);
+  put(g, paintNim('water', t, s), w * 0.5, h * 0.54, 84);
+  g.fillStyle = s.eyes ?? '#0e2430';
+  for (const d of [-6.6, 6.6]) { g.beginPath(); g.ellipse(w * 0.5 + d, h * 0.56, 2.6, 4.1, 0, 0, TAU); g.fill(); }
+  g.fillStyle = alpha('#ffffff', 0.9); g.beginPath(); g.ellipse(w * 0.5 - 9, h * 0.54 - 9, 5.4, 3.4, -0.4, 0, TAU); g.fill();
+}
 
 /** Cuts the picture to an uneven edge, as if the brush had stopped there. */
 function torn(g: G, x: number, y: number, w: number, h: number, wild: number, rand: Rand) {
@@ -280,7 +361,8 @@ export const cardPicture = (name: Picture) => copy(`card ${name}`, () => {
   g.translate(FRAME.x, FRAME.y);
   torn(g, 0, 0, FRAME.w, FRAME.h, 3.4, rand);
   g.clip();
-  SCENES[name](g, FRAME.w, FRAME.h, rand);
+  if (name in SCENES) SCENES[name as CardId](g, FRAME.w, FRAME.h, rand);
+  else worn(g, FRAME.w, FRAME.h, name.slice(5) as SkinId, rand);
   g.restore();
   return c;
 });

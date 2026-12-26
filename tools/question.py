@@ -60,4 +60,7 @@ r.coins((31, 15), (31, 13), (7, 13), (14, 12), (24, 21), (40, 21))
 
 # The fight. See src/core/duel.ts.
 r = Room('frage', 144, 706, 34, 18, 'question')
-r.air(1, 2, 32, 14).air(0, 13, 1, 3).rock(6, 12, 4, 1).rock(24, 12, 4, 1).well(3, 15).door('calm', 0, 13, 3).obj('duel', 2, 2, 30, 14)
+r.air(1, 2, 32, 14).air(0, 13, 1, 3).well(3, 15).door('calm', 0, 13, 3).obj('duel', 2, 2, 30, 14)
+# ledges on both sides, each two tiles above the last one; the places in core/duel.ts lie on them
+for x, y, w in ((6, 14, 3), (1, 12, 4), (7, 10, 4), (2, 8, 3)): r.rock(x, y, w, 1).rock(34 - x - w, y, w, 1)
+r.rock(15, 14, 4, 1)

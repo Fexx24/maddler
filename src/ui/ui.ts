@@ -1,4 +1,4 @@
-import { buy, priceOf, slots, toggleCard, type Progress } from '../core/progress';
+import { buy, moreToCome, priceOf, slots, toggleCard, type Progress } from '../core/progress';
 import type { Form } from '../core/sim';
 import { chapterState, currentChapter, tally } from '../core/chapters';
 import type { World } from '../core/room';
@@ -6,6 +6,7 @@ import { CHAPTERS, type Chapter } from '../data/chapters';
 import { cardPicture, chapterPicture, formPicture, paperPicture, ringPicture, ringPiece, type Picture } from './art';
 import { CARDS, type CardId } from '../data/cards';
 import { SHOP } from '../data/shop';
+import { SKINS, type SkinId } from '../data/skins';
 import { TEXT } from '../data/text';
 import { FORMS } from './controls';
 import { BURST } from '../core/sim';
@@ -78,9 +79,9 @@ export class UI {
   }
 
   /** `lives`: only during the last fight. */
-  hud(coins: number, form: Form, prompt: 'read' | 'trade' | undefined, abilities: readonly string[] = [], lives?: number) {
+  hud(coins: number, form: Form, prompt: 'read' | 'trade' | undefined, abilities: readonly string[] = [], lives?: number, full = 3) {
     const skilled = abilities.includes(BURST[form]);
-    const state = `${coins}|${form}|${prompt}|${settings.lang}|${skilled}|${lives}`;
+    const state = `${coins}|${form}|${prompt}|${settings.lang}|${skilled}|${lives}|${full}`;
     if (state === this.shown) return;
     this.shown = state;
     $('coins').textContent = String(coins);
@@ -92,8 +93,8 @@ export class UI {
     });
     const l = $('lives');
     l.hidden = lives === undefined;
-    l.innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="${i < (lives ?? 0) ? 'full' : ''}">${DROP}</i>`).join('');
-    l.setAttribute('aria-label', `${this.t.ui.lives}: ${lives ?? 0}/3`);
+    l.innerHTML = Array.from({ length: full }, (_, i) => `<i class="${i < (lives ?? 0) ? 'full' : ''}">${DROP}</i>`).join('');
+    l.setAttribute('aria-label', `${this.t.ui.lives}: ${lives ?? 0}/${full}`);
     const k = $('skill');
     k.hidden = !skilled;
     if (skilled) k.innerHTML = `<kbd>${FORMS.indexOf(form) + 1}</kbd> ${this.t.abilities[BURST[form]][0]}`;
@@ -286,11 +287,11 @@ export class UI {
     this.show('page guide', [el('h2', '', g.title), list, foot], leave.done);
   }
 
-  reward(label: string, name: string, effect: string, picture?: Picture) {
+  reward(label: string, name: string, effect: string, picture?: Picture, then?: () => void) {
     sfx.reward();
     const b = this.button(this.t.ui.close, () => this.close(), 'primary');
     b.dataset.focus = '';
-    this.show('story reward', picture ? [el('p', 'label', label), this.card(picture, name, effect), b] : [el('p', 'label', label), el('h2', '', name), el('p', '', effect), b]);
+    this.show('story reward', picture ? [el('p', 'label', label), this.card(picture, name, effect), b] : [el('p', 'label', label), el('h2', '', name), el('p', '', effect), b], then);
   }
 
   /** A painted card. Becomes a button as soon as something happens on a tap. */
@@ -309,6 +310,7 @@ export class UI {
     const go = (text: string, run: () => void) => { const b = this.button(text, run); list.append(b); return b; };
     go(u.back, () => this.close()).dataset.focus = '';
     go(u.cards, () => this.cards(p));
+    go(u.skins, () => this.skins(p));
     go(u.chapters, () => this.chapters(p));
     go(u.guide, () => act.guide(here));
     go(u.toWell, () => { this.close(); act.well(); });
@@ -340,6 +342,28 @@ export class UI {
     for (let i = 0; i < n; i++) sockets.append(el('i', i < p.equipped.length ? 'full' : ''));
     sockets.append(`${p.equipped.length} ${u.of} ${n} ${u.slots}`);
     this.page('deck', u.cards, [sockets, ...(order.length ? [list] : []), el('p', 'note', note || (p.cards.length ? u.pick : u.noCards)), ...(missing ? [rest] : [])], () => this.menu(p, this.act!));
+  }
+
+  /** What Nim wears. Exactly one look at a time. */
+  private skins(p: Progress) {
+    const u = this.t.ui, list = el('div', 'cards'), own: SkinId[] = ['dew', ...p.skins];
+    for (const id of own) {
+      const c = this.card(`skin ${id}`, ...this.t.skins[id], () => {
+        p.skin = id;
+        sfx.coin();
+        this.act!.dressed();
+        this.skins(p);
+        this.panel.querySelector<HTMLElement>(`[data-card=${id}]`)?.focus({ preventScroll: true });
+      });
+      c.dataset.card = id;
+      c.classList.add(p.skin === id ? 'on' : 'off');
+      c.setAttribute('aria-pressed', String(p.skin === id));
+      list.append(c);
+    }
+    const missing = Object.keys(SKINS).length - own.length, rest = el('div', 'rest');
+    for (let i = 0; i < missing; i++) rest.append(cardPicture('back'));
+    if (missing) rest.append(el('p', 'note', `${u.hidden}: ${missing}`));
+    this.page('deck', u.skins, [list, el('p', 'note', u.pickSkin), ...(missing ? [rest] : [])], () => this.menu(p, this.act!));
   }
 
   /** Maddler's ring: one station per chapter, every finished one closes a part of the circle. */
@@ -382,15 +406,19 @@ export class UI {
 
   shop(p: Progress, changed: () => void) {
     const u = this.t.ui, list = el('div', 'cards');
-    for (const item of SHOP) {
-      const price = priceOf(p, item), b = this.card(item.kind === 'card' ? item.card : item.kind, ...this.t.shop[item.id], () => {
+    // what is sold makes room, what cannot be paid yet stays visible as something to save for
+    const wares = SHOP.filter((i) => priceOf(p, i) !== undefined).sort((a, b) => priceOf(p, a)! - priceOf(p, b)!);
+    for (const item of wares) {
+      const price = priceOf(p, item)!, look: [Picture, [string, string]] = item.kind === 'card' ? [item.card, this.t.cards[item.card]] : item.kind === 'skin' ? [`skin ${item.skin}`, this.t.skins[item.skin]] : ['slot', this.t.slot];
+      const b = this.card(look[0], ...look[1], () => {
         if (buy(p, item)) { sfx.coin(); changed(); this.shop(p, changed); } else sfx.denied();
       }) as HTMLButtonElement;
-      b.disabled = price === undefined || p.coins < price;
-      b.append(el('em', price === undefined ? '' : 'price', price === undefined ? u.soldOut : String(price)));
+      b.disabled = p.coins < price;
+      b.append(el('em', 'price', String(price)));
       list.append(b);
     }
-    this.page('deck shop', u.shop, [el('p', 'sockets price', String(p.coins)), list], () => this.close());
+    const note = moreToCome(p, SHOP) ? u.moreLater : wares.length ? '' : u.allSold;
+    this.page('deck shop', u.shop, [el('p', 'sockets price', String(p.coins)), ...(wares.length ? [list] : []), ...(note ? [el('p', 'note', note)] : [])], () => this.close());
   }
 }
 
@@ -399,6 +427,8 @@ export interface MenuActions {
   world: World;
   well: () => void;
   changed: () => void;
+  /** Nim wears something else. */
+  dressed: () => void;
   guide: (back: () => void) => void;
   enter: (c: Chapter, again: boolean) => void;
 }

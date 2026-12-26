@@ -44,6 +44,6 @@ export const ROUTES: Record<string, { room: string; abilities: string[]; goals: 
       @10,25/w K0@6,25~/w -fl/w K0@6,26/w @2,25&K0@6,26/w >kreuzweg&^3,12/s >esse/ ^26,25/ @26,28/ @29,27/w K0@37,28/wi K1@9,27/w @11,27 =9,7&Fs/s @13,8 +w @26,8/w +question:steam/s >kreuzweg
       @3,25 +fl/w @13,25/w @26,27/w @31,25 >firn K0@30,28/i @36,22&K1@35,22 K1@34,28 @20,27 @40,13 @26,13 K2@16,14&K3@23,13/iw K3@23,13 K3@14,13~&+c K3@9,14 @3,13 +question:ice/i >kreuzweg
       @31,25 >becken @25,20/w K3@27,21/iw @25,20 K4@21,20/w @31,20 +u/w K2@37,11~/w -u/w +question:water/w @31,20/w @28,20/w @24,20/w >kreuzweg @31,25 >frage
-      D0.0 D0.1 D0.2 D0.3 D0.4 D0.5 D1.0 D1.1 D1.2 D1.3 D1.4 D1.5 D1.6 D1.7 D2.0 D2.1 D2.2`.split(/\s+/),
+      D0.0 D0.1 D0.2 D0.3 D0.4 D0.5 D0.6 D1.0 D1.1 D1.2 D1.3 D2.0 D2.1 D2.2 D2.3 D3.0 D3.1 D3.2`.split(/\s+/),
   },
 };

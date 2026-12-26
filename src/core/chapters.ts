@@ -3,8 +3,8 @@ import type { Checkpoint, Progress } from './progress';
 import type { World } from './room';
 import { HALF } from './tuning';
 
-/** What a chapter keeps when it is played again: nothing can be collected twice. */
-const KEPT = ['coin', 'chest'];
+/** What a chapter keeps when it is played again. Coins lie there anew, so that everything in the shop can be had in the end. */
+const KEPT = ['chest'];
 
 export const isFinished = (p: Progress, c: Chapter) => p.finished.includes(c.id) || (!!c.goal && p.done.has(c.goal));
 
@@ -28,7 +28,7 @@ export function tally(p: Progress, world: World, c: Chapter) {
   return { coins: count('coin'), chests: count('chest') };
 }
 
-/** Starts a chapter from its beginning. Riddles, doors and story begin anew, belongings and collected things stay. */
+/** Starts a chapter from its beginning. Riddles, doors, coins and story begin anew, belongings and opened chests stay. */
 export function replay(p: Progress, world: World, c: Chapter, start: Checkpoint) {
   if (isFinished(p, c) && !p.finished.includes(c.id)) p.finished = [...p.finished, c.id];
   const kept = new Set(c.rooms.flatMap((r) => world.get(r).objects.filter((o) => KEPT.includes(o.type)).map((o) => `${r}:${o.id}`)));

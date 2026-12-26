@@ -1,6 +1,6 @@
 import type { CardId, Stats } from '../data/cards';
 import { Bodies, KINDS, makeBody, type Body } from './bodies';
-import { gustOf, newDuel, stepDuel, type Duel, type DuelEvent } from './duel';
+import { gustOf, LIVES, newDuel, stepDuel, type Duel, type DuelEvent } from './duel';
 import { gainCard, stats, type Progress } from './progress';
 import { T, type Room, type RoomObject, type World } from './room';
 import { HALF, STEP, TILE, TUNING } from './tuning';
@@ -414,7 +414,7 @@ export class Sim {
     if (p.form === 'steam') p.burst = TUNING.hover.time * s.hover;
     else {
       p.burst = c.time * (p.form === 'water' ? s.jet : s.ram);
-      p.rest = c.rest + p.burst;
+      p.rest = c.rest * s.rest + p.burst;
       p.vx = p.facing * c.speed;
       p.vy = 0;
     }
@@ -699,7 +699,7 @@ export class Sim {
     this.respawn();
     // Maddler does not leave: the same question again, from the well in his room.
     if (this.room.id === from && fight >= 0 && fight < this.g.orbs.length) this.boss = { index: fight, cooldown: wrong ? 2.8 : 1 };
-    if (this.room.id === from && duel) this.duel = newDuel(duel.phase, 4); // he waits, too: the same phase from its start
+    if (this.room.id === from && duel) { this.progress.tries++; this.duel = this.challenge(duel.phase, 4); } // he waits, too: the same phase from its start
     if (this.room.id !== from) this.events.push({ type: 'room', from });
   }
 
@@ -726,7 +726,7 @@ export class Sim {
     for (const o of this.of('coin'))
       if (this.overlaps(o, -magnet) && !this.isDone(o.id)) {
         this.markDone(o.id);
-        this.progress.coins++;
+        this.progress.coins += this.stats.luck > 0 && o.id % 4 === 0 ? 2 : 1;
         this.events.push({ type: 'coin', x: o.x + o.w / 2, y: o.y + o.h / 2 });
       }
     for (const o of this.g.touch) {
@@ -815,7 +815,7 @@ export class Sim {
   private activate(o: RoomObject, hold = !!o.props.hold) {
     const time = hold ? 0.2 : Number(o.props.time ?? 0);
     if (!this.isOn(o.name)) this.events.push({ type: 'switch', flag: o.name, x: o.x + o.w / 2, y: o.y + o.h / 2 });
-    if (time > 0) this.timers[o.name] = time;
+    if (time > 0) this.timers[o.name] = time * (o.props.hold ? 1 : this.stats.clock);
     else if (!this.isDone(o.name)) {
       this.markDone(o.name);
       this.events.push({ type: 'solved', flag: o.name });
@@ -881,12 +881,14 @@ export class Sim {
     this.chase = Math.max(to, this.chase - Number(o.props.speed) * STEP);
   }
 
+  private challenge(phase: number, pause?: number) { return newDuel(phase, pause, this.progress.tries, LIVES + this.stats.heart); }
+
   private updateDuel() {
     const arena = this.of('duel')[0];
     if (!arena || this.isDone('question:end')) return;
     if (!this.duel) {
       if (!this.inside(arena)) return;
-      this.duel = newDuel(this.progress.phase);
+      this.duel = this.challenge(this.progress.phase);
       this.events.push({ type: 'duel', what: 'next' });
       const well = this.of('well')[0]!;
       this.progress.checkpoint = { room: this.room.id, x: well.x + well.w / 2, y: well.y + well.h - HALF };
@@ -894,7 +896,8 @@ export class Sim {
     }
     this.duel = { ...this.duel };
     const duel = this.duel;
-    for (const what of stepDuel(duel, this.player, arena)) {
+    const solid = (x: number, y: number) => this.tile(Math.floor(x / TILE), Math.floor(y / TILE)) === T.solid;
+    for (const what of stepDuel(duel, this.player, { x: arena.x, y: arena.y, w: arena.w, h: arena.h, solid })) {
       this.events.push({ type: 'duel', what });
       if (what === 'phase') this.progress.phase = duel.phase;
       if (what === 'over') { this.markDone('question:end'); this.progress.phase = 0; this.duel = undefined; }

@@ -29,7 +29,7 @@ npm run build    # fertige Version in dist/
 | Ordner | Inhalt |
 |---|---|
 | `src/core` | Spiellogik ohne Grafik: Physik, Zustände, Fortschritt. Alle Zahlenwerte in `tuning.ts` |
-| `src/data` | Karten, Shop und alle Texte (Deutsch und Englisch) |
+| `src/data` | Karten, Gewänder (`skins.ts`), Ware der Sammlerin (`shop.ts`) und alle Texte (Deutsch und Englisch) |
 | `src/rooms` | Die Räume im Format des Editors [Tiled](https://www.mapeditor.org) |
 | `src/game` | Darstellung mit Phaser. `paint.ts` malt alle Hintergründe per Code |
 | `src/ui` | Menüs, Steuerung, Ton, Speichern |
@@ -75,6 +75,15 @@ Schalter heißen im Raum nach ihrem Namen, für das ganze Kapitel nach dem Muste
 | `ability` | `ability`: `stomp`, `jet`, `ram` oder `hover` |
 | `tablet`, `voice` | `key`: Schlüssel in `src/data/text.ts` |
 | `arena`, `orb`, `duel`, `memory` | Begegnungen mit Maddler und Ende eines Kapitels |
+
+## Die Sammlerin
+
+Jedes Stück in `src/data/shop.ts` hat einen Preis und die Zahl der Kapitel, nach denen sie es mitbringt (`after`). Ein Test prüft, dass sie nie ausverkauft ist, bevor das letzte Kapitel gelöst ist. Spielt man ein Kapitel noch einmal, liegen seine Münzen wieder da.
+
+## Der letzte Kampf
+
+`src/core/duel.ts` enthält alles: die vier Phasen (`PHASES`), die Plätze im Raum (`SPOTS`, passend zum Raum `frage`) und die Antworten auf die Fragen (`ANSWERS`, in der Reihenfolge von `duel.ask` in `src/data/text.ts`).
+`node tools/play.mjs attacks 8 1` prüft, ob sich jeder Angriff der Phase 1 ohne Treffer überstehen lässt und wie lange das dauert.
 
 ## Maddlers Stimme
 

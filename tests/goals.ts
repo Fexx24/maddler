@@ -1,4 +1,4 @@
-import { attackOf, flameAt, FLAMES } from '../src/core/duel';
+import { ANSWERS, attackOf, firesOf, floodOf, questionOf, signsOf, spotAt } from '../src/core/duel';
 import type { Form, Sim } from '../src/core/sim';
 import { TILE } from '../src/core/tuning';
 
@@ -41,8 +41,8 @@ export function parseGoal(text: string): Goal {
     case 'a': return goal((s) => s.progress.abilities.includes(g.slice(2)));
     case 'D': {
       const [phase, step] = rest.split('.').map(Number);
-      return goal((s) => s.isDone('question:end') || (!!s.duel && s.duel.lives === 3 && (s.duel.phase > phase || (s.duel.phase === phase && s.duel.step > step))), {
-        dead: (s) => !!s.duel?.failed, score: (s) => fightScore(s),
+      return goal((s) => s.isDone('question:end') || (!!s.duel && s.duel.lives === s.duel.full && (s.duel.phase > phase || (s.duel.phase === phase && s.duel.step > step))), {
+        dead: (s) => !!s.duel && s.duel.lives < s.duel.full, score: (s) => fightScore(s),
       });
     }
     default: {
@@ -52,10 +52,17 @@ export function parseGoal(text: string): Goal {
   }
 }
 
-/** Towards the end of the attack, close to the next flame. */
+/** Towards the end of the attack: the right sign, the next fire, the next ghost, high ground. Stays below 400, the solver does not look further. */
 function fightScore(s: Sim) {
-  if (!s.duel) return 0;
-  const open = attackOf(s.duel).kind !== 'heat' ? [] : FLAMES.map((_, i) => i).filter((i) => !s.duel!.flames.includes(i));
-  const near = Math.min(...open.map((i) => Math.abs(flameAt(s.of('duel')[0], i).x - s.player.x)), 960);
-  return (9 - s.duel.t) * 14 + open.length * 40 + (open.length ? near / 16 : 0);
+  const d = s.duel, p = s.player;
+  if (!d) return 0;
+  const a = attackOf(d), arena = s.of('duel')[0], far = (o: { x: number; y: number }) => Math.hypot(o.x - p.x, o.y - p.y) / 32;
+  const nearest = (list: { x: number; y: number }[]) => (list.length ? list.length * 30 + Math.min(...list.map(far)) : 0);
+  const wait = Math.max(0, 14 - d.t) * 2;
+  if (a.kind === 'ask') return wait + nearest(signsOf(d, arena).filter((q) => q.form === ANSWERS[questionOf(d)]));
+  if (a.kind === 'answer') return wait + (a.rounds - d.round) * 90 + nearest(signsOf(d, arena));
+  if (a.kind === 'heat') return wait + nearest(firesOf(d).map((i) => spotAt(arena, i)));
+  if (a.kind === 'hunt') return wait + (a.waves.length - d.round) * 90 + d.ghosts.length * 30 + (d.ghosts.length ? Math.min(...d.ghosts.map((h) => far(h) + (h.form === p.form ? 0 : 6))) : 0);
+  if (a.kind === 'flood') return wait * 6 + (floodOf(d) >= 0 ? p.y / 16 : 0);
+  return wait * 6 + Math.abs(p.x - arena.x - arena.w / 2) / 64;
 }

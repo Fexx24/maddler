@@ -13,6 +13,16 @@ export interface Stats {
   steamSpeed: number;
   hover: number;
   feather: number;
+  /** Every fourth coin counts twice. */
+  luck: number;
+  /** Shows the way to coins and chests in this room. */
+  scent: number;
+  /** How long clocks run. */
+  clock: number;
+  /** How soon jet and ram can be used again. */
+  rest: number;
+  /** More hits in the last fight. */
+  heart: number;
 }
 
 export interface Card {
@@ -37,6 +47,12 @@ export const CARDS = {
   draft: { form: 'steam', effect: { steamSpeed: 0.35 } },
   breath: { form: 'steam', effect: { hover: 0.6 } },
   feather: { form: 'water', effect: { feather: 1 } },
+  // only from the collector
+  luck: { form: 'any', effect: { luck: 1 } },
+  scent: { form: 'any', effect: { scent: 1 } },
+  hourglass: { form: 'any', effect: { clock: 0.2 } },
+  swift: { form: 'any', effect: { rest: -0.5 } },
+  heart: { form: 'any', effect: { heart: 1 } },
 } satisfies Record<string, Card>;
 
 export type CardId = keyof typeof CARDS;

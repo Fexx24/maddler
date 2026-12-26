@@ -3,7 +3,7 @@ import { lines } from '../src/data/lines';
 import { chapterState, replay, tally } from '../src/core/chapters';
 import { CHAPTERS } from '../src/data/chapters';
 import { expect, it } from 'vitest';
-import { buy, deserialize, gainCard, newProgress, serialize, slots, stats, toggleCard } from '../src/core/progress';
+import { buy, deserialize, gainCard, moreToCome, newProgress, priceOf, serialize, slots, stats, toggleCard } from '../src/core/progress';
 import { SHOP } from '../src/data/shop';
 import { TEXT } from '../src/data/text';
 import { loadWorld } from '../src/rooms';
@@ -77,13 +77,12 @@ it('chapters: every room belongs to exactly one, later ones wait for the one bef
   expect([0, 1, 2].map((i) => chapterState(p, i))).toEqual(['finished', 'open', 'locked']);
 });
 
-it('replaying a chapter resets riddles and story but nothing can be collected twice', () => {
+it('replaying a chapter resets riddles and story, coins lie there again, chests stay empty', () => {
   const world = loadWorld(), room = world.get('frost'), key = (type: string) => `frost:${room.objects.find((o) => o.type === type)!.id}`;
   const p = { ...fresh(), coins: 9, cards: ['fog' as const], done: new Set(['tor:boss', 'schmiede:turbine', 'frost:b273', key('coin'), key('chest'), key('voice')]) };
-  const before = tally(p, world, CHAPTERS[0]);
   replay(p, world, CHAPTERS[0], { room: 'quelle', x: 0, y: 0 });
-  expect([...p.done].sort()).toEqual([key('coin'), key('chest')].sort());
-  expect(tally(p, world, CHAPTERS[0])).toEqual(before);
+  expect([...p.done]).toEqual([key('chest')]);
+  expect([tally(p, world, CHAPTERS[0]).coins.have, tally(p, world, CHAPTERS[0]).chests.have]).toEqual([0, 1]);
   expect([p.coins, p.cards, chapterState(p, 0)]).toEqual([9, ['fog'], 'finished']);
 });
 
@@ -91,7 +90,7 @@ it('replaying a later chapter also resets the switches that belong to all its ro
   const world = loadWorld(), sea = CHAPTERS.find((c) => c.id === 'sea')!, coin = `hafen:${world.get('hafen').objects.find((o) => o.type === 'coin')!.id}`;
   const p = { ...fresh(), finished: ['ring', 'sea'], phase: 1, done: new Set(['tor:boss', 'sea:tide', 'sea:end', 'mole:x', coin, 'glacier:sun']) };
   replay(p, world, sea, { room: 'strand', x: 0, y: 0 });
-  expect([...p.done].sort()).toEqual(['tor:boss', coin, 'glacier:sun'].sort());
+  expect([...p.done].sort()).toEqual(['tor:boss', 'glacier:sun'].sort());
   expect(p.phase).toBe(1);
   expect(chapterState(p, 1)).toBe('finished');
 });
@@ -102,4 +101,35 @@ it('Maddler has a recording for everything he says, and it says what is written'
     expect(recorded[lang], `run tools/voice.py for ${lang}`).toEqual(lines(lang));
     for (const name of Object.keys(lines(lang))) expect(statSync(new URL(`${lang}/${name}.mp3`, folder)).size, name).toBeGreaterThan(5000);
   }
+});
+
+it('the collector brings something new after every chapter and never runs out before the end', () => {
+  const p = fresh(), world = loadWorld(), before = new Set<string>();
+  for (const [i, c] of CHAPTERS.entries()) {
+    const wares = SHOP.filter((w) => priceOf(p, w) !== undefined);
+    expect(wares.some((w) => !before.has(`${w.id}${p.bought[w.id] ?? 0}`)), c.id).toBe(true);
+    wares.forEach((w) => before.add(`${w.id}${p.bought[w.id] ?? 0}`));
+    // all coins of this chapter, spent on the cheapest things first: something is always left
+    for (const o of c.rooms.flatMap((r) => world.get(r).objects)) p.coins += o.type === 'coin' ? 1 : o.type === 'chest' ? Number(o.props.coins ?? 0) : 0;
+    for (;;) {
+      const next = SHOP.filter((w) => priceOf(p, w) !== undefined).sort((a, b) => priceOf(p, a)! - priceOf(p, b)!)[0];
+      expect(next, `sold out in ${c.id}`).toBeDefined();
+      if (!buy(p, next)) break;
+    }
+    expect(moreToCome(p, SHOP)).toBe(i < CHAPTERS.length - 1);
+    p.finished = [...p.finished, c.id];
+  }
+});
+
+it('a look bought is worn at once, survives saving, and an unknown one falls back', () => {
+  const p = fresh();
+  p.coins = 50;
+  expect(buy(p, item('stars'))).toBe(false); // she does not have it yet
+  expect(buy(p, item('honey'))).toBe(true);
+  expect([p.skins, p.skin]).toEqual([['honey'], 'honey']);
+  const again = deserialize(serialize(p))!;
+  expect([again.skins, again.skin]).toEqual([['honey'], 'honey']);
+  expect(deserialize(serialize({ ...p, skin: 'nope' as never }))!.skin).toBe('dew');
+  // whoever finished the story before gets Maddler's present as well
+  expect(deserialize(JSON.stringify({ v: 3, done: [], finished: ['question'], phase: 2, checkpoint: { room: 'quelle', x: 0, y: 0 } }))).toMatchObject({ skins: ['smoke'], skin: 'dew', phase: 3 });
 });

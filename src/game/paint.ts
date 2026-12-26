@@ -1,3 +1,4 @@
+import { SKINS, type Skin } from '../data/skins';
 import { T, type Room } from '../core/room';
 import { TILE } from '../core/tuning';
 
@@ -575,15 +576,57 @@ export function paintSmoke(seed: number): HTMLCanvasElement {
 export const NIM = 48; // px in the world covered by one Nim texture
 
 /** Nim as a glossy body. The sky of the current room is mirrored in it, upside down as in a real drop. */
-export function paintNim(form: 'water' | 'ice', t: Theme): HTMLCanvasElement {
+export function paintNim(form: 'water' | 'ice', t: Theme, skin: Skin = SKINS.dew): HTMLCanvasElement {
   const K = 4, [c, g] = canvas(NIM * K, NIM * K);
   g.scale(K, K);
   g.translate(NIM / 2, NIM / 2);
   g.lineJoin = 'round';
-  return form === 'water' ? (waterBody(g, t), c) : (iceBody(g, t), c);
+  return form === 'water' ? (waterBody(g, t, skin), c) : (iceBody(g, t, skin), c);
 }
 
-function waterBody(g: CanvasRenderingContext2D, t: Theme) {
+/** What some looks carry inside. Drawn within the outline of the body. */
+function inside(g: CanvasRenderingContext2D, kind: Skin['inside'], skin: Skin, r: number) {
+  const rand = rng('inside' + kind);
+  g.lineCap = 'round';
+  if (kind === 'stars') for (let i = 0; i < 26; i++) {
+    const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * r, s = i < 4 ? 1.1 : 0.35 + rand() * 0.45, x = Math.cos(a) * d, y = Math.sin(a) * d;
+    g.fillStyle = alpha(i % 5 === 1 ? '#ffe0a0' : '#ffffff', 0.55 + rand() * 0.45);
+    g.beginPath();
+    if (i < 4) for (let k = 0; k < 8; k++) g.lineTo(x + Math.cos(k * Math.PI / 4) * (k % 2 ? s * 0.4 : s * 1.9), y + Math.sin(k * Math.PI / 4) * (k % 2 ? s * 0.4 : s * 1.9));
+    else g.arc(x, y, s, 0, Math.PI * 2);
+    g.fill();
+  }
+  if (kind === 'veins' || kind === 'cracks') for (let i = 0; i < 6; i++) { // from the middle outwards, forking once
+    const hot = kind === 'cracks', a = i * 1.05 + rand() * 0.5;
+    let x = Math.cos(a) * 3, y = Math.sin(a) * 3 + 2;
+    for (const [width, color, o] of (hot ? [[2.6, '#ff7a2c', 0.4], [1, '#ffe08a', 1]] : [[1.1, '#e9ffc4', 0.7]]) as [number, string, number][]) {
+      const again = rng('vein' + kind + i);
+      g.strokeStyle = alpha(color, o); g.lineWidth = width; g.beginPath(); g.moveTo(x, y);
+      let px = x, py = y, way = a;
+      for (let k = 0; k < 4; k++) { way += (again() - 0.5) * 1.1; px += Math.cos(way) * r * 0.27; py += Math.sin(way) * r * 0.27; g.lineTo(px, py); if (k === 1) { g.lineTo(px + Math.cos(way + 0.9) * 4, py + Math.sin(way + 0.9) * 4); g.moveTo(px, py); } }
+      g.stroke();
+    }
+  }
+  if (kind === 'bands') for (let i = 0; i < 5; i++) {
+    const y = -r * 0.75 + i * r * 0.38;
+    g.strokeStyle = alpha(i % 2 ? skin.rim : skin.water[i > 2 ? 2 : 1], 0.6); g.lineWidth = 2.6 - i * 0.25;
+    g.beginPath(); g.moveTo(-r - 2, y + 2); g.bezierCurveTo(-r * 0.4, y - 5, r * 0.3, y + 6, r + 2, y - 2); g.stroke();
+  }
+  if (kind === 'swirl') for (let i = 0; i < 3; i++) {
+    g.strokeStyle = alpha(skin.rim, 0.5 - i * 0.1); g.lineWidth = 1.7 - i * 0.35; g.beginPath();
+    for (let k = 0; k < 22; k++) { const a = i * 2.1 + k * 0.23, d = 2 + k * r * 0.045; g.lineTo(Math.cos(a) * d, Math.sin(a) * d * 0.85 + 1); }
+    g.stroke();
+  }
+  if (kind === 'petals') for (let i = 0; i < 9; i++) {
+    const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * r * 0.85;
+    g.save(); g.translate(Math.cos(a) * d, Math.sin(a) * d); g.rotate(rand() * 6);
+    g.fillStyle = alpha(i % 3 ? '#ffe3ea' : '#ffffff', 0.6); g.beginPath(); g.moveTo(0, -2.6); g.quadraticCurveTo(2.6, -0.5, 0, 2.6); g.quadraticCurveTo(-2.6, -0.5, 0, -2.6); g.fill();
+    g.restore();
+  }
+}
+
+function waterBody(g: CanvasRenderingContext2D, t: Theme, skin: Skin) {
+  const m = skin.mirror ?? 1;
   const drop = () => {
     g.beginPath();
     g.moveTo(0, -20);
@@ -594,10 +637,7 @@ function waterBody(g: CanvasRenderingContext2D, t: Theme) {
     g.closePath();
   };
   const body = g.createRadialGradient(2, 5, 1, 0, 0, 20);
-  body.addColorStop(0, '#8ff0e4');
-  body.addColorStop(0.45, '#3fb6b6');
-  body.addColorStop(0.8, '#1a7787');
-  body.addColorStop(1, '#0c4457');
+  [0, 0.45, 0.8, 1].forEach((at, i) => body.addColorStop(at, skin.water[i]));
   drop();
   g.fillStyle = body;
   g.fill();
@@ -605,11 +645,11 @@ function waterBody(g: CanvasRenderingContext2D, t: Theme) {
   g.clip();
   // mirrored surroundings: ground above, bright horizon and sky below
   const env = g.createLinearGradient(0, -15, 0, 13);
-  env.addColorStop(0, alpha(t.ink, 0.65));
-  env.addColorStop(0.42, alpha(t.wash, 0.25));
-  env.addColorStop(0.62, alpha(t.sky[2], 0.1));
-  env.addColorStop(0.9, alpha(t.sky[2], 0.75));
-  env.addColorStop(1, alpha(t.sky[1], 0.5));
+  env.addColorStop(0, alpha(t.ink, Math.min(0.8, 0.65 * m)));
+  env.addColorStop(0.42, alpha(t.wash, 0.25 * m));
+  env.addColorStop(0.62, alpha(t.sky[2], 0.1 * m));
+  env.addColorStop(0.9, alpha(t.sky[2], Math.min(0.9, 0.75 * m)));
+  env.addColorStop(1, alpha(t.sky[1], 0.5 * m));
   g.fillStyle = env;
   g.fillRect(-20, -22, 40, 40);
   g.fillStyle = alpha(t.ink, 0.28); // the horizon line, bent by the curve of the drop
@@ -618,53 +658,56 @@ function waterBody(g: CanvasRenderingContext2D, t: Theme) {
   g.quadraticCurveTo(0, 1, 15, -4);
   g.quadraticCurveTo(0, -3, -15, -4);
   g.fill();
+  inside(g, skin.inside, skin, 14);
   const caustic = g.createRadialGradient(4, 9, 0, 4, 9, 9); // light gathered at the bottom
-  caustic.addColorStop(0, '#f4fff4e6');
-  caustic.addColorStop(1, '#f4fff400');
+  caustic.addColorStop(0, skin.eyes ? alpha(skin.rim, 0.4) : '#f4fff4e6');
+  caustic.addColorStop(1, skin.eyes ? alpha(skin.rim, 0) : '#f4fff400');
   g.fillStyle = caustic;
   g.fillRect(-14, -2, 30, 18);
   g.restore();
   g.lineWidth = 1.1;
-  g.strokeStyle = '#0a3a4acc';
+  g.strokeStyle = alpha(skin.line, 0.8);
   drop();
   g.stroke();
   g.lineWidth = 1.2; // bright inner rim on the shaded side
-  g.strokeStyle = '#d6fffab3';
+  g.strokeStyle = alpha(skin.rim, 0.7);
   g.beginPath();
   g.moveTo(12, 0.5);
   g.bezierCurveTo(12.3, 7, 7.5, 11.2, 1, 11.4);
   g.stroke();
 }
 
-function iceBody(g: CanvasRenderingContext2D, t: Theme) {
+function iceBody(g: CanvasRenderingContext2D, t: Theme, skin: Skin) {
+  const [base, bright, dark] = skin.ice, own = skin !== SKINS.dew;
   const outer = [0, 1, 2, 3, 4, 5].map((i) => [Math.cos((i / 6) * Math.PI * 2 + Math.PI / 6) * 15.5, Math.sin((i / 6) * Math.PI * 2 + Math.PI / 6) * 15.5]);
   const inner = outer.map(([x, y]) => [x * 0.56, y * 0.56]);
   // every facet mirrors a different piece of the room
-  const tones = [t.sky[1], t.wash, t.sky[1], '#ffffff', '#ffffff', t.sky[2]], light = [0.35, 0.5, 0.45, 0.65, 0.95, 0.6];
+  const tones = own ? [dark, base, dark, bright, bright, bright] : [t.sky[1], t.wash, t.sky[1], '#ffffff', '#ffffff', t.sky[2]], light = [0.35, 0.5, 0.45, 0.65, 0.95, 0.6];
   const poly = (pts: number[][]) => { g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); };
   poly(outer);
-  g.fillStyle = '#8fc4e2';
+  g.fillStyle = base;
   g.fill();
   outer.forEach((p, i) => {
     const n = (i + 1) % 6, q = outer[n], f = g.createLinearGradient(p[0], p[1], inner[n][0], inner[n][1]);
     f.addColorStop(0, alpha(tones[i], light[i]));
-    f.addColorStop(1, alpha('#d8f1ff', light[i] * 0.55));
+    f.addColorStop(1, alpha(own ? dark : '#d8f1ff', light[i] * 0.55));
     poly([p, q, inner[n], inner[i]]);
     g.fillStyle = f;
     g.fill();
   });
   const face = g.createLinearGradient(-8, -9, 8, 9);
-  face.addColorStop(0, '#f6fdff');
-  face.addColorStop(0.42, '#c3e6f7');
-  face.addColorStop(0.5, '#eefaff');
-  face.addColorStop(0.58, '#a6d3ec');
-  face.addColorStop(1, '#6faed3');
+  face.addColorStop(0, bright);
+  face.addColorStop(0.42, own ? dark : '#c3e6f7');
+  face.addColorStop(0.5, own ? bright : '#eefaff');
+  face.addColorStop(0.58, dark);
+  face.addColorStop(1, own ? base : '#6faed3');
   poly(inner);
   g.fillStyle = face;
   g.fill();
   g.strokeStyle = '#ffffffcc';
   g.lineWidth = 0.7;
   g.stroke();
+  if (skin.inside) { g.save(); poly(outer); g.clip(); inside(g, skin.inside, skin, 13); g.restore(); }
   inner.forEach((p, i) => { g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(outer[i][0], outer[i][1]); g.stroke(); });
   g.lineWidth = 1.3;
   poly(outer);
@@ -672,15 +715,15 @@ function iceBody(g: CanvasRenderingContext2D, t: Theme) {
 }
 
 /** Steam as mother-of-pearl: a soft ball, bright on one side, with a hint of the room's colours. */
-export function paintPearl(t: Theme): HTMLCanvasElement {
+export function paintPearl(t: Theme, skin: Skin = SKINS.dew): HTMLCanvasElement {
   const n = 96, r = n / 2, [c, g] = canvas(n, n), soft = g.createRadialGradient(r, r, 0, r, r, r);
-  soft.addColorStop(0, '#ffe9e2ff');
-  soft.addColorStop(0.5, '#f7cdc3cc');
-  soft.addColorStop(1, '#f2b5a700');
+  soft.addColorStop(0, skin.steam[0]);
+  soft.addColorStop(0.5, alpha(skin.steam[1], 0.8));
+  soft.addColorStop(1, alpha(skin.steam[1], 0));
   g.fillStyle = soft;
   g.fillRect(0, 0, n, n);
   g.globalCompositeOperation = 'source-atop';
-  for (const [x, y, size, color, a] of [[r * 0.65, r * 0.6, 34, '#ffffff', 0.95], [r * 1.35, r * 1.4, 36, t.sky[1], 0.45], [r * 1.4, r * 0.7, 26, '#d9c8ff', 0.6], [r * 0.6, r * 1.4, 26, '#c5f2ea', 0.55]] as const) {
+  for (const [x, y, size, color, a] of [[r * 0.65, r * 0.6, 34, skin.eyes ? skin.steam[0] : '#ffffff', skin.eyes ? 0.6 : 0.95], [r * 1.35, r * 1.4, 36, t.sky[1], 0.45 * (skin.mirror ?? 1)], [r * 1.4, r * 0.7, 26, skin.steam[2], 0.6], [r * 0.6, r * 1.4, 26, skin.steam[3], 0.55]] as const) {
     const f = g.createRadialGradient(x, y, 0, x, y, size);
     f.addColorStop(0, alpha(color, a));
     f.addColorStop(1, alpha(color, 0));

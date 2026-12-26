@@ -4,6 +4,7 @@ import { T, type Room, type RoomObject, type World } from '../core/room';
 import { Sim, type Form, type Input, type SimEvent } from '../core/sim';
 import { HALF, STEP, TILE } from '../core/tuning';
 import { breeze, driftFleck, growBlades, paintMistBank, paintTree, scatter, type Blade, type Fleck } from './nature';
+import { SKINS, type Skin } from '../data/skins';
 import { NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPuff, paintSky, paintSmoke, paintTerrain, paintThing, RES, ridge, rng, themeOf, type Theme } from './paint';
 import { countdown, drawChase, drawDuel, drawLift, drawLight, drawSponge, drawThing, drawWaters, FORM_COLOR, heart, lookOf, num, poolStrips, THING_SCALE, type Layers, type Look, type Strip } from './things';
 
@@ -214,19 +215,7 @@ export class WorldScene extends Phaser.Scene {
       this.blocks.set(i, img);
       this.roomLayer.push(img);
     });
-    // Nim mirrors the colours of the room, so his look is painted anew for each one.
-    const skin = (name: string, c: HTMLCanvasElement) => { this.textures.addCanvas(`${name}${n}`, c); this.textures_.push(`${name}${n}`); };
-    skin('water', paintNim('water', this.theme));
-    skin('ice', paintNim('ice', this.theme));
-    skin('pearl', paintPearl(this.theme));
-    this.mist.forEach((m) => m.setTexture(`pearl${n}`));
-    this.body.setTexture(`water${n}`);
-    this.mirror.setTexture(`water${n}`);
-    const skinTexture = this.textures.get(`water${n}`), full = skinTexture.source[0].width;
-    this.slices.forEach((img, i) => {
-      skinTexture.add(`s${i}`, 0, 0, (i * full) / SLICES, full, full / SLICES);
-      img.setTexture(`water${n}`, `s${i}`);
-    });
+    this.dress();
 
     const light = (o: RoomObject, color: number, size: number, a: number) => {
       const img = this.add.image(o.x + o.w / 2, o.y + o.h / 2, 'puff').setTint(color).setAlpha(a).setBlendMode('ADD').setDepth(4).setScale(size / 64);
@@ -419,7 +408,11 @@ export class WorldScene extends Phaser.Scene {
   /** Where the camera looks and how close it is. */
   private aim(x: number, y: number): [number, number] {
     const f = this.film, s = f?.shots[f.i], cam = this.cameras.main;
-    if (!f || !s) return [x, y];
+    if (!f || !s) {
+      // In the last fight the whole arena matters: the picture stays in its middle and moves only so that Nim is never outside.
+      const arena = this.hooks.sim.duel && this.hooks.sim.of('duel')[0], reach = VIEW.w / 2 - 40;
+      return arena ? [Phaser.Math.Clamp(arena.x + arena.w / 2, x - reach, x + reach), y] : [x, y];
+    }
     const ease = (k: number) => { const c = Phaser.Math.Clamp(k, 0, 1); return c * c * (3 - 2 * c); };
     if (f.ghost) {
       const k = f.from ? ease(f.t / 0.6) : 1, a = f.from ?? s;
@@ -484,7 +477,10 @@ export class WorldScene extends Phaser.Scene {
   private duelEffect(what: string) {
     const { sim } = this.hooks, p = sim.player, arena = sim.of('duel')[0], at = heart(arena), cam = this.cameras.main;
     if (what === 'hurt') { cam.flash(180, 150, 40, 70); cam.shake(180, 0.006); this.spray(p.x, p.y, 0xff8f8f, 18); }
-    if (what === 'douse') this.spray(p.x, p.y, 0xd8d4d0, 26);
+    if (what === 'douse' || what === 'catch') this.spray(p.x, p.y, 0xd8d4d0, 22);
+    if (what === 'pop') this.spray(p.x, p.y, FORM_COLOR[p.form], 28);
+    if (what === 'piece' || what === 'round') this.spray(p.x, p.y, 0x9ff0ea, what === 'round' ? 34 : 18);
+    if (what === 'crash') cam.shake(70, 0.002);
     if (what === 'strike') { this.jolt = 1; this.spray(at.x, at.y, 0xffe2b0, 30); cam.shake(220, 0.005); }
     if (what === 'phase') cam.flash(500, 60, 40, 110);
     if (what === 'over') { cam.flash(1600, 255, 244, 220); this.spray(at.x, at.y, 0xffffff, 60); }
@@ -796,6 +792,45 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Traces of an ability, and the shell of the card "second skin". */
+  /** Nim mirrors the colours of the room, so his look is painted anew for each one, and whenever he wears something else. */
+  dress() {
+    const n = ++this.coat, worn = SKINS[this.hooks.sim.progress.skin];
+    const skin = (name: string, c: HTMLCanvasElement) => { this.textures.addCanvas(`${name}_${n}`, c); this.textures_.push(`${name}_${n}`); };
+    this.worn = worn;
+    this.wears = this.hooks.sim.progress.skin;
+    skin('water', paintNim('water', this.theme, worn));
+    skin('ice', paintNim('ice', this.theme, worn));
+    skin('pearl', paintPearl(this.theme, worn));
+    this.mist.forEach((m) => m.setTexture(`pearl_${n}`));
+    this.body.setTexture(`water_${n}`);
+    this.mirror.setTexture(`water_${n}`);
+    const cut = this.textures.get(`water_${n}`), full = cut.source[0].width;
+    this.slices.forEach((img, i) => {
+      cut.add(`s${i}`, 0, 0, (i * full) / SLICES, full, full / SLICES);
+      img.setTexture(`water_${n}`, `s${i}`);
+    });
+  }
+  private coat = 0;
+  private worn: Skin = SKINS.dew;
+  wears = '';
+
+  /** The card "Spürnase": a trail of golden dust towards the nearest coin or chest. */
+  private drawScent(x: number, y: number, t: number) {
+    const { sim } = this.hooks;
+    if (!sim.stats.scent) return;
+    let best = Infinity, tx = 0, ty = 0;
+    for (const type of ['coin', 'chest']) for (const o of sim.of(type)) {
+      const ox = o.x + o.w / 2, oy = o.y + o.h / 2, d = Math.hypot(ox - x, oy - y);
+      if (d < best && !sim.isDone(o.id)) { best = d; tx = ox; ty = oy; }
+    }
+    if (best === Infinity || best < 50) return;
+    const a = Math.atan2(ty - y, tx - x), far = Math.min(best - 20, 96);
+    for (let i = 0; i < 7; i++) {
+      const q = (t * 0.6 + i / 7) % 1, d = 22 + q * far, off = Math.sin(q * 9 + i * 2) * 5;
+      this.hero.fillStyle(0xffe08a, Math.sin(q * Math.PI) * 0.85).fillCircle(x + Math.cos(a) * d - Math.sin(a) * off, y + Math.sin(a) * d + Math.cos(a) * off, 2.3 - q);
+    }
+  }
+
   private drawPowers(x: number, y: number, t: number) {
     const p = this.hooks.sim.player, g = this.hero;
     if (p.guard && p.form !== 'ice') g.lineStyle(1.6, 0xe6f7ff, 0.5 + Math.sin(t * 2.6) * 0.15).strokeCircle(x, y - 1, 20);
@@ -828,10 +863,10 @@ export class WorldScene extends Phaser.Scene {
     const lean = Phaser.Math.Clamp(p.vx / 40, -5, 5), pop = 1 + this.morph * 0.25;
     this.halo.setPosition(x, y).setTint(FORM_COLOR[p.form]).setAlpha((this.sunk ? 0.75 : 0.32) + this.morph * 0.25).setScale(1.7 + this.morph);
     this.mist.forEach((m) => m.setVisible(p.form === 'steam'));
-    const solid = p.form !== 'steam', n = this.painted;
+    const solid = p.form !== 'steam', n = `_${this.coat}`;
     this.body.setVisible(p.form === 'ice');
     this.slices.forEach((q) => q.setVisible(p.form === 'water'));
-    let eyeY = y - 1, eye = 0x0e2430;
+    let eyeY = y - 1, eye = this.worn.eyes ? num(this.worn.eyes) : 0x0e2430;
     // Highlights slide across the body as Nim moves through the room, like the reflection of a fixed light.
     const gx = -((x / sim.room.w) * 2 - 1) * 5 - lean * 0.5, gy = -((y / sim.room.h) * 2 - 1) * 2.5;
 
@@ -865,7 +900,7 @@ export class WorldScene extends Phaser.Scene {
           .setScale((i === 0 ? 0.42 : 0.25) * pop).setAlpha((i === 0 ? 0.95 : 0.7) * left);
       });
       g.fillStyle(0xffffff, 0.55 * left).fillEllipse(x - 5 + gx, y - 7 + gy, 8, 4);
-      eye = 0x5a2c3a;
+      if (!this.worn.eyes) eye = this.worn === SKINS.dew ? 0x5a2c3a : num(this.worn.line);
     }
     // faint reflection on the ground
     this.mirror.setVisible(solid && p.grounded);
@@ -876,6 +911,7 @@ export class WorldScene extends Phaser.Scene {
     const ex = x + this.look.x + (p.form === 'water' ? this.bend.v * 0.12 : 0), ey = eyeY + this.look.y;
     g.fillStyle(eye).fillEllipse(ex - 3.8, ey, 3, blink).fillEllipse(ex + 3.8, ey, 3, blink);
     this.drawPowers(x, y, t);
+    this.drawScent(x, y, t);
   }
 
   /** Maddler, visible while he speaks. The broken ring behind him is the circle of water he stopped. */

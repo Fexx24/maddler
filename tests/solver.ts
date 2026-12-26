@@ -24,7 +24,7 @@ const keyOf = (s: Sim, coarse = false) => {
   return `${s.room.id}|${Math.floor(p.x / cell)}|${Math.floor(p.y / cell)}|${Math.round(p.vx / vx)}|${Math.round(p.vy / vy)}|${p.form}|` +
     `${p.form === 'steam' ? Math.round(p.steamLeft * 2) : ''}|${p.jumpHeld ? 1 : 0}${p.steamReady ? 1 : 0}${p.fresh ? 1 : 0}${p.guard ? 1 : 0}${p.grip < 0 ? '' : `g${p.grip}`}|${p.stomping ? 1 : 0}${p.burst > 0 ? Math.ceil(p.burst * 4) : p.rest > 0 ? 'r' : ''}|` +
     `${more}|${doneId(s.progress.done)}|${thingsId(s.progress.things)}|${s.progress.abilities.length}|${s.boss.index}${s.boss.cooldown > 0 ? 'c' : ''}` +
-    (s.duel ? `|${s.duel.phase}${s.duel.step}${s.duel.lives}${s.duel.done}${s.duel.flames}${s.duel.round}${s.duel.shown}${Math.floor(s.duel.t / (STEP * HOLD * 2))}${s.duel.shades.map((h) => `/${h.x >> 5},${h.y >> 5}`)}` : '');
+    (s.duel ? `|${s.duel.phase}${s.duel.step}${s.duel.lives}${s.duel.out}${s.duel.round}${s.duel.shown}${s.duel.ghosts.map((h) => `g${h.form[0]}${h.x >> 5},${h.y >> 5}`)}${s.duel.embers.map((h) => `e${h.to}`)}${s.duel.icicles.map((h) => `i${h.x >> 4},${h.y >> 5}`)}${Math.floor(s.duel.t / (STEP * HOLD * 2))}${s.duel.shades.map((h) => `/${h.x >> 5},${h.y >> 5}`)}` : '');
 };
 
 const ACTIONS: Input[] = [];

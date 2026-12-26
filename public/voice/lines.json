@@ -50,7 +50,17 @@
   "answer2": "Sag es mir. Bitte.",
   "end3": "Drei Kammern, drei Siegel. Jede hält die andere fest. So wollte ich es: Nichts bewegt sich, weil sich nichts bewegt.",
   "end4": "Alle drei gebrochen. Dann komm herein, Nim. Ich bin müde. Aber leicht mache ich es dir nicht.",
-  "ice5": "Hörst du es tropfen? So klingt ein Gedanke, der auftaut. Einer nach dem anderen. Und ich kann keinen davon aufhalten."
+  "ice5": "Hörst du es tropfen? So klingt ein Gedanke, der auftaut. Einer nach dem anderen. Und ich kann keinen davon aufhalten.",
+  "hunt": "Meine Geister vergessen niemanden.",
+  "storm2": "Du stehst noch? Dann alles noch einmal, und schlimmer!",
+  "ask6": "Ich wachse am Dachrand nach unten und fürchte den Mittag.",
+  "ask7": "Man sieht dich durch mich nur halb, und wer mich greift, hält nichts.",
+  "ask8": "Ich spiegle den Himmel, bis ein Kiesel ihn in Ringe schlägt.",
+  "ask9": "Bei Kälte komme ich aus deinem Mund und sage doch kein Wort.",
+  "ask10": "Ich sprenge den Fels, in den ich geschlichen bin.",
+  "ask11": "Ich trage dich, wenn du liegst, und verschlinge dich, wenn du stehst.",
+  "ask12": "Ich zog die schwersten Züge und war doch leichter als die Luft.",
+  "ask13": "Ich baue Brücken über Nacht, und kein Hammer hat geschlagen."
  },
  "en": {
   "hello": "A drop that walks? How untidy. Tell me, what passes through every door that is not a door?",
@@ -103,6 +113,16 @@
   "answer2": "Tell me. Please.",
   "end3": "Three chambers, three seals. Each one holds the others still. That is how I wanted it: nothing moves, because nothing moves.",
   "end4": "All three are broken. Then come in, Nim. I am tired. But I will not make it easy for you.",
-  "ice5": "Do you hear it dripping? That is the sound of a thought thawing. One after another. And I cannot hold back a single one."
+  "ice5": "Do you hear it dripping? That is the sound of a thought thawing. One after another. And I cannot hold back a single one.",
+  "hunt": "My ghosts forget no one.",
+  "storm2": "Still standing? Then all of it again, and worse!",
+  "ask6": "I grow downward from the roof and fear the noon.",
+  "ask7": "Through me you are only half seen, and whoever grasps me holds nothing.",
+  "ask8": "I mirror the sky until a pebble breaks it into rings.",
+  "ask9": "In the cold I come out of your mouth, and yet I say no word.",
+  "ask10": "I split the rock I crept into.",
+  "ask11": "I carry you when you lie down and swallow you when you stand.",
+  "ask12": "I pulled the heaviest trains and was still lighter than air.",
+  "ask13": "I build bridges overnight, and no hammer has struck."
  }
 }

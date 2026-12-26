@@ -3,9 +3,9 @@ import '@fontsource/alegreya/latin-400-italic.css';
 import '@fontsource/alegreya/latin-500.css';
 import Phaser from 'phaser';
 import { currentChapter, mend, replay } from './core/chapters';
-import { attackOf } from './core/duel';
+import { attackOf, questionOf } from './core/duel';
 import { CHAPTERS, type Chapter } from './data/chapters';
-import { newProgress, type Checkpoint } from './core/progress';
+import { gainSkin, newProgress, type Checkpoint } from './core/progress';
 import { inView, propped, shots, type Shot } from './core/reveal';
 import { Sim, type SimEvent } from './core/sim';
 import { HALF } from './core/tuning';
@@ -45,7 +45,7 @@ ui.onPause = (paused) => {
 function interact() {
   const o = sim.nearby();
   if (!o || ui.open) return;
-  if (o.type === 'shop') ui.shop(sim.progress, persist);
+  if (o.type === 'shop') ui.shop(sim.progress, () => { if (scene.wears !== sim.progress.skin) scene.dress(); persist(); });
   else ui.story([ui.t.tablets[String(o.props.key)]]);
 }
 
@@ -86,7 +86,7 @@ function enterChapter(c: Chapter, again: boolean) {
   persist();
 }
 
-const actions: MenuActions = { world, well: backToWell, changed: persist, guide: (back) => ui.guide(sim.progress.abilities, { back }), enter: enterChapter };
+const actions: MenuActions = { world, well: backToWell, changed: persist, dressed: () => { scene.dress(); persist(); }, guide: (back) => ui.guide(sim.progress.abilities, { back }), enter: enterChapter };
 
 controls.onCommand = (c) => {
   if (ui.scene) {
@@ -109,20 +109,22 @@ function finish(c: Chapter) {
   ui.hush();
   persist();
   prepare(Object.keys(ui.t.spoken).filter((k) => k.startsWith(c.id)));
-  ui.story(ui.t.endings[c.id], () => ui.chapters(p, next, actions, () => ui.close()), c.id);
+  const overview = () => ui.chapters(p, next, actions, () => ui.close()), present = c.id === 'question' && !p.skins.includes('smoke');
+  if (present) { gainSkin(p, 'smoke'); scene.dress(); persist(); }
+  ui.story(ui.t.endings[c.id], () => { if (present) ui.reward(ui.t.ui.gotSkin, ...ui.t.skins.smoke, 'skin smoke', overview); else overview(); }, c.id);
 }
 
 /** Maddler announces what comes next in the last fight. It never stops the game. */
 function announce(at: 'next' | 'begin' | 'phase') {
   const d = sim.duel;
   if (!d) return;
-  const now = attackOf(d), t = ui.t.duel, note = t.notes[now.kind === 'answer' && now.rounds > 1 ? 'twice' : now.kind];
+  const now = attackOf(d), t = ui.t.duel, note = t.notes[now.kind === 'answer' && now.heart ? 'heart' : now.kind === 'answer' && now.rounds > 1 ? 'twice' : now.kind];
   if (at === 'phase') { // the new round starts with a pause of its own
     if (now.kind === 'answer') void ui.voice(t.answer[d.step], { clip: `answer${d.step}`, sticky: true, note });
-    else void ui.voice(t.storm, { clip: 'storm', sticky: true });
-  } else if (now.kind === 'ask' && at === 'next') void ui.voice(t.ask[d.step], { clip: `ask${d.step}`, sticky: true, note: d.step < 2 ? note : undefined });
+    else { const clip = d.phase === 1 ? 'storm' : 'storm2'; void ui.voice(t[clip], { clip, sticky: true }); }
+  } else if (now.kind === 'ask' && at === 'next') { const n = questionOf(d); void ui.voice(t.ask[n], { clip: `ask${n}`, sticky: true, note: d.asked < 2 ? note : undefined }); }
   else if (now.kind === 'answer' && at === 'next') void ui.voice(t.answer[d.step], { clip: `answer${d.step}`, sticky: true, note });
-  else if (at === 'begin' && now.kind !== 'ask' && now.kind !== 'answer') void ui.voice(t[now.kind], { clip: now.kind, sticky: true, note: d.step < 3 ? note : undefined });
+  else if (at === 'begin' && now.kind !== 'ask' && now.kind !== 'answer') void ui.voice(t[now.kind], { clip: now.kind, sticky: true, note });
 }
 
 document.getElementById('prompt')!.addEventListener('click', interact);
@@ -199,14 +201,17 @@ function onEvent(e: SimEvent) {
       if (e.what === 'next' || e.what === 'begin' || e.what === 'phase') announce(e.what);
       if (e.what === 'hurt' || e.what === 'lost') sfx.hurt();
       if (e.what === 'strike') sfx.strike();
-      if (e.what === 'round') sfx.switch();
-      if (e.what === 'douse') sfx.steam();
+      if (e.what === 'round' || e.what === 'piece') sfx.switch();
+      if (e.what === 'douse' || e.what === 'catch' || e.what === 'pop') sfx.steam();
+      if (e.what === 'flare') sfx.burn();
+      if (e.what === 'crash') sfx.break();
+      if (e.what === 'guard') sfx.guard();
       if (e.what === 'over') setTimeout(() => finish(CHAPTERS[CHAPTERS.length - 1]), 1600);
       break;
     case 'room': document.body.style.background = themeOf(sim.room).ink; ui.hush(); break;
     case 'ability': ui.reward(t.ui.gotAbility, ...t.abilities[e.ability]); break;
     case 'chest':
-      if (e.slot) { ui.reward(t.ui.gotSlot, ...t.shop.slot, 'slot'); break; }
+      if (e.slot) { ui.reward(t.ui.gotSlot, ...t.slot, 'slot'); break; }
       if (e.card) ui.reward(t.ui.gotCard, ...t.cards[e.card], e.card);
       else { sfx.reward(); ui.toast(`${t.ui.gotCoins}: ${e.coins}`); }
       break;
@@ -221,7 +226,7 @@ function onEvent(e: SimEvent) {
 function prepareRoom() {
   const t = ui.t, names = sim.of('voice').map((o) => String(o.props.key));
   if (sim.riddles.length) names.push('wrong', ...t.riddles.map((_, i) => `riddle${i}`));
-  if (sim.of('duel').length) names.push('heat', 'wind', 'flood', 'storm', ...t.duel.ask.map((_, i) => `ask${i}`), ...t.duel.answer.map((_, i) => `answer${i}`));
+  if (sim.of('duel').length) names.push('heat', 'wind', 'flood', 'hunt', 'storm', 'storm2', 'lost', ...t.duel.ask.map((_, i) => `ask${i}`), ...t.duel.answer.map((_, i) => `answer${i}`));
   prepare(names);
 }
 
@@ -260,7 +265,7 @@ const hooks: Hooks = {
     if (lesson === 0 && Math.abs(sim.player.vx) > 100) learn('move');
     ui.hint(ui.open || ui.speaking ? undefined : LESSON[lesson]);
     const near = started && !ui.open && !ui.scene ? sim.nearby() : undefined;
-    ui.hud(sim.progress.coins, sim.player.form, near && (near.type === 'shop' ? 'trade' : 'read'), sim.progress.abilities, sim.duel?.lives);
+    ui.hud(sim.progress.coins, sim.player.form, near && (near.type === 'shop' ? 'trade' : 'read'), sim.progress.abilities, sim.duel?.lives, sim.duel?.full);
   },
 };
 

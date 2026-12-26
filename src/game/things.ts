@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { attackOf, EDGE, flameAt, FLAMES, floodOf, gustOf, WARN, waveOf } from '../core/duel';
+import { attackOf, EDGE, emberAt, firesOf, floodOf, HANG, heartOf, PHASES, signsOf, spotAt, WARN, windOf } from '../core/duel';
 import type { Body } from '../core/bodies';
 import { T, type Room, type RoomObject } from '../core/room';
 import type { Form, Sim } from '../core/sim';
@@ -281,60 +281,100 @@ export function drawChase(y: number, sim: Sim, l: Layers, k: Look) {
 
 // --- the last fight ---------------------------------------------------------
 
-const wave = (g: G, x: number, y: number, r: number, color: number, a: number) => {
-  for (const [w, k] of [[34, 0.12], [18, 0.22], [7, 0.8]]) g.lineStyle(w, color, a * k).strokeCircle(x, y, Math.max(1, r));
-};
+/** What water, ice and steam look like as a sign: a drop, a crystal, a cloud. Told apart by shape, not only by colour. */
+function symbol(g: G, form: Form, x: number, y: number, r: number, a = 1) {
+  g.fillStyle(FORM_COLOR[form], a);
+  if (form === 'water') {
+    const pts = [V(x, y - r * 1.25)];
+    for (let i = -2; i <= 14; i++) { const q = (i / 12) * Math.PI; pts.push(V(x + Math.cos(q) * r * 0.78, y + r * 0.2 + Math.sin(q) * r * 0.78)); }
+    g.fillPoints(pts, true);
+  } else if (form === 'ice') {
+    const pts = Array.from({ length: 6 }, (_, i) => V(x + Math.sin((i * Math.PI) / 3) * r, y - Math.cos((i * Math.PI) / 3) * r));
+    g.fillPoints(pts, true).lineStyle(1.5, 0x4d86a8, a * 0.8);
+    for (let i = 0; i < 6; i += 2) g.lineBetween(x, y, pts[i].x, pts[i].y);
+  } else for (const [dx, dy, q] of [[-0.6, 0.25, 0.5], [0, -0.2, 0.66], [0.62, 0.2, 0.52], [0, 0.4, 0.5]]) g.fillCircle(x + dx * r, y + dy * r, q * r);
+  g.fillStyle(0xffffff, a * 0.75).fillCircle(x - r * 0.28, y - r * 0.2, r * 0.17);
+}
 
-/** Centre from which his waves start, the same as in core/duel.ts. */
-export const heart = (a: RoomObject) => ({ x: a.x + a.w / 2, y: a.y + a.h * 0.42 });
+function flame(f: G, x: number, y: number, h: number, r: number, t: number, n: number, a: number) {
+  for (let i = 0; i < n; i++) {
+    const q = (t * (0.9 + (i % 3) * 0.25) + i / n) % 1;
+    f.fillStyle([0xd8432b, 0xf08a3c, 0xffd47a][i % 3], a * (1 - q * 0.7)).fillCircle(x + Math.sin(i * 1.9 + t * 5) * r * 0.85 * (1 - q * 0.6), y - q * h, (1 - q) * r + 1);
+  }
+}
+
+/** Centre of his ring. */
+export const heart = heartOf;
 
 export function drawDuel(sim: Sim, l: Layers, k: Look) {
   const d = sim.duel, a = sim.of('duel')[0];
   if (!d || !a) return;
   const g = l.shine, f = l.front, now = attackOf(d), { x: cx, y: cy } = heart(a), t = k.t, floor = a.y + a.h;
   if (!now) return;
-  if ((now.kind === 'ask' || now.kind === 'answer') && d.t > 0 && d.t < now.time && !d.done) {
+  // The stopped circle of water around him: every attack that is won lets another piece of it flow.
+  const all = PHASES[d.phase].length, piece = (Math.PI * 2) / all;
+  for (let i = 0; i < all; i++) {
+    const from = -Math.PI / 2 + i * piece + 0.05, to = from + piece - 0.1, won = i < d.step, here = i === d.step;
+    f.lineStyle(9, 0x0a0814, 0.55).beginPath().arc(cx, cy, 168, from, to).strokePath();
+    f.lineStyle(won ? 5 : 2.5, won ? ON : 0x8d9ad0, won ? 0.95 : here ? 0.5 + Math.sin(t * 4) * 0.25 : 0.4).beginPath().arc(cx, cy, 168, from, to).strokePath();
+    if (won) { const q = from + ((t * 0.35 + i * 0.3) % 1) * (to - from); g.fillStyle(0xffffff, 0.8).fillCircle(cx + Math.cos(q) * 168, cy + Math.sin(q) * 168, 4); }
+  }
+  if ('time' in now && d.t > 0 && d.t < now.time) {
     // a circle closes around him: when it is gone, the time is up
-    const left = 1 - d.t / now.time, hot = now.time - d.t < 1.2;
+    const left = 1 - d.t / now.time, hot = now.time - d.t < 1.6;
     f.lineStyle(5, 0x0a0814, 0.5).strokeCircle(cx, cy, 152).lineStyle(4, hot ? 0xff9a6b : 0xffe2b0, 0.95);
     f.beginPath().arc(cx, cy, 152, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left).strokePath();
   }
-  if (now.kind === 'answer') (['water', 'ice', 'steam'] as Form[]).forEach((form, i) => {
-    const x = cx + (i - 1) * 46, y = cy + 178, on = d.shown.includes(form);
-    f.fillStyle(0x0a0814, 0.7).fillCircle(x, y, 15).lineStyle(2.5, FORM_COLOR[form], 1).strokeCircle(x, y, 13);
-    if (on) f.fillStyle(FORM_COLOR[form]).fillCircle(x, y, 9.5).fillStyle(0xffffff, 0.8).fillCircle(x - 3, y - 3, 2.4);
-  });
-  if (now.kind === 'answer' && now.rounds > 1) for (let i = 0; i < now.rounds; i++) { // one light per round
-    const x = cx + (i - (now.rounds - 1) / 2) * 22, y = cy + 206;
+
+  // where the answers and the pieces of the ring wait; already faintly visible while he speaks
+  const open = d.t >= 0;
+  for (const s of signsOf(d, a)) {
+    const y = s.y + Math.sin(t * 2 + s.x) * 3, big = s.form === 'any', r = big ? 30 : 19, a2 = open ? 1 : 0.4;
+    g.fillStyle(big ? 0xffe2b0 : FORM_COLOR[s.form as Form], (open ? 0.2 : 0.08) + Math.sin(t * 4) * 0.04).fillCircle(s.x, y, r + 13);
+    f.fillStyle(0x0a0814, 0.75 * a2).fillCircle(s.x, y, r).lineStyle(2.5, big ? 0xffe2b0 : FORM_COLOR[s.form as Form], a2);
+    if (now.kind === 'answer') f.beginPath().arc(s.x, y, r, t * 0.8 + s.x, t * 0.8 + s.x + 4.2).strokePath(); // broken, like his ring
+    else f.strokeCircle(s.x, y, r);
+    if (!big) symbol(f, s.form as Form, s.x, y, 10.5, a2);
+    else (['water', 'ice', 'steam'] as Form[]).forEach((form, i) => symbol(f, form, s.x + Math.cos(t + i * 2.094) * 14, y + Math.sin(t + i * 2.094) * 14, 7));
+  }
+  if (now.kind === 'answer') for (let i = 0; i < now.rounds + (now.heart ? 1 : 0); i++) { // one light per round
+    const x = cx + (i - (now.rounds + (now.heart ? 1 : 0) - 1) / 2) * 22, y = cy + 190;
     f.fillStyle(0x0a0814, 0.7).fillCircle(x, y, 8).lineStyle(2, 0xffe2b0, 0.9).strokeCircle(x, y, 6.5);
     if (i < d.round) f.fillStyle(0xffe2b0).fillCircle(x, y, 4.4);
   }
-  const r = waveOf(d);
-  if (r !== undefined && r < 900) wave(g, cx, cy, r, 0xffc27a, Math.max(0, 1 - r / 900));
 
-  if (now.kind === 'heat') FLAMES.forEach((_, i) => {
-    if (d.flames.includes(i) || d.t < 0) return;
-    const p = flameAt(a, i), warm = d.t < WARN.heat, left = Math.max(0, (7.5 - d.t) / (7.5 - WARN.heat)), h = warm ? 12 : 74;
-    for (let n = 0; n < (warm ? 5 : 13); n++) {
-      const q = (t * (0.9 + (n % 3) * 0.25) + n / 13) % 1;
-      f.fillStyle([0xd8432b, 0xf08a3c, 0xffd47a][n % 3], (warm ? 0.5 : 0.85) * (1 - q * 0.7)).fillCircle(p.x + Math.sin(n * 1.9 + t * 5) * 13 * (1 - q * 0.6), p.y - 3 - q * h, (1 - q) * (warm ? 6 : 15) + 1);
+  if (now.kind === 'heat' && d.t > 0) {
+    const warm = d.t < WARN.heat;
+    for (const i of firesOf(d)) {
+      const p = spotAt(a, i);
+      flame(f, p.x, p.y + 12, warm ? 12 : 66, warm ? 6 : 14, t + i, warm ? 5 : 22, warm ? 0.5 : 0.8);
+      g.fillStyle(0xff7a3c, warm ? 0.12 : 0.2).fillCircle(p.x, p.y - 6, warm ? 30 : 50 + Math.sin(t * 9 + i) * 4);
     }
-    g.fillStyle(0xff7a3c, warm ? 0.12 : 0.2).fillCircle(p.x, p.y - 24, warm ? 34 : 62 + Math.sin(t * 9 + i) * 4);
-    if (!warm) { f.lineStyle(4, 0x0a0814, 0.5).strokeCircle(p.x, p.y - 100, 9).lineStyle(3, left < 0.25 ? 0xff6b4a : 0xffe2b0).beginPath().arc(p.x, p.y - 100, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left).strokePath(); }
-  });
+    for (const e of d.embers) {
+      const p = emberAt(a, e), to = spotAt(a, e.to);
+      f.lineStyle(2, 0xffb066, 0.4 + Math.sin(t * 16) * 0.3).strokeEllipse(to.x, to.y + 14, 34, 9); // where it will land
+      for (let n = 5; n >= 0; n--) { const q = emberAt(a, { ...e, t: Math.max(0, e.t - n * 0.035) }); f.fillStyle(n ? 0xf08a3c : 0xffe08a, 1 - n * 0.16).fillCircle(q.x, q.y, 9 - n * 1.1); }
+      g.fillStyle(0xff9a4c, 0.3).fillCircle(p.x, p.y, 24);
+    }
+  }
 
   const left = a.x - TILE, right = a.x + a.w + TILE; // the arena ends one tile before the walls
   if (now.kind === 'wind' && d.t > 0) {
-    const gust = gustOf(d), soon = d.t < WARN.wind, n = soon ? 10 : 34;
+    const { dir, blows } = windOf(d), soon = !blows, n = soon ? 12 : 34;
     for (let i = 0; i < n; i++) {
-      const q = (t * (soon ? 0.5 : 1.5) + i * 0.7549) % 1, y = a.y + ((i * 0.5698) % 1) * a.h, x = now.dir > 0 ? a.x + q * a.w : a.x + (1 - q) * a.w, len = (soon ? 26 : 88) * -now.dir;
+      const q = (t * (soon ? 0.5 : 1.5) + i * 0.7549) % 1, y = a.y + ((i * 0.5698) % 1) * a.h, x = dir > 0 ? a.x + q * a.w : a.x + (1 - q) * a.w, len = (soon ? 26 : 88) * -dir;
       f.lineStyle(soon ? 1.4 : 2.2, 0xe6ddff, Math.sin(q * Math.PI) * (soon ? 0.4 : 0.6)).lineBetween(x, y, x + len, y + Math.sin(i) * 3);
     }
-    const deadly = gust !== 0;
+    const deadly = blows;
     for (const s of [0, 1]) for (let i = 0; i < 9; i++) { // thorns of smoke on both walls
       const y = a.y + (i + 0.5) * (a.h / 9), x = s ? right : left, reach = TILE + (EDGE - 8) * Math.min(1, d.t / WARN.wind) * (0.8 + Math.sin(t * 4 + i * 1.7) * 0.2);
       f.fillStyle(0x120d26, deadly ? 0.95 : 0.6).fillTriangle(x, y - 26, x, y + 26, x + (s ? -reach : reach), y + Math.sin(t * 3 + i) * 7);
       if (deadly) f.lineStyle(1.6, 0xb08bff, 0.8).lineBetween(x, y - 26, x + (s ? -reach : reach), y + Math.sin(t * 3 + i) * 7);
+    }
+    for (const c of d.icicles) {
+      const x = c.x + (c.t < HANG ? Math.sin(t * 60) * 1.6 : 0);
+      if (c.t < HANG) f.fillStyle(0xcfe9f6, 0.1 + (c.t / HANG) * 0.16).fillRect(c.x - 8, c.y, 16, floor - c.y); // where it will fall
+      f.fillStyle(0x2c5876).fillTriangle(x - 10, c.y - 20, x + 10, c.y - 20, x, c.y + 19).fillStyle(0xbfe2f4).fillTriangle(x - 7, c.y - 18, x + 7, c.y - 18, x, c.y + 14).fillStyle(0xffffff, 0.9).fillTriangle(x - 5, c.y - 17, x - 1, c.y - 17, x - 1, c.y + 6);
     }
   }
 
@@ -350,10 +390,25 @@ export function drawDuel(sim: Sim, l: Layers, k: Look) {
     }
   }
 
+  for (const h of d.ghosts) {
+    // The sign on its chest shows which form beats it.
+    const come = Math.min(1, Math.max(0, 1 + h.t / 0.9)), y = h.y + Math.sin(t * 3 + h.x / 60) * 3, face = Math.sign(sim.player.x - h.x) || 1;
+    if (h.form === 'water') flame(f, h.x, y + 12, 50, 15 * come, t, 20, 0.85);
+    else if (h.form === 'steam') {
+      for (let i = 0; i < 7; i++) { const q = (i / 7) * Math.PI * 2 + t * 0.8, r = (i % 2 ? 17 : 24) * come; f.fillStyle(i % 2 ? 0x8fc4e2 : 0xe4f5fd, 0.9).fillTriangle(h.x + Math.cos(q - 0.35) * 9, y + Math.sin(q - 0.35) * 9, h.x + Math.cos(q + 0.35) * 9, y + Math.sin(q + 0.35) * 9, h.x + Math.cos(q) * r, y + Math.sin(q) * r); }
+      f.fillStyle(0xbfe2f4).fillCircle(h.x, y, 13 * come);
+    } else for (let i = 0; i < 9; i++) { const q = t * 1.3 + i * 0.7; f.fillStyle(i % 2 ? 0xd9d4ea : 0xb3a9cc, 0.42 * come).fillCircle(h.x + Math.cos(q) * 11, y + Math.sin(q * 1.4) * 9, 13 - (i % 3) * 2); }
+    g.fillStyle(h.form === 'water' ? 0xff7a3c : h.form === 'steam' ? 0x9fdcff : 0xcabfff, 0.18 * come).fillCircle(h.x, y, 38);
+    f.fillStyle(0x0a0814, 0.85 * come).fillCircle(h.x, y + 1, 11.5);
+    symbol(f, h.form, h.x, y + 1.5, 7.5, come);
+    f.fillStyle(0xfff3cf, come).fillEllipse(h.x - 6 + face * 2, y - 14, 4, 6).fillEllipse(h.x + 6 + face * 2, y - 14, 4, 6);
+  }
+
   for (const s of d.shades) {
     for (let i = 0; i < 7; i++) { const b = t * 1.7 + i * 0.9; f.fillStyle(i % 3 ? 0x0f0b20 : 0x352a63, 0.55).fillCircle(s.x + Math.cos(b) * 8, s.y + Math.sin(b * 1.3) * 7, 10 - (i % 3)); }
-    g.fillStyle(0x8f6bff, 0.13).fillCircle(s.x, s.y, 27);
+    g.fillStyle(0x8f6bff, 0.24).fillCircle(s.x, s.y, 28);
+    f.lineStyle(1.8, 0xb79bff, 0.75).strokeCircle(s.x, s.y, 17 + Math.sin(t * 5 + s.x) * 1.2);
     const e = Math.atan2(sim.player.y - s.y, sim.player.x - s.x);
-    f.fillStyle(0xffd99a).fillEllipse(s.x - 4 + Math.cos(e) * 2, s.y + Math.sin(e) * 2, 3, 5).fillEllipse(s.x + 4 + Math.cos(e) * 2, s.y + Math.sin(e) * 2, 3, 5);
+    f.fillStyle(0xffd99a).fillEllipse(s.x - 4 + Math.cos(e) * 2, s.y + Math.sin(e) * 2, 4, 6.5).fillEllipse(s.x + 4.5 + Math.cos(e) * 2, s.y + Math.sin(e) * 2, 4, 6.5);
   }
 }
