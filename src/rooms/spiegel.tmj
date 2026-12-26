@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 40, "height": 26, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 24, "properties": [{"name": "theme", "type": "string", "value": "glacier"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 40, "height": 26, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 25, "properties": [{"name": "theme", "type": "string", "value": "glacier"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 40, "height": 26, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -30,8 +30,7 @@
 {"id": 2, "name": "objects", "type": "objectgroup", "draworder": "topdown", "x": 0, "y": 0, "opacity": 1, "visible": true, "objects": [
 {"id": 23, "name": "", "type": "voice", "x": 1152, "y": 64, "width": 32, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "ice3"}]}, 
 {"id": 1, "name": "", "type": "sun", "x": 960, "y": 64, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "dir", "type": "string", "value": "down"}, {"name": "when", "type": "string", "value": "glacier:sun"}]}, 
-{"id": 2, "name": "", "type": "well", "x": 1184, "y": 736, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
-{"id": 17, "name": "", "type": "well", "x": 192, "y": 736, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
+{"id": 24, "name": "", "type": "well", "x": 1184, "y": 736, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 22, "name": "", "type": "well", "x": 1216, "y": 128, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 3, "name": "b", "type": "plate", "x": 672, "y": 248.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 18, "name": "", "type": "lift", "x": 992, "y": 768, "width": 96, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "up"}, {"name": "dx", "type": "int", "value": 0}, {"name": "dy", "type": "int", "value": -18}, {"name": "speed", "type": "int", "value": 90}]}, 

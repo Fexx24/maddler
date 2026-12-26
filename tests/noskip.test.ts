@@ -8,5 +8,5 @@ describe('puzzles cannot be skipped', () => {
   it('schmiede needs ice against the wind', () =>
     expect(run({ room: 'schmiede', col: 3, row: 14, noWell: true }, reach('kaelte'), ['water', 'steam'])).toBe('impossible'));
   it('markt floor needs the stomp ability', () =>
-    expect(run({ room: 'markt', col: 9, row: 14, energy: 1 }, reach('tiefe'), ['ice'])).toBe('impossible'));
+    expect(run({ room: 'markt', col: 9, row: 14 }, reach('tiefe'), ['ice'])).toBe('impossible'));
 });

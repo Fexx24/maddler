@@ -19,12 +19,6 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
 #coinsWrap { display: flex; align-items: center; gap: 8px; }
 #coinsWrap i { width: 14px; height: 14px; border-radius: 50%; background: var(--gold); }
 .paused :is(#hud, #menuButton, #touch, #prompt, #hint) { visibility: hidden; }
-#sparks { display: flex; gap: 3px; margin-top: 8px; }
-#sparks i, .stars i { width: 22px; height: 22px; display: block; color: #ffe9a8; }
-.touch #sparks { gap: 2px; }
-.touch #sparks i { width: 19px; height: 19px; } /* five of them fit beside the picture */
-#sparks svg, .stars svg { width: 100%; height: 100%; stroke-width: 1.5; opacity: .55; }
-#sparks .full svg, .stars .full svg { fill: currentColor; opacity: 1; }
 #lives { display: flex; gap: 3px; margin-top: 7px; color: #8fe4dd; }
 #lives i { width: 20px; height: 22px; display: block; }
 #lives svg { width: 100%; height: 100%; opacity: .5; }
@@ -33,8 +27,6 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
 #skill { display: block; margin-top: 8px; font-size: 17px; font-weight: 400; }
 #skill kbd { font: inherit; padding: 0 7px; margin-right: 3px; border: 1px solid rgb(239 230 212 / .6); border-radius: 4px; }
 .touch #skill { display: none; }
-#sparks.shake { animation: shake .45s; }
-@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 /* Messages stay in the upper part of the picture: Nim is almost always near the floor. */
 #hint { position: fixed; left: 50%; top: calc(var(--t) + 4px); transform: translateX(-50%); width: max-content; max-width: min(600px, 100vw - 300px); margin: 0; padding: 8px 18px;
   background: var(--paper); color: var(--ink); border-radius: 6px; font-size: 18px; line-height: 1.25; text-align: center; text-wrap: balance; opacity: 0; transition: opacity .3s; pointer-events: none; }
@@ -85,7 +77,6 @@ body:not(.touch):has(#prompt:not([hidden])) #toast { top: calc(var(--t) + 128px)
 #touch .water { color: var(--water); } #touch .ice { color: var(--ice); } #touch .steam { color: var(--steam); }
 #touch .current { background: currentColor; border-color: currentColor; }
 #touch .current svg { stroke: var(--ink); }
-#touch .empty { opacity: .4; }
 #touch .skill { box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px currentColor; }
 
 #panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; overflow: auto; touch-action: pan-y;
@@ -183,13 +174,11 @@ body:not(.touch):has(#prompt:not([hidden])) #toast { top: calc(var(--t) + 128px)
 #panel.guide .skill { margin-top: 7px; padding-top: 7px; border-top: 1px solid rgb(239 230 212 / .22); }
 #panel.guide .skill b { font-weight: 500; color: #ffe9a8; }
 #panel.guide > .primary { position: sticky; bottom: 0; }
-#panel .cost { display: flex; align-items: center; gap: 22px; width: min(900px, 100%); text-align: left; }
-#panel .cost h3 { margin-top: 0; }
-#panel .cost p { max-width: 44em; }
-#panel .owned { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
-#panel .owned i { width: 26px; height: 26px; color: #ffe9a8; }
-.stars { display: flex; flex: none; gap: 4px; }
-.stars i { width: 34px; height: 34px; }
+#panel .more { display: flex; align-items: center; gap: 22px; width: min(900px, 100%); text-align: left; }
+#panel .more .piece { flex: none; width: 58px; color: #8ff0ea; filter: drop-shadow(0 0 7px #63d6d2aa); }
+#panel .more .piece svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+#panel .more h3 { margin-top: 0; }
+#panel .more p { max-width: 44em; }
 
 #rotate { display: none; position: fixed; inset: 0; place-items: center; padding: 32px; background: var(--ink); font-size: 24px; text-align: center; }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid; } }

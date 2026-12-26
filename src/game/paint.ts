@@ -280,43 +280,98 @@ function thorns(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, ran
   g.stroke();
 }
 
-/** A copper pipe with a dark inside, so that steam stays visible while it passes. Collars mark its open ends. */
+/** An old copper pipe, cut open so that steam stays visible while it passes: dull metal, green where rain ran down, flanges with rivets. */
 function pipe(g: CanvasRenderingContext2D, room: Room, x: number, y: number) {
   const at = (dx: number, dy: number) => { const c = x + dx, r = y + dy; return c < 0 || r < 0 || c >= room.cols || r >= room.rows ? T.solid : room.tiles[r * room.cols + c]; };
-  const joined = (dx: number, dy: number) => at(dx, dy) === T.vent, px = x * TILE, py = y * TILE;
+  const joined = (dx: number, dy: number) => at(dx, dy) === T.vent, rand = rng(`${room.id}pipe${x},${y}`);
   const across = joined(-1, 0) || joined(1, 0) || (!joined(0, -1) && !joined(0, 1) && at(0, -1) === T.solid && at(0, 1) === T.solid);
+  const straight = across ? joined(-1, 0) && joined(1, 0) && !joined(0, -1) && !joined(0, 1) : joined(0, -1) && joined(0, 1);
   g.save();
-  g.translate(px + TILE / 2, py + TILE / 2);
-  g.fillStyle = '#1a1016e0';
+  g.translate(x * TILE + TILE / 2, y * TILE + TILE / 2);
+  // the back of the tube, darkest at its edges
+  g.save();
+  if (!across) g.rotate(Math.PI / 2);
+  const back = g.createLinearGradient(0, -11, 0, 11);
+  back.addColorStop(0, '#1a0c0c');
+  back.addColorStop(0.32, '#4c2a22');
+  back.addColorStop(0.5, '#613528');
+  back.addColorStop(0.75, '#3c201b');
+  back.addColorStop(1, '#170a0b');
+  g.fillStyle = back;
   g.fillRect(-16, -16, 32, 32);
-  const wall = (turn: number) => {
-    g.save();
-    g.rotate(turn);
-    const f = g.createLinearGradient(0, -17, 0, -10);
-    f.addColorStop(0, '#5d2f22');
-    f.addColorStop(0.35, '#e9a26c');
-    f.addColorStop(1, '#7c3f2a');
-    g.fillStyle = f;
-    g.fillRect(-16, -17, 32, 7);
-    g.fillStyle = '#2a1418';
-    g.fillRect(-3, -17, 6, 7); // seam
-    g.fillStyle = '#f7cda0';
-    g.fillRect(-1.5, -16.5, 1.4, 6);
-    g.restore();
+  for (let i = 0; i < 3; i++) if (rand() < 0.6) { // stains on the far side
+    g.fillStyle = alpha(rand() < 0.5 ? '#3f6f64' : '#1c0d0c', 0.16 + rand() * 0.16);
+    g.beginPath(); g.ellipse(-14 + rand() * 28, -7 + rand() * 14, 3 + rand() * 7, 1.5 + rand() * 3, 0, 0, Math.PI * 2); g.fill();
+  }
+  if (straight && (across ? x : y) % 4 === 0) { // the ring of the flange runs around behind the steam
+    g.fillStyle = '#1a0c0cb0'; g.fillRect(-5, -11, 10, 22);
+    g.fillStyle = '#8a523c70'; g.fillRect(-4, -11, 2, 22); g.fillRect(2, -11, 1.4, 22);
+  }
+  g.restore();
+  const metal = (from: number, to: number) => {
+    const f = g.createLinearGradient(0, from, 0, to);
+    f.addColorStop(0, '#2c1512');
+    f.addColorStop(0.25, '#7d4430');
+    f.addColorStop(0.42, '#b87352');
+    f.addColorStop(0.6, '#74402f');
+    f.addColorStop(1, '#25110f');
+    return f;
+  };
+  const patina = (px: number, py: number, w: number, h: number, a: number) => {
+    g.fillStyle = alpha(rand() < 0.6 ? '#5d9c8a' : '#86b8a2', a);
+    g.beginPath();
+    g.ellipse(px, py, w, h, 0, 0, Math.PI * 2);
+    g.fill();
+  };
+  const rivet = (px: number, py: number) => {
+    g.fillStyle = '#1f0f0e';
+    g.beginPath(); g.arc(px + 0.4, py + 0.5, 1.9, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#c98a66';
+    g.beginPath(); g.arc(px - 0.2, py - 0.3, 1.2, 0, Math.PI * 2); g.fill();
+  };
+  /** Two plates bolted together. `u` is the place along the wall. */
+  const flange = (u: number, w: number) => {
+    g.fillStyle = metal(-19, -8);
+    g.fillRect(u - w / 2, -19, w, 11);
+    g.fillStyle = '#1f0f0ecc';
+    g.fillRect(u - 0.5, -19, 1, 11);
+    for (let i = 0; i < 4; i++) patina(u + (rand() - 0.5) * w, -18 + rand() * 9, 1 + rand() * 2, 0.8 + rand() * 1.6, 0.4 + rand() * 0.3);
+    rivet(u - w / 4, -14); rivet(u + w / 4, -14);
   };
   const sides: [number, number, number][] = [[0, -1, 0], [1, 0, Math.PI / 2], [0, 1, Math.PI], [-1, 0, -Math.PI / 2]];
   for (const [dx, dy, turn] of sides) {
     if (joined(dx, dy)) continue;
-    if (at(dx, dy) === T.solid || (dx !== 0) !== across) { wall(turn); continue; }
-    // open end: collar and thin bars that only steam gets through
     g.save();
     g.rotate(turn);
-    g.fillStyle = '#7c3f2a';
-    g.fillRect(-17, -19, 5, 9);
-    g.fillRect(12, -19, 5, 9);
-    g.fillStyle = '#e9a26c';
-    for (const k of [-8, -3, 2, 7]) g.fillRect(k, -17, 1.4, 6);
+    if (at(dx, dy) === T.solid || (dx !== 0) !== across) {
+      g.fillStyle = metal(-17, -9);
+      g.fillRect(-16.5, -17, 33, 8);
+      // the green gathers in patches, more of it on the lower wall, where water stands
+      for (let i = 0; i < (dy > 0 ? 7 : 4); i++) if (rand() < 0.75) patina(-14 + rand() * 28, -16 + rand() * 6, 1.5 + rand() * 4.5, 0.7 + rand() * 1.5, 0.22 + rand() * 0.34);
+      g.fillStyle = '#1b0c0b99';
+      for (let i = 0; i < 2; i++) if (rand() < 0.5) g.fillRect(-15 + rand() * 26, -15 + rand() * 4, 2 + rand() * 6, 0.7); // scratches
+      if (straight && (across ? x : y) % 4 === 0) flange(0, 11);
+    } else {
+      // open end: a grille that only steam gets through
+      g.fillStyle = '#4a261d';
+      for (const k of [-8, -3, 2, 7]) g.fillRect(k - 0.4, -17, 2.4, 7);
+      g.fillStyle = '#a86a4b';
+      for (const k of [-8, -3, 2, 7]) g.fillRect(k, -17, 0.9, 7);
+    }
     g.restore();
+  }
+  // a wide collar around every open end
+  for (const [dx, dy, turn] of sides) {
+    if (joined(dx, dy) || at(dx, dy) === T.solid || (dx !== 0) !== across) continue;
+    for (const side of [-1, 1]) {
+      g.save();
+      g.rotate(turn);
+      g.translate(side * 14.5, -13);
+      g.rotate(side * Math.PI / 2);
+      g.translate(0, 14);
+      flange(0, 9);
+      g.restore();
+    }
   }
   g.restore();
 }

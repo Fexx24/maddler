@@ -39,7 +39,6 @@
 {"id": 1, "name": "", "type": "door", "x": 1344, "y": 736, "width": 32, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "question:water,question:ice,question:steam"}]}, 
 {"id": 2, "name": "", "type": "voice", "x": 32, "y": 736, "width": 32, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "end3"}]}, 
 {"id": 25, "name": "", "type": "voice", "x": 1248, "y": 736, "width": 64, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "end4"}, {"name": "when", "type": "string", "value": "question:water,question:ice,question:steam"}]}, 
-{"id": 3, "name": "", "type": "well", "x": 64, "y": 800, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 4, "name": "", "type": "tide", "x": 128, "y": 832, "width": 320, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "low", "type": "int", "value": 0}, {"name": "high", "type": "int", "value": 1}, {"name": "full", "type": "string", "value": "question:pump,fl"}]}, 
 {"id": 5, "name": "", "type": "tide", "x": 448, "y": 832, "width": 512, "height": 224, "rotation": 0, "visible": true, "properties": [{"name": "low", "type": "int", "value": 1}, {"name": "high", "type": "int", "value": 7}, {"name": "full", "type": "string", "value": "question:pump,fl"}]}, 
 {"id": 6, "name": "", "type": "crate", "x": 512, "y": 992, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 

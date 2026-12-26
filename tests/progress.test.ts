@@ -3,8 +3,7 @@ import { lines } from '../src/data/lines';
 import { chapterState, replay, tally } from '../src/core/chapters';
 import { CHAPTERS } from '../src/data/chapters';
 import { expect, it } from 'vitest';
-import { buy, deserialize, gainCard, maxSparks, newProgress, serialize, slots, stats, toggleCard } from '../src/core/progress';
-import { TUNING } from '../src/core/tuning';
+import { buy, deserialize, gainCard, newProgress, serialize, slots, stats, toggleCard } from '../src/core/progress';
 import { SHOP } from '../src/data/shop';
 import { TEXT } from '../src/data/text';
 import { loadWorld } from '../src/rooms';
@@ -14,12 +13,12 @@ const item = (id: string) => SHOP.find((i) => i.id === id)!;
 
 it('shop: takes coins, applies upgrades, sells out', () => {
   const p = fresh();
-  expect(buy(p, item('energy'))).toBe(false);
+  expect(buy(p, item('magnet'))).toBe(false);
   p.coins = 100;
-  expect(buy(p, item('energy'))).toBe(true);
-  expect(buy(p, item('energy'))).toBe(false);
-  expect(maxSparks(p)).toBe(4);
-  expect(p.coins).toBe(88);
+  expect(buy(p, item('magnet'))).toBe(true);
+  expect(buy(p, item('magnet'))).toBe(false);
+  expect(p.cards).toEqual(['magnet']);
+  expect(p.coins).toBe(92);
 });
 
 it('cards: limited by slots, only work while equipped', () => {
@@ -41,15 +40,20 @@ it('saves survive a round trip, broken ones are ignored', () => {
   for (const bad of [null, '', '{', '{"v":9}']) expect(deserialize(bad)).toBeUndefined();
 });
 
-it('sparks: the whole game offers exactly as many as the menu shows', () => {
-  const inChests = [...loadWorld().rooms.values()].flatMap((r) => r.objects).filter((o) => o.props.spark).length;
-  expect(TUNING.baseEnergy + inChests + item('energy').prices.length).toBe(TUNING.mostSparks);
+it('old saves: bought sparks are paid back, the one from the chest becomes a card slot', () => {
+  const save = (more: object) => deserialize(JSON.stringify({ v: 2, done: ['tiefe:12'], coins: 3, cards: ['fog'], equipped: ['fog'], bought: {}, abilities: [], checkpoint: { room: 'markt', x: 0, y: 0 }, ...more }))!;
+  const now = (p: ReturnType<typeof save>) => [slots(p), p.coins, p.cards, p.equipped];
+  expect(now(save({ v: 1, cards: ['fog', 'deep'], equipped: ['deep'], bought: { energy: 2 } }))).toEqual([3, 40, ['fog'], []]);
+  expect(now(save({ sparks: 1, bought: { energy: 1, slot: 1 } }))).toEqual([4, 15, ['fog'], ['fog']]);
+  expect(now(save({}))).toEqual([2, 3, ['fog'], ['fog']]);
+  // and only once
+  const again = deserialize(serialize(save({ sparks: 1, bought: { energy: 1 } })))!;
+  expect(now(again)).toEqual([3, 15, ['fog'], ['fog']]);
 });
 
-it('old saves keep their sparks and get coins back for what no longer exists', () => {
-  const old = { v: 1, done: [], coins: 3, cards: ['fog', 'deep'], equipped: ['deep'], bought: { energy: 2 }, abilities: [], checkpoint: { room: 'markt', x: 0, y: 0 } };
-  const p = deserialize(JSON.stringify(old))!;
-  expect([maxSparks(p), p.coins, p.cards, p.equipped]).toEqual([5, 28, ['fog'], []]);
+it('one chest holds a card slot', () => {
+  const inChests = [...loadWorld().rooms.values()].flatMap((r) => r.objects).filter((o) => o.props.slot);
+  expect(inChests).toHaveLength(1);
 });
 
 it('every text exists in every language and every room refers to known texts', () => {

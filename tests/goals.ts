@@ -5,7 +5,7 @@ import { TILE } from '../src/core/tuning';
 /**
  * Goals as short text, for trying out rooms and for the recorded routes:
  * ">room" reach it, "+name" switch or flag is on, "-name" is off, "@x,y" stand or float near that cell, "^x,y" just pass it, "=x,y" pass it exactly,
- * "K0@x,y" body 0 lies there, "a:jet" ability, "W" sparks are full, "Fs" Nim is steam, "D1.3" phase 1, attack 3 of the fight is won without a hit.
+ * "K0@x,y" body 0 lies there, "a:jet" ability, "Fs" Nim is steam, "D1.3" phase 1, attack 3 of the fight is won without a hit.
  * "&" joins goals that have to hold at the same time.
  * "/wi" at the end: only these forms may be chosen (water, ice, steam); "/" alone means no change at all.
  */
@@ -39,7 +39,6 @@ export function parseGoal(text: string): Goal {
     case '-': return goal((s) => !s.isOn(rest));
     case 'F': return goal((s) => s.player.form[0] === rest);
     case 'a': return goal((s) => s.progress.abilities.includes(g.slice(2)));
-    case 'W': return goal((s) => s.player.energy === s.maxEnergy, { score: (s) => Math.min(...s.of('well').map((o) => Math.hypot(s.player.x - o.x - 16, s.player.y - o.y - 16))) / TILE });
     case 'D': {
       const [phase, step] = rest.split('.').map(Number);
       return goal((s) => s.isDone('question:end') || (!!s.duel && s.duel.lives === 3 && (s.duel.phase > phase || (s.duel.phase === phase && s.duel.step > step))), {
@@ -53,10 +52,10 @@ export function parseGoal(text: string): Goal {
   }
 }
 
-/** Towards the end of the attack, with sparks in reserve and close to the next flame. */
+/** Towards the end of the attack, close to the next flame. */
 function fightScore(s: Sim) {
   if (!s.duel) return 0;
   const open = attackOf(s.duel).kind !== 'heat' ? [] : FLAMES.map((_, i) => i).filter((i) => !s.duel!.flames.includes(i));
   const near = Math.min(...open.map((i) => Math.abs(flameAt(s.of('duel')[0], i).x - s.player.x)), 960);
-  return (9 - s.duel.t) * 14 + (3 - s.player.energy) * 12 + open.length * 40 + (open.length ? near / 16 : 0);
+  return (9 - s.duel.t) * 14 + open.length * 40 + (open.length ? near / 16 : 0);
 }

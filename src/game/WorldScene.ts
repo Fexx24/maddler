@@ -61,6 +61,8 @@ export class WorldScene extends Phaser.Scene {
   private halo!: Phaser.GameObjects.Image;
   private sunk = false;
   private glows: Phaser.GameObjects.Image[] = [];
+  /** How far the water has filled each save point, 0 to 1. */
+  private flow = new Map<number, number>();
   private air!: Phaser.GameObjects.Graphics;
   private grass!: Phaser.GameObjects.Graphics;
   private flecks: Fleck[] = [];
@@ -149,6 +151,7 @@ export class WorldScene extends Phaser.Scene {
     this.rock = [];
     this.hills = [];
     this.glows = [];
+    this.flow.clear();
     this.blocks.clear();
     const image = (name: string, c: HTMLCanvasElement, depth: number) => {
       const key = `${name}${n}`;
@@ -624,12 +627,25 @@ export class WorldScene extends Phaser.Scene {
         return;
       }
       case 'well': {
-        const active = sim.progress.checkpoint.room === sim.room.id;
-        g.fillStyle(ink).fillEllipse(cx, bottom - 3, 46, 13);
-        g.fillStyle(0x63d6d2, 0.95).fillEllipse(cx, bottom - 6, 34, 8);
-        for (let i = 0; i < 5; i++) {
-          const k = (t * 0.45 + i / 5) % 1;
-          g.fillStyle(0xbff5ef, (active ? 0.8 : 0.35) * (1 - k)).fillCircle(cx + Math.sin(i * 2.4 + t) * 10, bottom - 8 - k * 40, 2.4 * (1 - k) + 0.6);
+        // A broken piece of Maddler's ring in the ground. Where Nim touched one last, the water flows again.
+        const last = sim.progress.well ?? sim.progress.checkpoint, flows = last.room === sim.room.id && Math.abs(last.x - cx) < 1;
+        const cy = bottom - 20, R = 19, from = Math.PI * 0.72, span = Math.PI * 1.2, lit = this.flow.get(o.id) ?? (flows ? 1 : 0), k = lit + ((flows ? 1 : 0) - lit) * Math.min(1, dt * 3);
+        this.flow.set(o.id, k);
+        this.glows.find((l) => l.getData('id') === o.id)?.setData('a', 0.12 + 0.5 * k);
+        const arc = (w: number, color: number, a: number, u: number, v: number, r = R) => g.lineStyle(w, color, a).beginPath().arc(cx, cy, r, from + span * u, from + span * v).strokePath();
+        g.fillStyle(ink).fillEllipse(cx, bottom - 2, 44, 10).fillStyle(ink).fillTriangle(cx - 19, bottom - 1, cx - 13, bottom - 11, cx - 5, bottom - 1);
+        arc(7, ink, 0.9, 0, 0.62); arc(7, ink, 0.9, 0.68, 1);
+        arc(3.4, 0x8ea0c8, 0.85, 0, 0.62); arc(3.4, 0x8ea0c8, 0.85, 0.68, 1);
+        arc(1, 0xe6ecff, 0.6, 0.04, 0.5, R + 1);
+        if (k > 0.02) {
+          arc(9, 0x63d6d2, 0.22 * k, 0, k); arc(3.6, 0x63d6d2, k, 0, k); arc(1.3, 0xe2fffb, 0.9 * k, 0, k);
+          for (let i = 0; i < 3; i++) { // light runs along it, drops fall from its end
+            const u = ((t * 0.32 + i / 3) % 1) * k, a = from + span * u;
+            g.fillStyle(0xffffff, 0.85 * k * Math.sin(u * Math.PI)).fillCircle(cx + Math.cos(a) * R, cy + Math.sin(a) * R, 2.4);
+          }
+          const fall = (t * 0.9) % 1, end = from + span, ex = cx + Math.cos(end) * R, ey = cy + Math.sin(end) * R;
+          g.fillStyle(0xbff5ef, k * (1 - fall)).fillCircle(ex, ey + fall * fall * (bottom - ey), 2);
+          g.fillStyle(0x63d6d2, 0.5 * k).fillEllipse(cx + 4, bottom - 3, 26, 4);
         }
         return;
       }

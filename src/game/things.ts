@@ -304,6 +304,11 @@ export function drawDuel(sim: Sim, l: Layers, k: Look) {
     f.fillStyle(0x0a0814, 0.7).fillCircle(x, y, 15).lineStyle(2.5, FORM_COLOR[form], 1).strokeCircle(x, y, 13);
     if (on) f.fillStyle(FORM_COLOR[form]).fillCircle(x, y, 9.5).fillStyle(0xffffff, 0.8).fillCircle(x - 3, y - 3, 2.4);
   });
+  if (now.kind === 'answer' && now.rounds > 1) for (let i = 0; i < now.rounds; i++) { // one light per round
+    const x = cx + (i - (now.rounds - 1) / 2) * 22, y = cy + 206;
+    f.fillStyle(0x0a0814, 0.7).fillCircle(x, y, 8).lineStyle(2, 0xffe2b0, 0.9).strokeCircle(x, y, 6.5);
+    if (i < d.round) f.fillStyle(0xffe2b0).fillCircle(x, y, 4.4);
+  }
   const r = waveOf(d);
   if (r !== undefined && r < 900) wave(g, cx, cy, r, 0xffc27a, Math.max(0, 1 - r / 900));
 

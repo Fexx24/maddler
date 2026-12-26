@@ -8,8 +8,8 @@ import { bareWorld } from './helpers';
 import { solve } from './solver';
 
 /**
- * Nobody may get stuck without sparks: from every spot where Nim can stand, as water or ice, there must be a way
- * to a well or into another room. Breakable floor counts as broken, because that is how one falls into pits.
+ * Nobody may get stuck: from every spot where Nim can stand, as water or ice, there must be a way
+ * to a save point or into another room. Breakable floor counts as broken, because that is how one falls into pits.
  */
 const world = bareWorld();
 /** What Nim can do at the latest when he enters a chapter. */
@@ -19,9 +19,12 @@ function stuckSpots(room: Room, on: string[] = [], among?: Set<string>, coarse =
   const broken = room.tiles.flatMap((t, i) => (t === T.brittle || t === T.cracked || t === T.rubble ? [`${room.id}:b${i}`] : []));
   const at = (c: number, r: number) => room.tiles[r * room.cols + c];
   const safe = new Set<string>(), stuck: string[] = [];
+  /** Where help is: save points, and every spot that has a way out already. Leads the search. */
+  const near = room.objects.filter((o) => o.type === 'well').map((o) => ({ x: o.x + o.w / 2, y: o.y + o.h - 12 }));
+  const score = (s: Sim) => near.reduce((m, n) => Math.min(m, Math.hypot(n.x - s.player.x, n.y - s.player.y)), 640) / TILE;
   const spot = (s: Sim) => `${s.player.form}${Math.floor(s.player.x / TILE)},${Math.floor(s.player.y / TILE)}`;
   const abilities = KNOWN[CHAPTERS.find((c) => c.rooms.includes(room.id))!.id];
-  const hasWell = room.objects.some((o) => o.type === 'well');
+  const wells = new Set(room.objects.filter((o) => o.type === 'well').map((o) => `${o.x + o.w / 2},${o.y + o.h - 12}`));
   for (const form of ['water', 'ice'] as Form[])
     for (let r = 1; r < room.rows - 1; r++)
       for (let c = 0; c < room.cols; c++) {
@@ -32,18 +35,17 @@ function stuckSpots(room: Room, on: string[] = [], among?: Set<string>, coarse =
         progress.abilities = abilities;
         const sim = new Sim(world, progress);
         sim.player.form = form;
-        sim.player.energy = 0;
         const start = spot(sim);
         if (safe.has(start) || sim.isGateAt(c, r) || (among && !among.has(start))) continue;
-        const out = (s: Sim) => s.room !== room || (hasWell && s.player.energy > 0) || (s.player.grounded && safe.has(spot(s)));
-        // Later rooms are full of thorns and lightning: whoever is hit there is back at a well with all sparks, so that is a way out.
+        const out = (s: Sim) => s.room !== room || wells.has(`${s.progress.checkpoint.x},${s.progress.checkpoint.y}`) || (s.player.grounded && safe.has(spot(s)));
+        // Later rooms are full of thorns and lightning: whoever is hit there is back at a save point, so that is a way out.
         const diving = abilities.length > 0, from = sim.snapshot();
-        let { solved } = solve(sim, out, { forms: [], coarse, seconds: 4, diving });
+        let { solved } = solve(sim, out, { coarse, seconds: 4, diving, score });
         if (!solved && abilities.length > 1) {
           sim.restore(from);
-          ({ solved } = solve(sim, out, { forms: ['water', 'ice'], coarse: true, seconds: 8, diving })); // with jet and ram, which cost nothing
+          ({ solved } = solve(sim, out, { coarse: false, seconds: 8, diving, score }));
         }
-        if (solved) safe.add(start);
+        if (solved) { safe.add(start); near.push({ x: (c + 0.5) * TILE, y: (r + 1) * TILE - 12 }); }
         else { stuck.push(start); if (only) console.log(`${room.id} ${start}`); }
       }
   return stuck;

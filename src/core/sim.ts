@@ -1,7 +1,7 @@
 import type { CardId, Stats } from '../data/cards';
 import { Bodies, KINDS, makeBody, type Body } from './bodies';
 import { gustOf, newDuel, stepDuel, type Duel, type DuelEvent } from './duel';
-import { gainCard, maxSparks, stats, type Progress } from './progress';
+import { gainCard, stats, type Progress } from './progress';
 import { T, type Room, type RoomObject, type World } from './room';
 import { HALF, STEP, TILE, TUNING } from './tuning';
 
@@ -17,7 +17,7 @@ export interface Input {
 
 export interface Player {
   x: number; y: number; vx: number; vy: number;
-  form: Form; energy: number; steamLeft: number;
+  form: Form; steamLeft: number;
   /** Seconds left of a jet, ram or hover; the pause after it; whether the next one is ready. */
   burst: number; rest: number; fresh: boolean;
   /** Card: survives one hit until the next well. */
@@ -38,10 +38,10 @@ export interface Player {
 
 export type SimEvent =
   | { type: 'form'; form: Form; forced: boolean }
-  | { type: 'denied'; reason: 'energy' | 'zone' | 'space' | 'air' }
+  | { type: 'denied'; reason: 'zone' | 'space' | 'air' }
   | { type: 'jump' | 'land' | 'die' | 'well' | 'coin' | 'break' | 'stomp' | 'extinguish' | 'switch' | 'door' | 'splash' |
       'jet' | 'ram' | 'hover' | 'kick' | 'grab' | 'bump' | 'thud' | 'soak' | 'squeeze' | 'melt' | 'burn' | 'lever' | 'guard' | 'zap'; x: number; y: number; /** The switch or lever that was used. */ flag?: string }
-  | { type: 'chest'; card?: CardId; coins?: number; spark?: boolean }
+  | { type: 'chest'; card?: CardId; coins?: number; slot?: boolean }
   | { type: 'ability'; ability: string }
   | { type: 'voice'; key: string }
   | { type: 'memory'; key: string }
@@ -138,7 +138,6 @@ export class Sim {
   get period() { return this.g.period; }
   /** What Maddler wants to see in this room, in this order. */
   get riddles(): Form[] { return this.g.orbs.map((o) => o.props.form as Form); }
-  get maxEnergy() { return maxSparks(this.progress); }
 
   private statsCache?: { equipped: unknown; bought: unknown; value: Stats };
   get stats(): Stats {
@@ -202,7 +201,7 @@ export class Sim {
     const c = this.progress.checkpoint;
     this.enter(this.world.get(c.room));
     this.player = {
-      x: c.x, y: c.y, vx: 0, vy: 0, form: 'water', energy: this.maxEnergy, steamLeft: 0,
+      x: c.x, y: c.y, vx: 0, vy: 0, form: 'water', steamLeft: 0,
       burst: 0, rest: 0, fresh: true, guard: this.stats.guard > 0, lever: 0,
       grounded: true, inPool: false, stomping: false, jumping: false,
       coyote: 0, buffer: 0, steamReady: true, jumpHeld: true, downHeld: true, facing: 1, grip: -1, gripped: 0, stuck: 0,
@@ -399,9 +398,7 @@ export class Sim {
     if (this.tile(Math.floor(p.x / TILE), Math.floor(p.y / TILE)) === T.vent) return void this.events.push({ type: 'denied', reason: 'space' });
     if (forced || (form === 'ice' && this.lit(p.x, p.y, HALF))) return void this.events.push({ type: 'denied', reason: 'zone' });
     if (form === 'steam' && !p.steamReady) return void this.events.push({ type: 'denied', reason: 'air' });
-    if (p.energy < 1) return void this.events.push({ type: 'denied', reason: 'energy' });
     if (form === 'ice' && !this.fitsAsIce()) return void this.events.push({ type: 'denied', reason: 'space' });
-    p.energy--;
     this.setForm(form, false);
   }
 
@@ -746,9 +743,8 @@ export class Sim {
         case 'well': {
           if (this.duel) break;
           const c = this.progress.checkpoint, x = o.x + o.w / 2, y = o.y + o.h - HALF;
-          if (p.energy < this.maxEnergy || c.room !== this.room.id || c.x !== x || c.y !== y)
+          if (c.room !== this.room.id || c.x !== x || c.y !== y)
             this.events.push({ type: 'well', x, y });
-          p.energy = this.maxEnergy;
           p.guard = this.stats.guard > 0;
           this.progress.well = undefined;
           this.progress.checkpoint = { room: this.room.id, x, y };
@@ -777,17 +773,13 @@ export class Sim {
           this.markDone(o.id);
           if (o.props.card) gainCard(this.progress, o.props.card as CardId);
           this.progress.coins += Number(o.props.coins ?? 0);
-          if (o.props.spark) {
-            this.progress.sparks++;
-            p.energy = this.maxEnergy;
-          }
-          this.events.push({ type: 'chest', spark: !!o.props.spark, card: o.props.card as CardId | undefined, coins: o.props.coins as number | undefined });
+          if (o.props.slot) this.progress.slots++;
+          this.events.push({ type: 'chest', slot: !!o.props.slot, card: o.props.card as CardId | undefined, coins: o.props.coins as number | undefined });
           break;
         case 'ability': {
           const ability = String(o.props.ability);
           if (this.progress.abilities.includes(ability)) break;
           this.progress.abilities = [...this.progress.abilities, ability];
-          p.energy = this.maxEnergy;
           this.events.push({ type: 'ability', ability });
           break;
         }
@@ -807,7 +799,6 @@ export class Sim {
             this.die(true);
             return void this.events.push({ type: 'wrong' });
           }
-          p.energy = this.maxEnergy;
           this.boss = { index: this.boss.index + 1, cooldown: 1.2 };
           this.events.push({ type: 'switch', ...at });
           if (this.boss.index === this.g.orbs.length) {
@@ -901,7 +892,7 @@ export class Sim {
     }
     this.duel = { ...this.duel };
     const duel = this.duel;
-    for (const what of stepDuel(duel, this.player, arena, this.maxEnergy)) {
+    for (const what of stepDuel(duel, this.player, arena)) {
       this.events.push({ type: 'duel', what });
       if (what === 'phase') this.progress.phase = duel.phase;
       if (what === 'over') { this.markDone('question:end'); this.progress.phase = 0; this.duel = undefined; }

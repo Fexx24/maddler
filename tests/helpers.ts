@@ -13,15 +13,14 @@ export function bareWorld(noWell = false, without: string[] = []): World {
   }])));
 }
 
-/** `noWell`: start next to the well with full energy. Returning to it would only restart the search, so it can be left out. */
-interface Case { room: string; col: number; row: number; done?: string[]; stomp?: boolean; energy?: number; noWell?: boolean }
+/** `noWell`: leaves out the save points. They only make the search larger. */
+interface Case { room: string; col: number; row: number; done?: string[]; stomp?: boolean; noWell?: boolean }
 
 function start(c: Case) {
   const progress = newProgress({ room: c.room, x: (c.col + 0.5) * TILE, y: (c.row + 1) * TILE - 12 });
   progress.done = new Set(c.done);
   if (c.stomp) progress.abilities = ['stomp'];
   const sim = new Sim(bareWorld(c.noWell), progress);
-  if (c.energy !== undefined) sim.player.energy = c.energy;
   return sim;
 }
 

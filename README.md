@@ -21,7 +21,7 @@ npm run build    # fertige Version in dist/
 | Fähigkeit der Gestalt | dieselbe Zahl noch einmal | dasselbe Symbol noch einmal | dieselbe Taste noch einmal |
 | Tauchen, Eisschlag | S | Pfeil nach unten | Stick runter |
 | Lesen, handeln | E | eingeblendete Taste | R1 |
-| Zurück zur Quelle | R | Menü | Select |
+| Zurück zum Speicherpunkt | R | Menü | Select |
 | Menü, Karten | Esc | Menütaste | Start |
 
 ## Aufbau
@@ -45,7 +45,7 @@ am Rand zusammenpassen.
   schreibt sie neu und überschreibt dabei Änderungen aus Tiled. `--show raum` zeigt einen Raum als Text.
 - Den Lösungsweg jedes Kapitels beschreibt `tests/routes.ts`. `node tools/play.mjs route sea` nimmt ihn neu auf, die Tests
   spielen die Aufnahme nach. `node tools/play.mjs try raum x,y ziel ...` probiert einzelne Stellen aus.
-- `tests/stranded.test.ts` sucht von jeder begehbaren Stelle ohne Funken einen Ausweg. Für einzelne Räume:
+- `tests/stranded.test.ts` sucht von jeder begehbaren Stelle einen Ausweg. Für einzelne Räume:
   `ROOMS=hafen,mole npx vitest run tests/stranded.test.ts`
 
 Kacheln: fest, Gitter (nur Eis steht darauf), Dornen (nur für Wasser tödlich), brüchig (bricht unter fallendem Eis),
@@ -57,7 +57,7 @@ Schalter heißen im Raum nach ihrem Namen, für das ganze Kapitel nach dem Muste
 
 | Objekt (`type`) | Eigenschaften |
 |---|---|
-| `start`, `well`, `coin`, `fire`, `shop` | keine |
+| `start`, `well`, `coin`, `fire`, `shop` | keine. `well` ist ein Speicherpunkt |
 | `door` | `needs`: Namen der Schalter, mit Komma getrennt |
 | `plate` (Eis, Kisten, Blöcke) | `time`: Sekunden an, `hold`: nur solange etwas darauf liegt, ohne beides dauerhaft. Der Objektname ist der Schaltername |
 | `wheel` | `form`: `water`, `steam` oder `any`, `time` wie oben |
@@ -71,7 +71,7 @@ Schalter heißen im Raum nach ihrem Namen, für das ganze Kapitel nach dem Muste
 | `sun`, `mirror`, `glass`, `lens` | Lichtquelle mit `dir`, schiebbarer und fester Spiegel mit `turn`, Ziel des Strahls |
 | `lake` | gefrorener See, taut mit `needs` |
 | `bolt`, `drifter` | Blitz (`period`, `on`, `offset`), stechendes Licht (`dx`, `dy`, `period`) |
-| `chest` | `card`, `coins` oder `spark` (dauerhafter Funke) |
+| `chest` | `card`, `coins` oder `slot` (zusätzliche Fassung für Karten) |
 | `ability` | `ability`: `stomp`, `jet`, `ram` oder `hover` |
 | `tablet`, `voice` | `key`: Schlüssel in `src/data/text.ts` |
 | `arena`, `orb`, `duel`, `memory` | Begegnungen mit Maddler und Ende eines Kapitels |

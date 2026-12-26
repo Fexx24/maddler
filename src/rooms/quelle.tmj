@@ -175,18 +175,6 @@
      "properties": []
     },
     {
-     "id": 9,
-     "name": "",
-     "type": "well",
-     "x": 96,
-     "y": 448,
-     "width": 32,
-     "height": 32,
-     "rotation": 0,
-     "visible": true,
-     "properties": []
-    },
-    {
      "id": 10,
      "name": "",
      "type": "tablet",

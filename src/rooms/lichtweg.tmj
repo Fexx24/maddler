@@ -46,5 +46,4 @@
 {"id": 19, "name": "", "type": "coin", "x": 648.0, "y": 552.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 20, "name": "", "type": "coin", "x": 392.0, "y": 168.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 21, "name": "", "type": "coin", "x": 648.0, "y": 168.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
-{"id": 22, "name": "", "type": "tablet", "x": 1152, "y": 592.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "ray"}]}, 
-{"id": 23, "name": "", "type": "well", "x": 960, "y": 608, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}]}]}
+{"id": 22, "name": "", "type": "tablet", "x": 1152, "y": 592.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "ray"}]}]}]}

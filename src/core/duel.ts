@@ -4,21 +4,21 @@ import { HALF, STEP, TILE } from './tuning';
 /**
  * The fight at the end. Maddler asks, attacks, and finally has only one question left.
  * ask: be in the right form when his wave arrives. heat: put out every flame as water. wind: stand firm as ice.
- * flood: rise above it as steam. answer: be all three forms, one after the other.
+ * flood: rise above it as steam. answer: be all three forms, one after the other, as many rounds as he wants.
  */
 export type Attack =
   | { kind: 'ask'; form: Form; time: number }
   | { kind: 'heat' | 'flood' }
   | { kind: 'wind'; dir: 1 | -1 }
-  | { kind: 'answer'; time: number };
+  | { kind: 'answer'; time: number; rounds: number };
 
 export const PHASES: Attack[][] = [
   [
-    { kind: 'ask', form: 'ice', time: 6 }, { kind: 'ask', form: 'steam', time: 5.5 }, { kind: 'ask', form: 'water', time: 5 },
-    { kind: 'ask', form: 'steam', time: 5 }, { kind: 'ask', form: 'ice', time: 4.5 }, { kind: 'ask', form: 'water', time: 4.5 },
+    { kind: 'ask', form: 'ice', time: 5 }, { kind: 'ask', form: 'steam', time: 4.5 }, { kind: 'ask', form: 'water', time: 4.1 },
+    { kind: 'ask', form: 'steam', time: 4 }, { kind: 'ask', form: 'ice', time: 3.6 }, { kind: 'ask', form: 'water', time: 3.6 },
   ],
   [{ kind: 'heat' }, { kind: 'wind', dir: 1 }, { kind: 'flood' }, { kind: 'heat' }, { kind: 'flood' }, { kind: 'wind', dir: -1 }, { kind: 'heat' }, { kind: 'flood' }],
-  [{ kind: 'answer', time: 7 }, { kind: 'answer', time: 6 }, { kind: 'answer', time: 5 }],
+  [{ kind: 'answer', time: 3.2, rounds: 1 }, { kind: 'answer', time: 4.2, rounds: 2 }, { kind: 'answer', time: 3.6, rounds: 2 }],
 ];
 
 export const LIVES = 3;
@@ -29,7 +29,7 @@ export const WAVE = 460; // px per second
 /** Shares of the room's width where flames rise. */
 export const FLAMES = [0.12, 0.5, 0.88];
 export const EDGE = 2.2 * TILE; // the smoke along the side walls
-const FLOOD = { height: 4.6 * TILE, up: 85, stay: 0.5, down: 210 };
+const FLOOD = { height: 4.6 * TILE, up: 90, stay: 0.5, down: 210 };
 
 export interface Duel {
   phase: number; step: number; t: number; lives: number;
@@ -41,12 +41,14 @@ export interface Duel {
   done: boolean;
   flames: readonly number[];
   shown: readonly Form[];
+  /** How often all three were shown already. */
+  round: number;
   shades: readonly { x: number; y: number }[];
 }
 /** next: a pause before the next attack begins. begin: the attack begins. */
-export type DuelEvent = 'hurt' | 'lost' | 'strike' | 'phase' | 'over' | 'begin' | 'douse' | 'next';
+export type DuelEvent = 'hurt' | 'lost' | 'strike' | 'phase' | 'over' | 'begin' | 'douse' | 'round' | 'next';
 
-export const newDuel = (phase = 0, pause = 2.4): Duel => ({ phase, step: 0, t: -pause, lives: LIVES, calm: 0, failed: false, done: false, flames: [], shown: [], shades: [] });
+export const newDuel = (phase = 0, pause = 2.4): Duel => ({ phase, step: 0, t: -pause, lives: LIVES, calm: 0, failed: false, done: false, flames: [], shown: [], round: 0, shades: [] });
 export const attackOf = (d: Duel): Attack => PHASES[d.phase][d.step];
 
 export interface Arena { x: number; y: number; w: number; h: number }
@@ -71,22 +73,22 @@ export function gustOf(d: Duel) {
 function moveShades(d: Duel, p: Player, arena: Arena) {
   const a = attackOf(d);
   if ((a.kind !== 'ask' && a.kind !== 'answer') || d.done || d.t > a.time) return void (d.shades = []);
-  const n = a.kind === 'answer' ? 2 : d.step < 2 ? 1 : 2, speed = (a.kind === 'answer' ? 95 : 78 + d.step * 5) * STEP;
-  for (let i = d.shades.length; i < n && d.t > 0.5 + i * 0.9; i++)
-    d.shades = [...d.shades, { x: arena.x + arena.w * (n === 1 ? 0.5 : i ? 0.72 : 0.28), y: arena.y + 40 }];
+  const n = a.kind === 'answer' ? 3 : d.step < 1 ? 1 : 2, speed = (a.kind === 'answer' ? 130 : 112 + d.step * 8) * STEP;
+  for (let i = d.shades.length; i < n && d.t > 0.35 + i * 0.7; i++)
+    d.shades = [...d.shades, { x: arena.x + arena.w * (n === 1 ? 0.5 : [0.28, 0.72, 0.5][i]), y: arena.y + 40 }];
   d.shades = d.shades.map((s) => {
     const dx = p.x - s.x, dy = p.y - s.y, far = Math.hypot(dx, dy) || 1;
     return { x: s.x + (dx / far) * speed, y: s.y + (dy / far) * speed };
   });
 }
 
-/** One step of the fight. Changes `d` and Nim's sparks, returns what happened. */
-export function stepDuel(d: Duel, p: Player, arena: Arena, sparks: number): DuelEvent[] {
+/** One step of the fight. Changes `d`, returns what happened. */
+export function stepDuel(d: Duel, p: Player, arena: Arena): DuelEvent[] {
   const out: DuelEvent[] = [], a = attackOf(d), before = d.t;
   d.t += STEP;
   d.calm = Math.max(0, d.calm - STEP);
   if (before < 0) {
-    if (d.t >= 0) { p.energy = sparks; out.push('begin'); }
+    if (d.t >= 0) out.push('begin');
     return out;
   }
   const cx = arena.x + arena.w / 2, cy = arena.y + arena.h * 0.42, floor = arena.y + arena.h;
@@ -110,7 +112,8 @@ export function stepDuel(d: Duel, p: Player, arena: Arena, sparks: number): Duel
     over = d.t > a.time + 1.4;
   } else if (a.kind === 'answer') {
     if (!d.shown.includes(p.form)) d.shown = [...d.shown, p.form];
-    if (d.shown.length === 3) d.done = over = true;
+    if (d.shown.length === 3 && ++d.round < a.rounds) { d.shown = [p.form]; out.push('round'); }
+    if (d.round === a.rounds) d.done = over = true;
     else if (d.t > a.time) { d.calm = 0; hurt(); over = true; }
   } else if (a.kind === 'heat') {
     if (d.t > WARN.heat)
@@ -147,6 +150,7 @@ export function stepDuel(d: Duel, p: Player, arena: Arena, sparks: number): Duel
   d.failed = d.done = false;
   d.flames = [];
   d.shown = [];
+  d.round = 0;
   d.shades = [];
   return out;
 }

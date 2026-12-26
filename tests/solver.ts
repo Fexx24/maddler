@@ -21,10 +21,10 @@ const keyOf = (s: Sim, coarse = false) => {
   for (const l of s.levels) more += `~${Math.round(l / 12)}`;
   if (s.period) more += `t${Math.floor((s.clock % s.period) / (STEP * HOLD * 2))}`;
   if (s.chase !== undefined) more += `c${s.chase >> 4}`;
-  return `${s.room.id}|${Math.floor(p.x / cell)}|${Math.floor(p.y / cell)}|${Math.round(p.vx / vx)}|${Math.round(p.vy / vy)}|${p.form}|${p.energy}|` +
+  return `${s.room.id}|${Math.floor(p.x / cell)}|${Math.floor(p.y / cell)}|${Math.round(p.vx / vx)}|${Math.round(p.vy / vy)}|${p.form}|` +
     `${p.form === 'steam' ? Math.round(p.steamLeft * 2) : ''}|${p.jumpHeld ? 1 : 0}${p.steamReady ? 1 : 0}${p.fresh ? 1 : 0}${p.guard ? 1 : 0}${p.grip < 0 ? '' : `g${p.grip}`}|${p.stomping ? 1 : 0}${p.burst > 0 ? Math.ceil(p.burst * 4) : p.rest > 0 ? 'r' : ''}|` +
     `${more}|${doneId(s.progress.done)}|${thingsId(s.progress.things)}|${s.progress.abilities.length}|${s.boss.index}${s.boss.cooldown > 0 ? 'c' : ''}` +
-    (s.duel ? `|${s.duel.phase}${s.duel.step}${s.duel.lives}${s.duel.done}${s.duel.flames}${s.duel.shown}${Math.floor(s.duel.t / (STEP * HOLD * 2))}${s.duel.shades.map((h) => `/${h.x >> 5},${h.y >> 5}`)}` : '');
+    (s.duel ? `|${s.duel.phase}${s.duel.step}${s.duel.lives}${s.duel.done}${s.duel.flames}${s.duel.round}${s.duel.shown}${Math.floor(s.duel.t / (STEP * HOLD * 2))}${s.duel.shades.map((h) => `/${h.x >> 5},${h.y >> 5}`)}` : '');
 };
 
 const ACTIONS: Input[] = [];
@@ -97,7 +97,7 @@ export function solve(sim: Sim, goal: (s: Sim) => boolean, opts: { rooms?: strin
       const p = sim.player;
       let things = '';
       for (const b of sim.bodies.list) things += `,${b.x >> 5}/${b.y >> 5}`;
-      const area = `${sim.room.id}|${p.x >> 4}|${p.y >> 4}|${p.form}|${p.energy}|${things}|${doneId(sim.progress.done)}|${Object.keys(sim.timers)}|${sim.boss.index}`;
+      const area = `${sim.room.id}|${p.x >> 4}|${p.y >> 4}|${p.form}|${things}|${doneId(sim.progress.done)}|${Object.keys(sim.timers)}|${sim.boss.index}`;
       const rank = Math.min(visits.get(area) ?? 0, 40);
       visits.set(area, rank + 1);
       const at = rank + (opts.score ? Math.min(400, Math.round(opts.score(sim))) : 0);

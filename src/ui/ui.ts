@@ -34,9 +34,8 @@ const SKILLS: Record<Form, string> = {
   steam: '<path d="M12 4a8 8 0 1 0 8 8"/><path d="M10 9v6M14 9v6"/>',
 };
 const DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c4 5 6.5 8 6.5 11.8a6.5 6.5 0 0 1-13 0c0-3.8 2.5-6.8 6.5-11.8Z"/></svg>';
-const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1.5 3 7.5 7.5 3-7.5 3-3 7.5-3-7.5-7.5-3 7.5-3Z"/></svg>';
-/** Row of stars: the first `full` are lit. */
-const stars = (full: number, of: number) => Array.from({ length: of }, (_, i) => `<i class="${i < full ? 'full' : ''}">${STAR}</i>`).join('');
+/** A save point: a piece of Maddler's ring that flows again. */
+const RING = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 40A19 19 0 1 1 35 40"/><path d="M13 40A19 19 0 0 1 12 9"/><path d="M8 44h32"/></svg>';
 const icon = (n: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
 /** All text and menus are HTML on top of the canvas: sharp, translatable, usable with screen readers. */
@@ -81,21 +80,17 @@ export class UI {
   }
 
   /** `lives`: only during the last fight. */
-  hud(coins: number, form: Form, energy: number, max: number, prompt: 'read' | 'trade' | undefined, abilities: readonly string[] = [], lives?: number) {
+  hud(coins: number, form: Form, prompt: 'read' | 'trade' | undefined, abilities: readonly string[] = [], lives?: number) {
     const skilled = abilities.includes(BURST[form]);
-    const state = `${coins}|${form}|${energy}/${max}|${prompt}|${settings.lang}|${skilled}|${lives}`;
+    const state = `${coins}|${form}|${prompt}|${settings.lang}|${skilled}|${lives}`;
     if (state === this.shown) return;
     this.shown = state;
     $('coins').textContent = String(coins);
-    const s = $('sparks');
-    s.innerHTML = stars(energy, max);
-    s.setAttribute('aria-label', `${this.t.ui.sparks}: ${energy}/${max}`);
     this.touch.querySelectorAll<HTMLElement>('[data-form]').forEach((b) => {
       const now = b.dataset.form === form, sign = now && skilled ? 'skill' : 'form';
       b.classList.toggle('current', now);
       b.classList.toggle('skill', now && skilled);
       if (b.dataset.sign !== sign) { b.dataset.sign = sign; b.innerHTML = sign === 'skill' ? `<svg viewBox="0 0 24 24" aria-hidden="true">${SKILLS[form]}</svg>` : icon(b.dataset.form as Form); }
-      b.classList.toggle('empty', energy < 1 && b.dataset.form !== form);
     });
     const l = $('lives');
     l.hidden = lives === undefined;
@@ -160,14 +155,6 @@ export class UI {
     this.hinted = text;
     if (text) $('hint').textContent = text;
     $('hint').classList.toggle('on', !!text);
-  }
-
-  /** Draws the eye to the spark display when there is none left. */
-  noSparks() {
-    const s = $('sparks');
-    s.classList.remove('shake');
-    void s.offsetWidth;
-    s.classList.add('shake');
   }
 
   toast(text: string) {
@@ -278,8 +265,8 @@ export class UI {
     this.show('story', [el('p', '', page), next], done);
   }
 
-  /** What the three forms can do and what a change costs. Also available from the menu. */
-  guide(max: number, button: string, done?: () => void, abilities: readonly string[] = []) {
+  /** What the three forms can do and where Nim starts again. Also available from the menu. */
+  guide(button: string, done?: () => void, abilities: readonly string[] = []) {
     settings.guideSeen = true;
     saveSettings();
     const g = this.t.guide, list = el('div', 'forms');
@@ -293,13 +280,13 @@ export class UI {
       for (const a of skill) { const [title, text] = this.t.abilities[a], p = el('p', 'skill'); p.append(el('b', '', title), ` ${text}`); item.append(p); }
       list.append(item);
     });
-    const cost = el('div', 'cost'), row = el('div', 'stars'), words = el('div');
-    row.innerHTML = stars(max - 1, max);
-    words.append(el('h3', '', g.sparksTitle), el('p', '', g.sparks));
-    cost.append(row, words);
+    const more = el('div', 'more'), sign = el('div', 'piece'), words = el('div');
+    sign.innerHTML = RING;
+    words.append(el('h3', '', g.freeTitle), el('p', '', g.free));
+    more.append(sign, words);
     const b = this.button(button, () => this.close(), 'primary');
     b.dataset.focus = '';
-    this.show('guide', [el('h2', '', g.title), list, cost, b], done);
+    this.show('guide', [el('h2', '', g.title), list, more, b], done);
   }
 
   reward(label: string, name: string, effect: string, picture?: Picture) {

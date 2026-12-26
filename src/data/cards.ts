@@ -1,4 +1,4 @@
-/** Cards change how a form behaves, never how many sparks Nim has. `effect` is added to the player's stats while the card is equipped. */
+/** Cards change how a form behaves. `effect` is added to the player's stats while the card is equipped. */
 export interface Stats {
   waterJump: number;
   iceSpeed: number;

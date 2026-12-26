@@ -25,9 +25,8 @@ function starts(w: World, r: Room) {
 export function reached(w: World, r: Room, at: { x: number; y: number }, full: boolean, seconds: number) {
   const chapter = CHAPTERS.find((c) => c.rooms.includes(r.id))!, p = newProgress({ room: r.id, x: at.x, y: at.y });
   p.abilities = ABILITIES[chapter.id];
-  if (full) { p.cards = p.equipped = (Object.keys(CARDS) as CardId[]).filter((c) => !['magnet', 'guard'].includes(c)); p.sparks = 2; }
+  if (full) { p.cards = p.equipped = (Object.keys(CARDS) as CardId[]).filter((c) => !['magnet', 'guard'].includes(c)); }
   const s = new Sim(w, p), found = new Set<string>();
-  s.player.energy = s.maxEnergy;
   const { exhausted } = solve(s, (q) => {
     if (q.room !== r) found.add(`>${q.room.id}`);
     else for (const k of q.progress.done) if (!k.startsWith('quiet')) found.add(k.replace(`${r.id}:`, ''));

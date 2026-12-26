@@ -4,10 +4,7 @@ export const STEP = 1 / 60;
 export const HALF = 12; // half the player's hitbox, identical for every form
 
 export const TUNING = {
-  baseEnergy: 3,
   baseSlots: 2,
-  /** Three to start with, one in the shop, one in a chest. */
-  mostSparks: 5,
   coyote: 0.09,
   jumpBuffer: 0.12,
   steamTime: 2.2,

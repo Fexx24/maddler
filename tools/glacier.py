@@ -42,7 +42,7 @@ r = Room('rutsche', 124, 300, 44, 22, 'frost')
 r.air(0, 13, 4, 3).air(4, 14, 13, 2).air(7, 16, 7, 6).air(17, 10, 14, 6).air(31, 3, 5, 13)
 r.stone(20, 15).air(28, 16, 1, 1).plate('h', 28, 16, hold=True).air(32, 16, 3, 1).lift('h', 32, 16, 3, 1, 0, -9, 60)
 r.air(2, 3, 29, 4).air(18, 7, 7, 3).air(36, 3, 7, 4).air(36, 0, 4, 3).rock(41, 5, 2, 1).rock(37, 3, 2, 1).rock(39, 1, 1, 1).rock(36, 0, 2, 1)
-r.wind(31, 3, 5, 9, 0, 260).wind(18, 7, 7, 5, 0, 260).wind(5, 14, 10, 2, -160, 0).well(2, 15).well(23, 15).chest(3, 6, card='ram').coins((27, 6), (28, 6), (8, 5), (18, 13), (19, 13), (42, 6)).tablet('leap', 5, 15)
+r.wind(31, 3, 5, 9, 0, 260).wind(18, 7, 7, 5, 0, 260).wind(5, 14, 10, 2, -160, 0).well(2, 15).chest(3, 6, card='ram').coins((27, 6), (28, 6), (8, 5), (18, 13), (19, 13), (42, 6)).tablet('leap', 5, 15)
 
 # The summit. Wind that only ice can walk against, a boulder for the door, and steam that rides up the light without cooling.
 r = Room('gipfel', 124, 270, 44, 30, 'aurora')
@@ -56,7 +56,7 @@ r.coins((30, 25), (25, 25), (20, 25), (34, 15), (35, 15), (26, 8)).chest(41, 15,
 # One ray, four turns: past a door, through rubble, and up to the shelf where a boulder is in the way.
 r = Room('spiegel', 84, 274, 40, 26, 'glacier')
 r.voice('ice3', 36, 2, 1, 3)
-r.air(1, 2, 38, 22).air(39, 2, 1, 3).rock(34, 5, 5, 1).sun('down', 30, 2, when='glacier:sun').well(37, 23).well(6, 23).well(38, 4)
+r.air(1, 2, 38, 22).air(39, 2, 1, 3).rock(34, 5, 5, 1).sun('down', 30, 2, when='glacier:sun').well(37, 23).well(38, 4)
 r.rock(20, 8, 7, 1).rock(20, 6, 1, 2).plate('b', 21, 7).air(31, 24, 3, 1).lift('up', 31, 24, 3, 1, 0, -18, 90).lever('up', 34, 21).lever('up', 36, 2).block(25, 7).mirror('/', 22, 23)
 r.rock(14, 9, 1, 12).door('b', 14, 21, 3).rock(9, 13, 2, 8).rubble(9, 21, 2, 3).glass('\\', 4, 23).glass('/', 4, 6)
 r.rock(10, 7, 5, 1).stone(12, 6).rock(15, 12, 4, 1).rock(18, 11, 1, 1).lens('glacier:d1', 19, 6, keep=True).air(0, 21, 1, 3)
@@ -68,7 +68,7 @@ r.air(1, 5, 42, 3).air(1, 9, 42, 15).air(1, 24, 12, 1).air(43, 21, 1, 3).air(6, 
 r.sun('right', 1, 6, when='glacier:sun').rock(12, 7, 5, 1).stone(14, 6).lens('glacier:d2', 41, 6, keep=True).door('q1,q2', 28, 5, 3)
 r.air(16, 24, 1, 1).air(20, 24, 1, 1).plate('q2', 16, 24, hold=True).plate('q1', 20, 24, hold=True).block(30, 23).rock(31, 15, 4, 1).block(33, 14)
 r.air(36, 24, 3, 1).air(36, 8, 3, 1).lift('up', 36, 24, 3, 1, 0, -16, 90).lever('up', 32, 20).lever('up', 33, 5)
-r.air(4, 25, 4, 1).door('glacier:hatch', 4, 25, 1, 4).wheel('glacier:hatch', 10, 23).coins((2, 7), (3, 7), (18, 12), (27, 12), (12, 20)).tablet('tunnel', 39, 23).well(40, 7)
+r.air(4, 25, 4, 1).door('glacier:hatch', 4, 25, 1, 4).wheel('glacier:hatch', 10, 23).coins((2, 7), (3, 7), (18, 12), (27, 12), (12, 20)).tablet('tunnel', 39, 23)
 
 # Under the thawed lake: one ray for two lenses.
 r = Room('tiefeis', 40, 322, 44, 20, 'cave')
@@ -83,18 +83,18 @@ r.coins((28, 10), (6, 17), (18, 9), (42, 10))
 r = Room('schmelze', -4, 322, 44, 20, 'glacier')
 r.voice('ice5', 40, 15, 2, 3)
 r.air(34, 3, 9, 15).air(43, 15, 1, 3).well(41, 17).tablet('float', 38, 17).rock(40, 15, 2, 1).rock(37, 13, 2, 1).rock(34, 11, 2, 1)
-r.air(31, 3, 3, 6).air(10, 3, 21, 15).rock(28, 14, 2, 1).rock(25, 16, 2, 1).well(32, 8).well(14, 17).lever('m', 33, 6)
+r.air(31, 3, 3, 6).air(10, 3, 21, 15).rock(28, 14, 2, 1).rock(25, 16, 2, 1).lever('m', 33, 6)
 r.rock(12, 7, 11, 1).grate(13, 7).grate(12, 6).mirror('/', 18, 6).sun('down', 13, 3, when='glacier:sun').lens('a', 4, 6, keep=True)
 r.air(10, 18, 2, 2).wind(10, 13, 2, 7, 0, -260).door('a', 10, 18, 1, 2).tide(4, 9, 27, 9, 0, 9, 'glacier:melt,m').rock(16, 17, 1, 1).rock(23, 17, 1, 1).block(16, 16).block(23, 16)
 r.air(4, 3, 6, 7).plate('h1', 4, 9, hold=True).plate('h2', 5, 9, hold=True).lever('m', 9, 7)
-r.air(3, 7, 1, 2).air(1, 7, 2, 11).rock(1, 13, 1, 1).air(0, 15, 1, 3).door('h1,h2', 0, 15, 3).well(2, 17)
+r.air(3, 7, 1, 2).air(1, 7, 2, 11).rock(1, 13, 1, 1).air(0, 15, 1, 3).door('h1,h2', 0, 15, 3)
 r.coins((15, 12), (20, 14), (27, 12), (15, 5), (6, 5), (36, 5))
 
 # The wind pushes a mirror below the gallery, and its ray wanders over three lenses. Nim has to be at the door when all are lit.
 r = Room('lichtspiel', -4, 342, 44, 20, 'cave')
 r.air(1, 3, 42, 14).air(10, 0, 2, 3).wind(10, 0, 2, 3, 0, -260).wind(9, 3, 4, 14, 0, -260).well(8, 16).tablet('sweep', 5, 16).rock(6, 12, 3, 1)
 r.sun('left', 42, 16).rock(15, 16, 1, 1).mirror('\\', 16, 16).stone(23, 16).air(30, 17).wind(13, 15, 27, 2, -260, 0, when='!v').wind(13, 15, 27, 2, 260, 0, when='v')
-r.rock(15, 10, 28, 1).grate(19, 10).grate(26, 10).grate(33, 10).stone(26, 9).lever('v', 17, 7).well(20, 9)
+r.rock(15, 10, 28, 1).grate(19, 10).grate(26, 10).grate(33, 10).stone(26, 9).lever('v', 17, 7)
 r.lens('l1', 19, 3, time=5.2).lens('l2', 26, 3, time=5.2).lens('l3', 33, 3, time=5.2)
 r.rock(36, 3, 1, 4).door('l1,l2,l3', 36, 7, 3).air(37, 10, 2, 1).door('glacier:melt', 37, 10, 1, 2).wheel('glacier:melt', 40, 9).chest(41, 9, coins=15)
 r.coins((28, 8), (33, 6), (38, 8), (2, 16), (12, 8), (35, 15))

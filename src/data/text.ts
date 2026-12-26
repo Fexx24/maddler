@@ -8,14 +8,14 @@ interface Texts {
   ui: Record<
     'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'goBack' | 'sound' | 'music' | 'on' | 'off' |
     'language' | 'coins' | 'chests' | 'of' | 'slots' | 'noCards' | 'worn' | 'full' | 'pick' | 'hidden' | 'soldOut' | 'toWell' | 'pull' | 'thingsBack' | 'saved' | 'menu' | 'read' | 'trade' |
-    'gotCard' | 'gotCoins' | 'gotSpark' | 'gotAbility' | 'skip' | 'rotate' | 'settings' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' |
-    'sparks' | 'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'enter' | 'speech' | 'lives', string>;
+    'gotCard' | 'gotCoins' | 'gotSlot' | 'gotAbility' | 'skip' | 'rotate' | 'settings' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' |
+    'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'enter' | 'speech' | 'lives', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
   chapters: Record<Chapter['id'], [name: string, about: string]>;
   /** Per form: what it can do, what to watch out for. */
-  guide: { title: string; forms: Record<'water' | 'ice' | 'steam', [can: string, but: string]>; sparksTitle: string; sparks: string };
+  guide: { title: string; forms: Record<'water' | 'ice' | 'steam', [can: string, but: string]>; freeTitle: string; free: string };
   steps: Record<'move' | 'jump' | 'ice' | 'steam' | 'well' | 'done', [keyboard: string, touch: string]>;
-  denied: Record<'energy' | 'zone' | 'space' | 'air', string>;
+  denied: Record<'zone' | 'space' | 'air', string>;
   cards: Record<CardId, [name: string, effect: string]>;
   shop: Record<string, [name: string, effect: string]>;
   abilities: Record<string, [name: string, effect: string]>;
@@ -26,7 +26,7 @@ interface Texts {
   wrong: string;
   riddles: string[];
   /** The last fight. `ask` has one line per question of the first phase, `answer` one per question of the last. */
-  duel: Record<'ask' | 'answer', string[]> & Record<'heat' | 'wind' | 'flood' | 'storm' | 'lost', string> & { notes: Record<Attack['kind'], string> };
+  duel: Record<'ask' | 'answer', string[]> & Record<'heat' | 'wind' | 'flood' | 'storm' | 'lost', string> & { notes: Record<Attack['kind'] | 'twice', string> };
   /** What is told after a chapter. */
   endings: Record<Chapter['id'], string[]>;
   /** What Maddler himself says in them: chapter and page. */
@@ -40,11 +40,11 @@ const de: Texts = {
     cards: 'Karten', shop: 'Die Sammlerin', close: 'Schließen', skip: 'Überspringen', next: 'Weiter', back: 'Weiterspielen', goBack: 'Zurück',
     sound: 'Ton', music: 'Musik', speech: 'Maddlers Stimme', lives: 'Leben', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', chests: 'Truhen', of: 'von', slots: 'Fassungen belegt',
     noCards: 'Noch keine Karten. Sie liegen in Truhen, und die Sammlerin im Markt verkauft auch welche.',
-    worn: 'Getragen', full: 'Alle Fassungen sind belegt. Leg zuerst eine Karte ab.', pick: 'Wähle eine Karte, um sie zu tragen oder abzulegen.', hidden: 'Noch nicht gefunden', soldOut: 'Ausverkauft', toWell: 'Zurück zur Quelle', pull: 'Klemmt? Runter hält fest, dann zieh sie weg.', thingsBack: 'In diesem Raum liegt alles wieder am Anfang.', saved: 'Zwischengespeichert',
-    menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotSpark: 'Neuer Funke', gotAbility: 'Neue Fähigkeit',
+    worn: 'Getragen', full: 'Alle Fassungen sind belegt. Leg zuerst eine Karte ab.', pick: 'Wähle eine Karte, um sie zu tragen oder abzulegen.', hidden: 'Noch nicht gefunden', soldOut: 'Ausverkauft', toWell: 'Zurück zum Speicherpunkt', pull: 'Klemmt? Runter hält fest, dann zieh sie weg.', thingsBack: 'In diesem Raum liegt alles wieder am Anfang.', saved: 'Zwischengespeichert',
+    menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotSlot: 'Neue Fassung', gotAbility: 'Neue Fähigkeit',
     rotate: 'Dreh dein Gerät ins Querformat.', controls: 'Steuerung',
-    keys: 'A/D oder Pfeile: bewegen · Leertaste: springen · 1/2/3: Wasser/Eis/Dampf · noch einmal: Fähigkeit der Gestalt · S: tauchen, stampfen · E: lesen, handeln · R: zurück zur Quelle · Esc: Menü',
-    left: 'Links', right: 'Rechts', down: 'Runter', jump: 'Springen', guide: 'Gestalten', sparks: 'Funken', try: 'Ausprobieren', settings: 'Einstellungen',
+    keys: 'A/D oder Pfeile: bewegen · Leertaste: springen · 1/2/3: Wasser/Eis/Dampf · noch einmal: Fähigkeit der Gestalt · S: tauchen, stampfen · E: lesen, handeln · R: zurück zum Speicherpunkt · Esc: Menü',
+    left: 'Links', right: 'Rechts', down: 'Runter', jump: 'Springen', guide: 'Gestalten', try: 'Ausprobieren', settings: 'Einstellungen',
     chapters: 'Kapitel', chapter: 'Kapitel', finished: 'Gelöst', here: 'Hier bist du gerade', locked: 'Verschlossen, bis das Kapitel davor gelöst ist.', soon: 'Dieser Teil der Geschichte wird noch geschrieben.',
     replay: 'Noch einmal erleben', replayNote: 'Alles Gesammelte behältst du.', enter: 'Betreten',
   },
@@ -61,21 +61,21 @@ const de: Texts = {
     forms: {
       water: ['Springt am höchsten, passt durch Gitter, löscht Feuer und kann tauchen.', 'Dornen sind tödlich. Zu leicht für Druckplatten.'],
       ice: ['Schwer: drückt Platten, widersteht Dornen und Wind, rutscht mit Schwung.', 'Springt kaum und passt nicht durch Gitter.'],
-      steam: ['Steigt von selbst auf, durch Gitter hindurch, und dreht Turbinen.', 'Hält nur gut zwei Sekunden, dann wird er kostenlos wieder zu Wasser. Feuer ist tödlich.'],
+      steam: ['Steigt von selbst auf, durch Gitter hindurch, und dreht Turbinen.', 'Hält nur gut zwei Sekunden, dann wird er wieder zu Wasser. Feuer ist tödlich.'],
     },
-    sparksTitle: 'Jeder Wechsel kostet einen Funken',
-    sparks: 'Die Sterne oben links zeigen, wie oft du noch wechseln kannst. Eine Quelle füllt alle wieder auf. Hitze und Kälte verwandeln dich kostenlos.',
+    freeTitle: 'Verwandle dich, so oft du willst',
+    free: 'Nur Dampf braucht vorher festen Boden. Stößt dir etwas zu, geht es am letzten Ringstück weiter, das du berührt hast.',
   },
   steps: {
     move: ['Lauf mit A und D oder den Pfeiltasten.', 'Lauf mit den Pfeilen links.'],
     jump: ['Spring mit der Leertaste.', 'Spring mit der großen Taste rechts.'],
-    ice: ['Drück 2 und werde zu Eis. Achte auf die Sterne oben links: Einer erlischt.', 'Tippe den Würfel an und werde zu Eis. Achte auf die Sterne oben links: Einer erlischt.'],
+    ice: ['Drück 2 und werde zu Eis. Es ist schwer und rutscht weit.', 'Tippe den Würfel an und werde zu Eis. Es ist schwer und rutscht weit.'],
     steam: ['Drück 3 und werde zu Dampf. Er steigt auf und regnet bald wieder ab.', 'Tippe die Wellen an und werde zu Dampf. Er steigt auf und regnet bald wieder ab.'],
-    well: ['Berühre die leuchtende Quelle. Sie füllt deine Funken auf.', 'Berühre die leuchtende Quelle. Sie füllt deine Funken auf.'],
-    done: ['Alle Funken sind zurück. Die Welt wartet rechts.', 'Alle Funken sind zurück. Die Welt wartet rechts.'],
+    well: ['Berühre das zerbrochene Ringstück.', 'Berühre das zerbrochene Ringstück.'],
+    done: ['Es fließt wieder. Stößt dir etwas zu, geht es hier weiter.', 'Es fließt wieder. Stößt dir etwas zu, geht es hier weiter.'],
   },
   denied: {
-    energy: 'Keine Funken mehr. Eine Quelle füllt dich auf. Im Menü kommst du jederzeit zu ihr zurück.', zone: 'Hier bestimmen Hitze, Kälte oder Licht deine Gestalt.',
+    zone: 'Hier bestimmen Hitze, Kälte oder Licht deine Gestalt.',
     space: 'Hier ist kein Platz, um dich zu verwandeln.', air: 'Dampf braucht erst wieder festen Boden.',
   },
   cards: {
@@ -85,7 +85,7 @@ const de: Texts = {
     magnet: ['Sog', 'Münzen kommen von selbst.'],
     fin: ['Flosse', 'Wasser schwimmt und taucht schneller.'],
     surge: ['Springflut', 'Der Strahl trägt dich weiter.'],
-    guard: ['Zweite Haut', 'Der erste Treffer macht dich nur zu Eis. Quellen erneuern sie.'],
+    guard: ['Zweite Haut', 'Der erste Treffer macht dich nur zu Eis. Speicherpunkte erneuern sie.'],
     crampons: ['Raureif', 'Eis findet mehr Halt und bremst schneller.'],
     ram: ['Lawine', 'Der Gleitstoß hält länger an.'],
     leap: ['Federfrost', 'Eis springt höher.'],
@@ -94,7 +94,6 @@ const de: Texts = {
     feather: ['Nieselregen', 'Halte Springen: Wasser schwebt langsam herab.'],
   },
   shop: {
-    energy: ['Funke', 'Ein Gestaltwechsel mehr, für immer.'],
     slot: ['Leere Fassung', 'Du kannst eine Karte mehr tragen.'],
     magnet: ['Karte: Sog', 'Münzen kommen von selbst.'],
   },
@@ -111,7 +110,7 @@ const de: Texts = {
     'Du bist Nim, der letzte Tropfen, der sich noch verwandeln kann. Und Maddler hat gerade bemerkt, dass du wach bist.',
   ],
   tablets: {
-    cycle: 'In den Stein geritzt:\n„Wasser findet seinen Weg durch jedes Gitter. Dornen aber zerreißen es.“\n\nJeder Wechsel der Gestalt kostet einen Funken. Quellen geben dir alle zurück.',
+    cycle: 'In den Stein geritzt:\n„Wasser findet seinen Weg durch jedes Gitter. Dornen aber zerreißen es.“\n\nDarunter: „Sein Ring zerbrach in viele Stücke. Wo ein Tropfen eins berührt, fließt es wieder und merkt sich ihn.“',
     ice: '„Eis ist schwer genug für Druckplatten und fühlt keine Dornen. Es braucht Anlauf, aber dann hält es nichts mehr auf.“\n\nDarunter, in kleiner Schrift: „Dünner Stein bricht, wenn Eis tief genug fällt.“',
     steam: '„Dampf steigt, solange er warm ist. Danach fällt er als Regen zurück.“\n\nJemand hat ergänzt: „Es sei denn, er gefriert, bevor er durchs Gitter tropft.“',
     market: 'Der alte Markt. Hier trafen sich Fluss, Wolke und Schnee.\n\nIn der Mitte klafft ein Sprung im Boden. Von unten hört man jemanden murmeln, der mit sich selbst streitet.',
@@ -121,7 +120,7 @@ const de: Texts = {
     gate: '„Er stellt Fragen, weil er sich vor der einen fürchtet. Berühre das Licht in der Gestalt, die seine Antwort ist.“',
     // Kapitel 2
     gate2: 'Ein Tor, und darin drei dunkle Siegel: ein Leuchtturm, eine Pumpe, ein Mond.\n\n„Weck alle drei. Das Meer beginnt rechts hinter der Mole.“',
-    crate: '„Kisten sind leicht. Wasser schiebt sie vor sich her, auch wenn sie schwimmen. Eis schiebt sie schneller.“\n\n„Klemmt eine, dann halt sie mit Runter fest und zieh. Noch einmal Runter oder ein Sprung lässt sie los. Und ist alles verbaut: Zurück zur Quelle, dann liegt im Raum alles wieder am Anfang.“\n\n„Und eine Kiste hält eine Druckplatte länger als du.“',
+    crate: '„Kisten sind leicht. Wasser schiebt sie vor sich her, auch wenn sie schwimmen. Eis schiebt sie schneller.“\n\n„Klemmt eine, dann halt sie mit Runter fest und zieh. Noch einmal Runter oder ein Sprung lässt sie los. Und ist alles verbaut: Zurück zum Speicherpunkt, dann liegt im Raum alles wieder am Anfang.“\n\n„Und eine Kiste hält eine Druckplatte länger als du.“',
     tide: '„Dieser Hebel hebt und senkt den Hafen. Und nicht nur den.“\n\nDarunter: „Was schwimmt, steigt mit. Was unter der Mauer durch soll, muss gehen, solange Ebbe ist.“',
     flow: 'Drei Kanäle, übereinander:\n„Den ersten Strom hält das Rad kurz an. Der zweite packt alles, was ihn berührt, doch Dampf spürt keine Strömung. Im dritten wohnen Lichter, die stechen. Eis fühlt sie nicht.“',
     sponge: '„Ein nasser Schwamm ist eine Säule, ein trockener nur eine Stufe. Eis presst ihn aus. Ein Strahl macht ihn wieder voll, und er hebt, was auf ihm liegt.“',
@@ -147,7 +146,7 @@ const de: Texts = {
     gust: '„Der Ostwind schiebt, was du nicht tragen kannst. Der Westwind bringt dich dorthin zurück, wo du etwas übersehen hast.“',
     pipes: '„Hinauf geht es von allein. Hinunter nur mit dem Wind, und der hat seinen Schalter am anderen Ende.“',
     hover: 'Neben dem leeren Nest:\n„Sie stand einfach in der Luft und wartete, bis der Blitz vorbei war.“',
-    ride: '„Der Aufwind trägt Kisten. Und wer auf der Kiste steht, reist mit, ohne einen Funken zu verlieren.“',
+    ride: '„Der Aufwind trägt Kisten. Und wer auf der Kiste steht, reist mit, in jeder Gestalt.“',
     ray: '„Ein Strahl unter der Decke ist eine Straße für Dampf. Aber erst muss der Regen die Kiste zum Schalter heben.“',
     storm: '„Auf den Wolken steht nur Wasser. Auf dem Fels überlebt nur Eis. Dazwischen zählst du bis drei.“',
     eye: '„Der Hebel macht den Wind. Der Wind bewegt die Kiste. Die Kiste öffnet den Weg. Und du musst längst unterwegs sein.“',
@@ -205,6 +204,7 @@ const de: Texts = {
     notes: {
       ask: 'Sei die Antwort, bevor der Ring sich schließt.', heat: 'Lösche alle Flammen als Wasser.', wind: 'Bleib als Eis von den Wänden weg.',
       flood: 'Steig als Dampf über die Flut.', answer: 'Zeig ihm alle drei Gestalten, bevor der Ring sich schließt.',
+      twice: 'Zeig ihm alle drei Gestalten, und dann alle drei noch einmal.',
     },
   },
   endings: {
@@ -254,11 +254,11 @@ const en: Texts = {
     cards: 'Cards', shop: 'The Collector', close: 'Close', skip: 'Skip', next: 'Next', back: 'Continue', goBack: 'Back',
     sound: 'Sound', music: 'Music', speech: 'Maddler’s voice', lives: 'Lives', on: 'on', off: 'off', language: 'Language', coins: 'Coins', chests: 'Chests', of: 'of', slots: 'sockets filled',
     noCards: 'No cards yet. Look for chests, or ask the Collector at the market.',
-    worn: 'Worn', full: 'All sockets are filled. Take a card off first.', pick: 'Choose a card to wear it or take it off.', hidden: 'Not found yet', soldOut: 'Sold out', toWell: 'Back to the well', pull: 'Stuck? Down takes hold, then pull it away.', thingsBack: 'Everything in that room is back in its first place.', saved: 'Progress saved',
-    menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotSpark: 'New spark', gotAbility: 'New ability',
+    worn: 'Worn', full: 'All sockets are filled. Take a card off first.', pick: 'Choose a card to wear it or take it off.', hidden: 'Not found yet', soldOut: 'Sold out', toWell: 'Back to the save point', pull: 'Stuck? Down takes hold, then pull it away.', thingsBack: 'Everything in that room is back in its first place.', saved: 'Progress saved',
+    menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotSlot: 'New setting', gotAbility: 'New ability',
     rotate: 'Turn your device sideways.', controls: 'Controls',
-    keys: 'A/D or arrows: move · Space: jump · 1/2/3: water/ice/steam · again: ability of the form · S: dive, slam · E: read, trade · R: back to the well · Esc: menu',
-    left: 'Left', right: 'Right', down: 'Down', jump: 'Jump', guide: 'Forms', sparks: 'Sparks', try: 'Try it', settings: 'Settings',
+    keys: 'A/D or arrows: move · Space: jump · 1/2/3: water/ice/steam · again: ability of the form · S: dive, slam · E: read, trade · R: back to the save point · Esc: menu',
+    left: 'Left', right: 'Right', down: 'Down', jump: 'Jump', guide: 'Forms', try: 'Try it', settings: 'Settings',
     chapters: 'Chapters', chapter: 'Chapter', finished: 'Solved', here: 'You are here', locked: 'Closed until the chapter before it is solved.', soon: 'This part of the story is still being written.',
     replay: 'Live it again', replayNote: 'You keep everything you collected.', enter: 'Enter',
   },
@@ -275,21 +275,21 @@ const en: Texts = {
     forms: {
       water: ['Jumps highest, slips through grates, puts out fire and can dive.', 'Thorns are deadly. Too light for pressure plates.'],
       ice: ['Heavy: presses plates, ignores thorns and wind, slides with momentum.', 'Barely jumps and does not fit through grates.'],
-      steam: ['Rises by itself, straight through grates, and turns turbines.', 'Lasts just over two seconds, then turns back into water for free. Fire is deadly.'],
+      steam: ['Rises by itself, straight through grates, and turns turbines.', 'Lasts just over two seconds, then turns back into water. Fire is deadly.'],
     },
-    sparksTitle: 'Every change costs one spark',
-    sparks: 'The stars at the top left show how many changes you have left. A well refills them all. Heat and cold change you for free.',
+    freeTitle: 'Change as often as you like',
+    free: 'Only steam needs solid ground first. If something happens to you, you go on at the last piece of the ring you touched.',
   },
   steps: {
     move: ['Move with A and D or the arrow keys.', 'Move with the arrows on the left.'],
     jump: ['Jump with the space bar.', 'Jump with the large button on the right.'],
-    ice: ['Press 2 to become ice. Watch the stars at the top left: one goes out.', 'Tap the cube to become ice. Watch the stars at the top left: one goes out.'],
+    ice: ['Press 2 to become ice. It is heavy and slides far.', 'Tap the cube to become ice. It is heavy and slides far.'],
     steam: ['Press 3 to become steam. It rises and soon rains back down.', 'Tap the waves to become steam. It rises and soon rains back down.'],
-    well: ['Touch the glowing well. It refills your sparks.', 'Touch the glowing well. It refills your sparks.'],
-    done: ['All sparks are back. The world is waiting to the right.', 'All sparks are back. The world is waiting to the right.'],
+    well: ['Touch the broken piece of the ring.', 'Touch the broken piece of the ring.'],
+    done: ['It flows again. If something happens to you, you go on from here.', 'It flows again. If something happens to you, you go on from here.'],
   },
   denied: {
-    energy: 'No sparks left. A well will refill you. The menu always takes you back to one.', zone: 'Here heat, cold or light decides your form.',
+    zone: 'Here heat, cold or light decides your form.',
     space: 'There is no room to change here.', air: 'Steam needs solid ground first.',
   },
   cards: {
@@ -299,7 +299,7 @@ const en: Texts = {
     magnet: ['Undertow', 'Coins come to you.'],
     fin: ['Fin', 'Water swims and dives faster.'],
     surge: ['Spring Tide', 'The jet carries you further.'],
-    guard: ['Second Skin', 'The first hit only turns you to ice. Wells renew it.'],
+    guard: ['Second Skin', 'The first hit only turns you to ice. Save points renew it.'],
     crampons: ['Hoarfrost', 'Ice has more grip and brakes sooner.'],
     ram: ['Avalanche', 'The ram lasts longer.'],
     leap: ['Feather Frost', 'Ice jumps higher.'],
@@ -308,7 +308,6 @@ const en: Texts = {
     feather: ['Drizzle', 'Hold jump: water floats down slowly.'],
   },
   shop: {
-    energy: ['Spark', 'One more change of form, for good.'],
     slot: ['Empty Setting', 'One more card slot.'],
     magnet: ['Card: Undertow', 'Coins come to you.'],
   },
@@ -325,7 +324,7 @@ const en: Texts = {
     'You are Nim, the last drop that can still change. And Maddler has just noticed that you are awake.',
   ],
   tablets: {
-    cycle: 'Scratched into the stone:\n“Water finds its way through any grate. But thorns tear it apart.”\n\nEvery change of form costs a spark. Wells give them all back.',
+    cycle: 'Scratched into the stone:\n“Water finds its way through any grate. But thorns tear it apart.”\n\nBelow: “His ring broke into many pieces. Where a drop touches one, it flows again and remembers the drop.”',
     ice: '“Ice is heavy enough for pressure plates and feels no thorns. It needs a run-up, but then nothing stops it.”\n\nBelow, in small letters: “Thin stone breaks when ice falls far enough.”',
     steam: '“Steam rises while it is warm. Then it falls back as rain.”\n\nSomeone has added: “Unless it freezes before it drips through the grate.”',
     market: 'The old market. River, cloud and snow used to meet here.\n\nA crack runs through the middle of the floor. Below it, someone is muttering and arguing with himself.',
@@ -334,7 +333,7 @@ const en: Texts = {
     three: 'Three seals, three forms.\n“One waits behind thorns. One behind a grate. One where the updraft leads.”',
     gate: '“He asks questions because he fears the one. Touch the light in the form that is his answer.”',
     gate2: 'A gate with three dark seals: a lighthouse, a pump, a moon.\n\n“Wake all three. The sea begins to the right, beyond the pier.”',
-    crate: '“Crates are light. Water pushes them along, even while they float. Ice pushes them faster.”\n\n“If one is stuck, take hold of it with down and pull. Down again or a jump lets it go. And if nothing works any more: back to the well, and everything in the room is in its first place again.”\n\n“And a crate holds a pressure plate longer than you can.”',
+    crate: '“Crates are light. Water pushes them along, even while they float. Ice pushes them faster.”\n\n“If one is stuck, take hold of it with down and pull. Down again or a jump lets it go. And if nothing works any more: back to the save point, and everything in the room is in its first place again.”\n\n“And a crate holds a pressure plate longer than you can.”',
     tide: '“This lever raises and lowers the harbour. And more than the harbour.”\n\nBelow: “What floats, rises with it. What must pass under the wall has to go while the tide is out.”',
     flow: 'Three channels, one above the other:\n“The wheel holds the first current for a while. The second grabs all it touches, but steam feels no current. In the third live lights that sting. Ice does not feel them.”',
     sponge: '“A wet sponge is a pillar, a dry one just a step. Ice squeezes it out. A jet fills it again, and it lifts whatever lies on it.”',
@@ -358,7 +357,7 @@ const en: Texts = {
     gust: '“The east wind pushes what you cannot carry. The west wind takes you back to where you missed something.”',
     pipes: '“Up is easy. Down only goes with the wind, and its switch is at the other end.”',
     hover: 'Next to the empty nest:\n“She simply stood in the air and waited until the lightning had passed.”',
-    ride: '“The updraft carries crates. And whoever stands on the crate travels along, without losing a spark.”',
+    ride: '“The updraft carries crates. And whoever stands on the crate travels along, in any form.”',
     ray: '“A ray under the ceiling is a road for steam. But first the rain has to lift the crate to the switch.”',
     storm: '“Only water stands on the clouds. Only ice survives on the rock. In between, count to three.”',
     eye: '“The lever makes the wind. The wind moves the crate. The crate opens the way. And you had better be on it by then.”',
@@ -415,6 +414,7 @@ const en: Texts = {
     notes: {
       ask: 'Be the answer before the ring closes.', heat: 'Put out all flames as water.', wind: 'Stay away from the walls as ice.',
       flood: 'Rise above the flood as steam.', answer: 'Show him all three forms before the ring closes.',
+      twice: 'Show him all three forms, and then all three again.',
     },
   },
   endings: {

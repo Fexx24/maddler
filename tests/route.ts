@@ -37,11 +37,11 @@ export async function main([id, seconds = '15', budget = '55']: string[]) {
       let r = look([room]);
       if (r.exhausted && last !== room) { sim.restore(from); r = look([room, last]); } // through the room before, if there is no other way
       sim.restore(from);
-      const where = `${sim.room.id} ${(sim.player.x / 32).toFixed(1)},${(sim.player.y / 32).toFixed(1)} ${sim.player.form} e${sim.player.energy}`;
+      const where = `${sim.room.id} ${(sim.player.x / 32).toFixed(1)},${(sim.player.y / 32).toFixed(1)} ${sim.player.form}`;
       if (!r.solved) { console.log(`${text}: ${r.exhausted ? 'IMPOSSIBLE' : 'gave up'} from ${where} bodies ${sim.bodies.list.map((b) => `${(b.x / 32).toFixed(1)},${(b.y / 32).toFixed(1)}`)}`); break; }
       path = r.path;
       replay(sim, path, goal.done);
-      console.log(`${text}: ${((path.length * HOLD) * STEP).toFixed(1)}s from ${where} -> e${sim.player.energy} (${((performance.now() - t) / 1000).toFixed(1)}s)`);
+      console.log(`${text}: ${((path.length * HOLD) * STEP).toFixed(1)}s from ${where} (${((performance.now() - t) / 1000).toFixed(1)}s)`);
     }
     if (sim.room.id !== room) { last = room; room = sim.room.id; }
     out.push([text, encode(path)]);

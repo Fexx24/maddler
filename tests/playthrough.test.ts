@@ -4,7 +4,7 @@ import { Sim } from '../src/core/sim';
 import { bareWorld } from './helpers';
 import { HOLD, solve } from './solver';
 
-/** One continuous game from waking up to Maddler: energy, opened doors and broken floors carry over. */
+/** One continuous game from waking up to Maddler: opened doors and broken floors carry over. */
 it('can be played from start to end without upgrades', () => {
   const world = bareWorld(), s = world.get('quelle').objects.find((o) => o.type === 'start')!;
   const sim = new Sim(world, newProgress({ room: 'quelle', x: s.x + 16, y: s.y + 20 }));

@@ -22,7 +22,7 @@ r.rock(18, 18, 1, 1)
 r = Room('hafen', 76, 100, 36, 26, 'sea')
 r.voice('sea2', 2, 7, 1, 3)
 r.air(0, 3, 36, 7).air(10, 10, 22, 14).rock(20, 1, 2, 19).rock(32, 9, 4, 17).rock(0, 1, 36, 2)
-r.tide(10, 10, 22, 14, 3, 12, 'sea:tide').lever('sea:tide', 8, 7).well(1, 9).well(15, 23).well(33, 8).shop(5, 9)
+r.tide(10, 10, 22, 14, 3, 12, 'sea:tide').lever('sea:tide', 8, 7).well(1, 9).shop(5, 9)
 for x, y, w in [(10, 19, 2), (14, 17, 2), (10, 15, 2), (14, 13, 2), (10, 11, 1)]: r.rock(x, y, w, 1)
 r.crate(17, 23).wind(22, 3, 10, 9, 0, 260).wheel('quay', 34, 7).lift('quay', 30, 20, 2, 1, 0, -9, 90)
 r.air(11, 24, 3, 2).pool(11, 25, 3, 1).door('sea:hatch', 11, 24, 1, 3)
@@ -45,7 +45,7 @@ r.rock(25, 8, 3, 1).rock(15, 7, 3, 1).rock(21, 6, 2, 1).pool(13, 0, 4, 4).wind(1
 
 # Three flooded channels. The first current can be stopped for a moment, the second does not touch steam, the third is full of lights that sting.
 r = Room('zisterne', 112, 120, 40, 22, 'deep')
-r.air(34, 0, 3, 5).air(37, 2, 2, 3).well(38, 4)
+r.air(34, 0, 3, 5).air(37, 2, 2, 3)
 r.pool(2, 5, 35, 4).pool(2, 9, 2, 2).pool(2, 11, 36, 3).pool(36, 14, 2, 2).pool(0, 16, 38, 3)
 r.current(4, 5, 30, 4, 260, 0, when='!calm').wheel('calm', 35, 8, 'any', time=7).well(2, 13)
 r.current(5, 11, 7, 3, -260, 0).current(14, 11, 7, 3, -260, 0).current(23, 11, 7, 3, -260, 0)
@@ -55,7 +55,7 @@ r.coins((3, 6), (20, 7), (12, 13), (21, 13), (33, 11), (14, 17), (8, 17)).tablet
 
 # The jet, and the first gap that needs it. Standing water leads back up into the harbour.
 r = Room('strahl', 76, 126, 36, 17, 'deep')
-r.air(14, 3, 22, 10).rock(34, 3, 2, 7).air(18, 13, 8, 3).rock(24, 14, 2, 2).rock(23, 15, 1, 1).well(33, 12).ability('jet', 29, 12).wind(18, 3, 8, 10, 0, 260)
+r.air(14, 3, 22, 10).rock(34, 3, 2, 7).air(18, 13, 8, 3).rock(24, 14, 2, 2).rock(23, 15, 1, 1).ability('jet', 29, 12).wind(18, 3, 8, 10, 0, 260)
 r.pool(11, 0, 3, 13).door('sea:hatch', 11, 0, 1, 3).air(3, 5, 8, 4).wheel('sea:hatch', 12, 2).coins((21, 9), (22, 9), (12, 6), (7, 8)).chest(4, 8, card='fin')
 
 # Sponges: wet ones have to be squeezed by ice, dry ones grow when the jet hits them and lift what stands on them.
@@ -64,7 +64,7 @@ r.air(1, 4, 43, 9).air(11, 13, 17, 8).air(1, 17, 10, 3).air(10, 20, 1, 1).air(28
 r.pool(13, 22, 4, 2).cloud(13, 21, 4, 1).rock(14, 19, 1, 1)
 r.crate(4, 19).sponge(10, 20, wet=True).chest(1, 19, card='surge').well(18, 20).sponge(27, 20).wind(20, 4, 8, 13, 0, 260)
 r.rock(30, 14, 2, 1).rock(33, 14, 1, 2).grate(34, 14, 2, 1).air(32, 14, 1, 3).air(33, 16, 3, 1).air(34, 15, 2, 1).rock(36, 14, 8, 10)
-r.crate(29, 15).well(35, 16).sponge(32, 16).plate('c', 36, 13, hold=True).door('c', 42, 11, 3).wheel('c', 43, 13)
+r.crate(29, 15).sponge(32, 16).plate('c', 36, 13, hold=True).door('c', 42, 11, 3).wheel('c', 43, 13)
 r.coins((14, 12), (24, 8), (25, 8), (33, 16), (39, 12), (3, 19)).tablet('sponge', 20, 20)
 
 # A lock: raise the crate from the lower canal to the upper one, then drain the upper one so that it settles on the plate.
@@ -90,7 +90,7 @@ r.air(1, 2, 31, 4).air(2, 12, 30, 7).air(32, 2, 3, 20).tide(32, 5, 3, 17, 0, 17,
 r.air(3, 6, 1, 3).air(4, 7, 1, 2).grate(4, 6).crate(3, 7).sponge(3, 8).air(8, 6, 22, 4).rock(30, 5, 2, 5)
 r.tide(8, 6, 22, 4, 0, 3, 'sea:tide').current(8, 6, 22, 4, 160, 0).lever('sea:tide', 6, 3)
 r.plate('r', 28, 9, 2, hold=True).air(35, 16, 1, 3).door('r', 35, 16, 3).air(36, 4, 3, 15).rock(36, 12, 1, 1).drifter(36, 8, 2, 0, 2.5).wheel('sea:moon', 37, 5, 'steam')
-r.well(29, 18).well(1, 5).well(9, 9).sun('down', 4, 2).chest(3, 18, card='guard').coins((12, 8), (17, 8), (22, 8), (8, 18), (9, 18), (38, 12)).tablet('reef', 26, 18)
+r.well(1, 5).sun('down', 4, 2).chest(3, 18, card='guard').coins((12, 8), (17, 8), (22, 8), (8, 18), (9, 18), (38, 12)).tablet('reef', 26, 18)
 
 # Behind the gate: down a well shaft, then the way back shuts, Maddler's smoke rises, and there is only one way: up.
 # Four floors: ledges, a flight as steam, a column of water, and a leap with the jet.

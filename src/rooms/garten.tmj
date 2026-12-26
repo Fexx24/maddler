@@ -33,7 +33,6 @@
 {"id": 5, "name": "", "type": "sponge", "x": 864, "y": 640, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "tall", "type": "int", "value": 3}]}, 
 {"id": 6, "name": "", "type": "wind", "x": 640, "y": 128, "width": 256, "height": 416, "rotation": 0, "visible": true, "properties": [{"name": "x", "type": "int", "value": 0}, {"name": "y", "type": "int", "value": 260}]}, 
 {"id": 18, "name": "", "type": "crate", "x": 928, "y": 480, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
-{"id": 20, "name": "", "type": "well", "x": 1120, "y": 512, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 8, "name": "", "type": "sponge", "x": 1024, "y": 512, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "tall", "type": "int", "value": 3}]}, 
 {"id": 9, "name": "c", "type": "plate", "x": 1152, "y": 440.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}, 
 {"id": 10, "name": "", "type": "door", "x": 1344, "y": 352, "width": 32, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "c"}]}, 

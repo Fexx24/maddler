@@ -42,12 +42,10 @@ ui.onPause = (paused) => {
   document.body.classList.toggle('paused', paused);
 };
 
-let sparksBefore = 0;
 function interact() {
   const o = sim.nearby();
   if (!o || ui.open) return;
-  sparksBefore = sim.maxEnergy; // a bought spark is lit at once
-  if (o.type === 'shop') ui.shop(sim.progress, () => { sim.player.energy = Math.min(sim.maxEnergy, sim.player.energy + sim.maxEnergy - sparksBefore); sparksBefore = sim.maxEnergy; persist(); });
+  if (o.type === 'shop') ui.shop(sim.progress, persist);
   else ui.story([ui.t.tablets[String(o.props.key)]]);
 }
 
@@ -60,7 +58,7 @@ function learn(done: (typeof LESSON)[number]) {
   if (LESSON[lesson] === 'done') setTimeout(() => learn('done'), 5000);
 }
 
-const showGuide = (button: string, done?: () => void) => ui.guide(sim.maxEnergy, button, done, sim.progress.abilities);
+const showGuide = (button: string, done?: () => void) => ui.guide(button, done, sim.progress.abilities);
 
 function backToWell() {
   const hadThings = Object.keys(sim.bodies.positions()).length > 0;
@@ -118,7 +116,7 @@ function finish(c: Chapter) {
 function announce(at: 'next' | 'begin' | 'phase') {
   const d = sim.duel;
   if (!d) return;
-  const now = attackOf(d), t = ui.t.duel, note = t.notes[now.kind];
+  const now = attackOf(d), t = ui.t.duel, note = t.notes[now.kind === 'answer' && now.rounds > 1 ? 'twice' : now.kind];
   if (at === 'phase') { // the new round starts with a pause of its own
     if (now.kind === 'answer') void ui.voice(t.answer[d.step], { clip: `answer${d.step}`, sticky: true, note });
     else void ui.voice(t.storm, { clip: 'storm', sticky: true });
@@ -178,7 +176,7 @@ function onEvent(e: SimEvent) {
   if ((e.type === 'switch' || e.type === 'lever') && e.flag) reveal(e.flag, false);
   switch (e.type) {
     case 'form': sfx[e.form](); break;
-    case 'denied': sfx.denied(); ui.toast(t.denied[e.reason]); if (e.reason === 'energy') ui.noSparks(); break;
+    case 'denied': sfx.denied(); ui.toast(t.denied[e.reason]); break;
     case 'jump': case 'land': case 'die': case 'coin': case 'break': case 'switch': case 'door': sfx[e.type](); break;
     case 'stomp': sfx.land(); break;
     case 'splash': sfx.water(); break;
@@ -201,13 +199,14 @@ function onEvent(e: SimEvent) {
       if (e.what === 'next' || e.what === 'begin' || e.what === 'phase') announce(e.what);
       if (e.what === 'hurt' || e.what === 'lost') sfx.hurt();
       if (e.what === 'strike') sfx.strike();
+      if (e.what === 'round') sfx.switch();
       if (e.what === 'douse') sfx.steam();
       if (e.what === 'over') setTimeout(() => finish(CHAPTERS[CHAPTERS.length - 1]), 1600);
       break;
     case 'room': document.body.style.background = themeOf(sim.room).ink; ui.hush(); break;
     case 'ability': ui.reward(t.ui.gotAbility, ...t.abilities[e.ability]); break;
     case 'chest':
-      if (e.spark) { ui.reward(t.ui.gotSpark, ...t.shop.energy, 'energy'); break; }
+      if (e.slot) { ui.reward(t.ui.gotSlot, ...t.shop.slot, 'slot'); break; }
       if (e.card) ui.reward(t.ui.gotCard, ...t.cards[e.card], e.card);
       else { sfx.reward(); ui.toast(`${t.ui.gotCoins}: ${e.coins}`); }
       break;
@@ -261,7 +260,7 @@ const hooks: Hooks = {
     if (lesson === 0 && Math.abs(sim.player.vx) > 100) learn('move');
     ui.hint(ui.open || ui.speaking ? undefined : LESSON[lesson]);
     const near = started && !ui.open && !ui.scene ? sim.nearby() : undefined;
-    ui.hud(sim.progress.coins, sim.player.form, sim.player.energy, sim.maxEnergy, near && (near.type === 'shop' ? 'trade' : 'read'), sim.progress.abilities, sim.duel?.lives);
+    ui.hud(sim.progress.coins, sim.player.form, near && (near.type === 'shop' ? 'trade' : 'read'), sim.progress.abilities, sim.duel?.lives);
   },
 };
 

@@ -47,5 +47,4 @@
 {"id": 16, "name": "", "type": "coin", "x": 584.0, "y": 392.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 17, "name": "", "type": "coin", "x": 872.0, "y": 392.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 18, "name": "", "type": "coin", "x": 392.0, "y": 648.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
-{"id": 23, "name": "", "type": "tablet", "x": 1248, "y": 720.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "tunnel"}]}, 
-{"id": 22, "name": "", "type": "well", "x": 1280, "y": 224, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}]}]}
+{"id": 23, "name": "", "type": "tablet", "x": 1248, "y": 720.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "tunnel"}]}]}]}

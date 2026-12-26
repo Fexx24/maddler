@@ -19,7 +19,6 @@
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
 ]}, 
 {"id": 2, "name": "objects", "type": "objectgroup", "draworder": "topdown", "x": 0, "y": 0, "opacity": 1, "visible": true, "objects": [
-{"id": 1, "name": "", "type": "well", "x": 1056, "y": 384, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 2, "name": "", "type": "ability", "x": 928, "y": 384, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "ability", "type": "string", "value": "jet"}]}, 
 {"id": 3, "name": "", "type": "wind", "x": 576, "y": 96, "width": 256, "height": 320, "rotation": 0, "visible": true, "properties": [{"name": "x", "type": "int", "value": 0}, {"name": "y", "type": "int", "value": 260}]}, 
 {"id": 11, "name": "", "type": "door", "x": 352, "y": 0, "width": 96, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "sea:hatch"}]}, 

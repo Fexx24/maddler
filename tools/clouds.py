@@ -7,7 +7,7 @@ from rooms import Room
 WEST, EAST = '!clouds:wind', 'clouds:wind'
 
 r = Room('aufstieg', 0, 500, 40, 22, 'sky')
-r.air(0, 0, 40, 22).rock(0, 0, 40, 2).rock(0, 0, 1, 22).rock(1, 18, 9, 4).start(3, 17).well(1, 17).tablet('clouds', 6, 17)
+r.air(0, 0, 40, 22).rock(0, 0, 40, 2).rock(0, 0, 1, 22).rock(1, 18, 9, 4).start(3, 17).tablet('clouds', 6, 17)
 r.cloud(12, 16, 3).cloud(18, 14, 3).cloud(24, 12, 3).bolt(16, 2, 1, 20, 2.4, .9).bolt(22, 2, 1, 20, 2.4, .9, 1.2)
 r.rock(30, 12, 10, 10).rock(34, 2, 6, 7).rock(34, 9, 3, 3).vent(34, 7, 3, 1).air(37, 7, 3, 5).rock(39, 7, 1, 2)
 r.coins((13, 14), (19, 12), (25, 10), (27, 6), (31, 5)).tablet('pipe', 32, 11).well(30, 11).voice('cloud1', 5, 15, 2, 3)
@@ -35,16 +35,16 @@ r.air(35, 9, 1, 3)
 
 # Pipes: up is easy, down only goes with the wind, and that has to be switched on at the far end.
 r = Room('rohre', 76, 518, 44, 22, 'pipes')
-r.air(0, 1, 3, 3).air(3, 1, 6, 10).rock(3, 9, 1, 2).rock(6, 7, 3, 1).rock(3, 5, 2, 1).well(5, 10)
+r.air(0, 1, 3, 3).air(3, 1, 6, 10).rock(3, 9, 1, 2).rock(6, 7, 3, 1).rock(3, 5, 2, 1)
 r.vent(9, 9, 8, 1).air(17, 6, 8, 9).vent(19, 3, 1, 3).vent(19, 2, 12, 1).air(31, 1, 12, 9).vent(25, 7, 6, 1).wind(25, 7, 7, 1, -260, 0)
 r.rock(31, 5, 4, 1).thorn(35, 9, 4).lever('x', 41, 7).bolt(37, 1, 1, 9, 2, 1.1).bolt(39, 1, 1, 9, 2, 1.1, 1).well(18, 14)
-r.vent(23, 15, 1, 3).wind(23, 11, 1, 8, 0, 260, when='x').air(12, 18, 14, 3).air(14, 21, 3, 1).well(41, 9).coins((20, 8), (36, 6), (38, 6), (24, 20), (25, 20)).tablet('pipes', 20, 14)
+r.vent(23, 15, 1, 3).wind(23, 11, 1, 8, 0, 260, when='x').air(12, 18, 14, 3).air(14, 21, 3, 1).coins((20, 8), (36, 6), (38, 6), (24, 20), (25, 20)).tablet('pipes', 20, 14)
 r.chest(32, 9, card='draft')
 
 # Below the pipes a bird has built its nest on the lightning rod. Ability: steam that stands still.
 r = Room('nest', 76, 540, 44, 22, 'storm')
 r.air(14, 0, 3, 6).air(1, 6, 42, 9).rock(12, 10, 7, 1).rock(20, 12, 2, 2).rock(22, 13, 1, 1).air(0, 11, 1, 3).rock(0, 14, 44, 8).well(18, 13).ability('hover', 40, 13).tablet('hover', 37, 13)
-r.rock(24, 6, 2, 8).air(24, 8, 2, 2).bolt(22, 6, 2, 8, 2.6, 1.6).bolt(26, 6, 2, 8, 2.6, 1.6, 1.3).well(35, 13)
+r.rock(24, 6, 2, 8).air(24, 8, 2, 2).bolt(22, 6, 2, 8, 2.6, 1.6).bolt(26, 6, 2, 8, 2.6, 1.6, 1.3)
 r.rock(7, 6, 2, 8).air(7, 7, 2, 1).bolt(9, 6, 3, 8, 2.4, 1.7).bolt(4, 6, 3, 8, 2.4, 1.7, 1.2)
 r.coins((25, 9), (24, 9), (30, 8), (31, 8), (8, 7))
 
@@ -54,7 +54,7 @@ r.air(1, 3, 34, 33).air(35, 27, 1, 3).rock(24, 30, 12, 8).rock(1, 30, 12, 8).air
 r.well(32, 29).lever('u', 10, 27).crate(8, 29).wind(15, 6, 4, 31, 0, -260, when='u').cloud(13, 30, 11)
 r.drifter(13, 22, 7, 0, 3).drifter(20, 15, -7, 0, 3, 1)
 r.rock(24, 9, 11, 2).plate('p', 26, 8, 2, hold=True).wind(13, 3, 12, 6, 260, -260, when='v').lever('v', 6, 6).rock(5, 8, 3, 2).rock(9, 6, 2, 1).rock(9, 10, 2, 1).rock(12, 12, 3, 1)
-r.pool(11, 0, 2, 2).air(11, 2, 2, 1).door('clouds:rain', 11, 2, 1, 2).door('p', 29, 3, 6).wheel('clouds:rain', 33, 7).well(31, 8).chest(34, 8, card='breath')
+r.pool(11, 0, 2, 2).air(11, 2, 2, 1).door('clouds:rain', 11, 2, 1, 2).door('p', 29, 3, 6).wheel('clouds:rain', 33, 7).chest(34, 8, card='breath')
 r.coins((17, 26), (17, 18), (17, 12), (3, 29), (4, 29)).tablet('ride', 28, 29)
 
 # West wind leads here. Steam stays warm in light, so a ray under a ceiling is a road. The rain has to lift the crate to the switch.
@@ -64,7 +64,7 @@ r.tide(33, 12, 6, 8, 0, 7, 'clouds:rain').crate(35, 19).lever('s', 35, 9)
 r.sun('down', 30, 2).glass('\\', 30, 16, flip='s').glass('\\', 2, 16).glass('/', 2, 4).rock(1, 2, 28, 1)
 r.bolt(10, 16, 1, 4, 2.2, 1.2).bolt(17, 16, 1, 4, 2.2, 1.2, .7).bolt(24, 16, 1, 4, 2.2, 1.2, 1.4)
 r.drifter(9, 4, 0, 2, 2.2).drifter(16, 4, 0, 2, 2.2, .7).wheel('clouds:c3', 27, 4, 'steam').heat(28, 17, 2, 3, when='never')
-r.coins((8, 17), (14, 17), (20, 17), (12, 5), (20, 5)).tablet('ray', 36, 19).well(30, 19)
+r.coins((8, 17), (14, 17), (20, 17), (12, 5), (20, 5)).tablet('ray', 36, 19)
 
 # East wind leads here. On the rocks only ice survives, on the clouds only water stands.
 r = Room('gewitter', 76, 478, 44, 22, 'storm')
@@ -93,7 +93,7 @@ r.air(2, 10, 32, 7).rock(2, 17, 2, 1).cloud(4, 17, 3).thorn(9, 16, 18).rock(9, 1
 r.bolt(12, 10, 1, 7, 2.4, 1.4).bolt(18, 10, 1, 7, 2.4, 1.4, 1.2).bolt(24, 10, 1, 7, 2.4, 1.4).well(32, 16).rock(28, 14, 2, 3).rock(30, 15, 1, 2)
 r.air(30, 6, 3, 4).wind(30, 3, 3, 10, 0, -160).bolt(30, 9, 3, 1, 2.4, 1.3).bolt(30, 7, 3, 1, 2.4, 1.3, 1.6).cloud(30, 6, 3)
 r.air(1, 2, 33, 4).air(0, 3, 1, 3).rubble(20, 2, 2, 4).thorn(5, 5, 12).cloud(12, 4, 2).drifter(24, 2, 0, 3, 1.8).drifter(16, 2, 0, 2, 1.8, .6).drifter(8, 2, 0, 2, 1.8)
-r.coins((10, 13), (15, 12), (21, 13), (25, 5), (26, 5), (13, 3)).tablet('eye', 23, 27).well(2, 16).well(28, 5)
+r.coins((10, 13), (15, 12), (21, 13), (25, 5), (26, 5), (13, 3)).tablet('eye', 23, 27)
 
 r = Room('wort', 0, 452, 40, 18, 'memory')
 r.air(2, 3, 38, 13).rock(35, 6, 5, 10).cloud(28, 10, 3).cloud(20, 12, 3).well(14, 15).obj('memory', 6, 15, 1, 1, key='clouds', flag='clouds:end')

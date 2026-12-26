@@ -18,7 +18,6 @@ export async function main(args: string[]) {
   progress.abilities = ['stomp', ...(set.abil ?? '').split(',').filter(Boolean)];
   if (set.card) { progress.cards = set.card.split(','); progress.equipped = progress.cards; }
   const sim = new Sim(bareWorld(!!set.nowell, set.without?.split(',')), progress);
-  if (set.e) sim.player.energy = Number(set.e);
   for (const whole of rest.filter((a) => !a.includes('='))) {
     const g = whole.split('/')[0];
     if (g === '?') {
@@ -37,7 +36,7 @@ export async function main(args: string[]) {
       if (set.fine && n > r.path.length * 8 - Number(set.fine)) line += ` [${p.form[0]} x${p.x.toFixed(0)} y${p.y.toFixed(0)} v${p.vx.toFixed(0)},${p.vy.toFixed(0)}${p.grounded ? 'g' : ''}${p.inPool ? 'p' : ''}]`;
       if (n++ % 20 === 0) line += ` ${{ water: '', ice: 'e', steam: 'd' }[p.form]}${Math.floor(p.x / TILE)},${Math.floor(p.y / TILE)}`;
     });
-    console.log(`${g}: ${r.solved ? `SOLVED ${((r.path.length * 8) / 60).toFixed(1)}s, forms ${r.path.map((p) => p.form?.[0]).filter(Boolean).join('') || '-'}, left ${sim.player.energy}` : r.exhausted ? 'IMPOSSIBLE' : 'gave up'} (${r.states} states, ${((performance.now() - t0) / 1000).toFixed(1)}s)`);
+    console.log(`${g}: ${r.solved ? `SOLVED ${((r.path.length * 8) / 60).toFixed(1)}s, forms ${r.path.map((p) => p.form?.[0]).filter(Boolean).join('') || '-'}` : r.exhausted ? 'IMPOSSIBLE' : 'gave up'} (${r.states} states, ${((performance.now() - t0) / 1000).toFixed(1)}s)`);
     if (r.solved && !set.quiet) console.log('  ' + line);
     if (!r.solved) break;
   }

@@ -45,15 +45,6 @@ function put(g: G, img: HTMLCanvasElement, x: number, y: number, size: number, t
   g.restore();
 }
 
-function star(g: G, x: number, y: number, r: number, color: string) {
-  g.fillStyle = color;
-  g.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * TAU - Math.PI / 2, d = i % 2 ? r * 0.3 : r;
-    g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-  }
-  g.fill();
-}
 
 function eyes(g: G, x: number, y: number, s: number) {
   glow(g, x, y, s * 4, '#ffb65c', 0.55);
@@ -85,7 +76,7 @@ function lids(g: G, x: number, y: number) {
 
 // --- cards -------------------------------------------------------------------
 
-export type Picture = CardId | 'energy' | 'slot' | 'back';
+export type Picture = CardId | 'slot' | 'back';
 /** Size of a card in CSS pixels. Painted at twice that. */
 export const CARD = { w: 148, h: 212 };
 const FRAME = { x: 10, y: 10, w: 128, h: 104 };
@@ -226,14 +217,6 @@ const SCENES: Record<Exclude<Picture, 'back'>, (g: G, w: number, h: number, rand
     for (const k of [-28, -10, 10, 28]) { g.beginPath(); g.moveTo(k, -1); g.lineTo(0, 27); g.stroke(); }
     g.restore();
     put(g, paintNim('water', t), w * 0.54, h * 0.7, 44, -0.16);
-  },
-  energy(g, w, h, rand) {
-    const t = THEMES.deep;
-    sky(g, w, h, t, rand);
-    for (let i = 0; i < 26; i++) { g.fillStyle = alpha('#dff6f5', 0.2 + rand() * 0.6); g.beginPath(); g.arc(rand() * w, rand() * h, 0.5 + rand(), 0, TAU); g.fill(); }
-    glow(g, w / 2, h / 2, 62, '#ffe9a8', 0.75);
-    star(g, w / 2, h / 2, 32, '#ffe9a8');
-    star(g, w / 2, h / 2, 17, '#ffffff');
   },
   slot(g, w, h, rand) {
     const t = THEMES.mist;

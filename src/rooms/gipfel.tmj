@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 30, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 24, "properties": [{"name": "theme", "type": "string", "value": "aurora"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 30, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 25, "properties": [{"name": "theme", "type": "string", "value": "aurora"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 44, "height": 30, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -35,7 +35,7 @@
 {"id": 22, "name": "", "type": "wind", "x": 224, "y": 672, "width": 896, "height": 192, "rotation": 0, "visible": true, "properties": [{"name": "x", "type": "int", "value": -260}, {"name": "y", "type": "int", "value": 0}]}, 
 {"id": 2, "name": "", "type": "well", "x": 1312, "y": 832, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 3, "name": "", "type": "wind", "x": 256, "y": 384, "width": 704, "height": 224, "rotation": 0, "visible": true, "properties": [{"name": "x", "type": "int", "value": -260}, {"name": "y", "type": "int", "value": 0}]}, 
-{"id": 4, "name": "", "type": "well", "x": 192, "y": 576, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
+{"id": 24, "name": "", "type": "well", "x": 192, "y": 576, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 5, "name": "", "type": "block", "x": 320, "y": 576, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 6, "name": "", "type": "block", "x": 416, "y": 576, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 7, "name": "", "type": "stone", "x": 896, "y": 320, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 

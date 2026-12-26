@@ -66,6 +66,4 @@
 {"id": 27, "name": "", "type": "coin", "x": 808.0, "y": 168.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 23, "name": "", "type": "coin", "x": 840.0, "y": 168.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 25, "name": "", "type": "coin", "x": 424.0, "y": 104.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
-{"id": 26, "name": "", "type": "tablet", "x": 736, "y": 848.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "eye"}]}, 
-{"id": 29, "name": "", "type": "well", "x": 64, "y": 512, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
-{"id": 28, "name": "", "type": "well", "x": 896, "y": 160, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}]}]}
+{"id": 26, "name": "", "type": "tablet", "x": 736, "y": 848.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "eye"}]}]}]}

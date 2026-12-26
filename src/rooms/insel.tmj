@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 36, "height": 38, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 27, "properties": [{"name": "theme", "type": "string", "value": "sky"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 36, "height": 38, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 26, "properties": [{"name": "theme", "type": "string", "value": "sky"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 36, "height": 38, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -53,7 +53,6 @@
 {"id": 22, "name": "", "type": "door", "x": 352, "y": 64, "width": 64, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "clouds:rain"}]}, 
 {"id": 12, "name": "", "type": "door", "x": 928, "y": 96, "width": 32, "height": 192, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "p"}]}, 
 {"id": 25, "name": "clouds:rain", "type": "wheel", "x": 1056, "y": 224, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "form", "type": "string", "value": "any"}]}, 
-{"id": 26, "name": "", "type": "well", "x": 992, "y": 256, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 14, "name": "", "type": "chest", "x": 1088, "y": 256, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "card", "type": "string", "value": "breath"}]}, 
 {"id": 15, "name": "", "type": "coin", "x": 552.0, "y": 840.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 16, "name": "", "type": "coin", "x": 552.0, "y": 584.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
