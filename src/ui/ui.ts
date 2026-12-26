@@ -218,21 +218,26 @@ export class UI {
   }
   confirm() { if (document.activeElement instanceof HTMLButtonElement) document.activeElement.click(); }
 
-  title(hasSave: boolean, start: (fresh: boolean) => void) {
+  /** Where the progress is kept, and an earlier save that can be brought back. */
+  saves?: { place(): 'account' | 'device' | 'nowhere'; earlier(): { chapter: Chapter['id']; coins: number } | undefined; restore(): void };
+
+  /** `searching`: the account is being asked for a save. `silent`: it did not answer. */
+  title(hasSave: boolean, start: (fresh: boolean) => void, state?: 'searching' | 'silent') {
     const u = this.t.ui;
     const nav = el('div', 'stack');
-    const first = this.button(hasSave ? u.resume : u.play, () => { this.close(); start(!hasSave); }, 'primary');
+    const first = this.button(state === 'searching' ? u.searching : hasSave ? u.resume : u.play, () => { this.close(); start(!hasSave); }, 'primary');
+    first.disabled = state === 'searching';
     first.dataset.focus = '';
     nav.append(first);
-    if (hasSave) {
+    if (hasSave && state !== 'searching') {
       const again = this.button(u.newGame, () => {
         if (again.dataset.sure) { this.close(); start(true); }
         else { again.dataset.sure = '1'; again.textContent = u.confirmNew; }
       });
       nav.append(again);
     }
-    nav.append(this.button(u.settings, () => this.settings(() => this.title(hasSave, start))));
-    this.show('title', [el('h1', '', 'maddler'), el('p', 'sub', u.subtitle), nav]);
+    if (state !== 'searching') nav.append(this.button(u.settings, () => this.settings(() => this.title(hasSave, start, state))));
+    this.show('title', [el('h1', '', 'maddler'), el('p', 'sub', u.subtitle), nav, ...(state === 'silent' ? [el('p', 'note', u.silent)] : [])]);
   }
 
   /** Sub-page with a heading, its content and the way back. */
@@ -262,9 +267,22 @@ export class UI {
     option('music', u.music, settings.music ? u.on : u.off, () => { settings.music = !settings.music; applyMusicSetting(); });
     option('speech', u.speech, settings.speech ? u.on : u.off, () => { settings.speech = !settings.speech; if (!settings.speech) quiet(); });
     option('lang', u.language, settings.lang === 'de' ? 'Deutsch' : 'English', () => { settings.lang = settings.lang === 'de' ? 'en' : 'de'; this.translate(); });
+    const kept: HTMLElement[] = [];
+    if (this.saves) {
+      const old = this.saves.earlier(), place = this.saves.place();
+      if (old) {
+        const b = this.button('', () => {
+          if (b.dataset.sure) this.saves!.restore();
+          else { b.dataset.sure = '1'; b.lastElementChild!.textContent = u.swapSure; }
+        });
+        b.append(el('span', '', u.earlier), el('em', '', `${this.t.chapters[old.chapter][0]}, ${u.coins}: ${old.coins}`));
+        list.append(b);
+      }
+      kept.push(el('p', 'note', { account: u.inAccount, device: u.onDevice, nowhere: u.notSaved }[place]));
+    }
     const keys = el('dl', 'keys');
     for (const line of u.keys.split(' · ')) { const [key, what] = line.split(': '); keys.append(el('dt', '', key), el('dd', '', what)); }
-    this.page('settings', u.settings, [list, keys], back);
+    this.page('settings', u.settings, [list, ...kept, keys], back);
   }
 
   /** Story text, one page at a time. */

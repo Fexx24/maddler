@@ -10,7 +10,8 @@ interface Texts {
     'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'goBack' | 'sound' | 'music' | 'on' | 'off' |
     'language' | 'coins' | 'chests' | 'of' | 'slots' | 'noCards' | 'worn' | 'full' | 'pick' | 'hidden' | 'toWell' | 'pull' | 'thingsBack' | 'saved' | 'menu' | 'read' | 'trade' |
     'gotCard' | 'gotCoins' | 'gotSlot' | 'gotAbility' | 'skip' | 'rotate' | 'settings' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' |
-    'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'skins' | 'pickSkin' | 'gotSkin' | 'moreLater' | 'allSold' | 'enter' | 'speech' | 'lives', string>;
+    'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'skins' | 'pickSkin' | 'gotSkin' | 'moreLater' | 'allSold' | 'enter' | 'speech' | 'lives' |
+    'searching' | 'silent' | 'notSaved' | 'inAccount' | 'onDevice' | 'earlier' | 'swapSure' | 'foundEarlier', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
   chapters: Record<Chapter['id'], [name: string, about: string]>;
   /** What the camera shows after a switch. {n} and {m}: how much of it is done. */
@@ -43,6 +44,9 @@ interface Texts {
 const de: Texts = {
   ui: {
     play: 'Aufwachen', resume: 'Weiterfließen', newGame: 'Neu beginnen', confirmNew: 'Wirklich? Dein Spielstand geht verloren.',
+    searching: 'Spielstand wird gesucht …', silent: 'Dein gesicherter Spielstand ist gerade nicht erreichbar. Beginnst du trotzdem, bleibt er erhalten.',
+    notSaved: 'Hier lässt sich nichts speichern. Beim Schließen geht der Fortschritt verloren.', inAccount: 'Dein Spielstand ist in deinem Claude-Konto gesichert.', onDevice: 'Dein Spielstand liegt nur auf diesem Gerät.',
+    earlier: 'Früherer Spielstand', swapSure: 'Tauschen? Noch einmal tippen', foundEarlier: 'Früherer Spielstand gefunden, siehe Einstellungen',
     subtitle: 'Drei Gestalten. Ein Tropfen. Kein Entkommen vor der Frage.',
     cards: 'Karten', shop: 'Die Sammlerin', close: 'Schließen', skip: 'Überspringen', next: 'Weiter', back: 'Weiterspielen', goBack: 'Zurück',
     sound: 'Ton', music: 'Musik', speech: 'Maddlers Stimme', lives: 'Leben', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', chests: 'Truhen', of: 'von', slots: 'Fassungen belegt',
@@ -271,6 +275,9 @@ const de: Texts = {
 const en: Texts = {
   ui: {
     play: 'Wake up', resume: 'Keep flowing', newGame: 'Start over', confirmNew: 'Are you sure? Your progress will be lost.',
+    searching: 'Looking for your progress …', silent: 'Your saved progress cannot be reached right now. If you begin anyway, it is kept.',
+    notSaved: 'Nothing can be saved here. Closing the page loses your progress.', inAccount: 'Your progress is saved in your Claude account.', onDevice: 'Your progress is only on this device.',
+    earlier: 'Earlier progress', swapSure: 'Swap? Tap once more', foundEarlier: 'Earlier progress found, see settings',
     subtitle: 'Three forms. One drop. No escaping the question.',
     cards: 'Cards', shop: 'The Collector', close: 'Close', skip: 'Skip', next: 'Next', back: 'Continue', goBack: 'Back',
     sound: 'Sound', music: 'Music', speech: 'Maddler’s voice', lives: 'Lives', on: 'on', off: 'off', language: 'Language', coins: 'Coins', chests: 'Chests', of: 'of', slots: 'sockets filled',

@@ -5,7 +5,7 @@ import Phaser from 'phaser';
 import { currentChapter, mend, replay } from './core/chapters';
 import { attackOf, questionOf } from './core/duel';
 import { CHAPTERS, type Chapter } from './data/chapters';
-import { gainSkin, newProgress, type Checkpoint } from './core/progress';
+import { gainSkin, newProgress, type Checkpoint, type Progress } from './core/progress';
 import { captions, frames, inView, propped, shots, type Shot } from './core/reveal';
 import { Sim, type SimEvent } from './core/sim';
 import { HALF } from './core/tuning';
@@ -15,7 +15,7 @@ import { loadWorld } from './rooms';
 import './style.css';
 import { Controls } from './ui/controls';
 import { loudness, prepare, setMusic, sfx, unlockAudio } from './ui/sfx';
-import { loadSave, save, settings } from './ui/store';
+import { hasAccount, openAccount, settings, vault } from './ui/store';
 import { UI, type MenuActions } from './ui/ui';
 
 const world = loadWorld();
@@ -30,10 +30,11 @@ const startPoint = (c: Chapter = CHAPTERS[0]): Checkpoint => {
 
 const ui = new UI();
 const controls = new Controls(ui.touch);
-const stored = loadSave();
-// A save may point to a room that no longer exists after an update.
-const sim = new Sim(world, stored && world.rooms.has(stored.checkpoint.room) ? mend(stored, world) : newProgress(startPoint()));
-const persist = () => { sim.keep(); save(sim.progress); };
+const stored = vault.load();
+/** A save may point to a room that no longer exists after an update: then Nim begins where the story does, with all he has. */
+const fit = (p: Progress) => { if (!world.rooms.has(p.checkpoint.room)) { p.checkpoint = startPoint(); p.well = undefined; } return mend(p, world); };
+const sim = new Sim(world, stored ? fit(stored) : newProgress(startPoint()));
+const persist = (idle = false) => { sim.keep(); vault.save(sim.progress, idle); };
 const scene = new WorldScene();
 
 ui.onPause = (paused) => {
@@ -86,7 +87,7 @@ function enterChapter(c: Chapter, again: boolean) {
   persist();
 }
 
-const actions: MenuActions = { world, well: backToWell, changed: persist, dressed: () => { scene.dress(); persist(); }, guide: (back) => ui.guide(sim.progress.abilities, { back }), enter: enterChapter };
+const actions: MenuActions = { world, well: backToWell, changed: () => persist(), dressed: () => { scene.dress(); persist(); }, guide: (back) => ui.guide(sim.progress.abilities, { back }), enter: enterChapter };
 
 controls.onCommand = (c) => {
   if (ui.scene) {
@@ -139,7 +140,63 @@ for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
 /** How often Nim took hold of something. After a few times nobody needs the hint any more. */
 let grabbed = 0;
 // Phones close pages without asking: remember where the crates are.
-addEventListener('visibilitychange', () => { if (document.hidden && started && !ui.open) persist(); });
+addEventListener('visibilitychange', () => { if (document.hidden) leave(); else lookForNewer(); });
+addEventListener('pagehide', () => leave());
+function leave() { if (started) persist(true); }
+
+/** Goes on with another save: a newer one from elsewhere, or an earlier one the player wants back. */
+function adopt(p: Progress) {
+  sim.progress = fit(p);
+  sim.respawn();
+  sim.events = [];
+  looks = [];
+  flips = new Map();
+  saved = false;
+  lesson = -1;
+  ui.hush();
+  document.body.style.background = themeOf(sim.room).ink;
+  if (scene.sys?.isActive()) { scene.hold(); scene.showRoom(); } // before that it will paint this room by itself
+}
+/** Nim cannot be moved to another save while something is open. */
+const occupied = () => started && (ui.open || ui.scene);
+let asking = false;
+/** Compares with what the account has. False if it did not answer. */
+async function compare(): Promise<boolean> {
+  if (asking) return true;
+  asking = true;
+  try {
+    const account = await openAccount();
+    if (!account) return false;
+    const { take, found } = await vault.connect(account, () => (started && fresh) || occupied());
+    fresh = false;
+    if (take) adopt(take);
+    if (found && started) ui.toast(ui.t.ui.foundEarlier);
+    return true;
+  } catch { return false; } finally { asking = false; }
+}
+function lookForNewer() {
+  if (occupied()) return;
+  const p = vault.newer();
+  if (p) { adopt(p); if (!started) title(); }
+  if (hasAccount && started) void compare();
+}
+// The account did not answer or was lost on the way: ask again from time to time.
+if (hasAccount) setInterval(() => { if (started && vault.place !== 'account') void compare(); }, 30_000);
+
+ui.saves = {
+  place: () => vault.place,
+  earlier: () => { const p = vault.earlier(); return p && { chapter: CHAPTERS[currentChapter(p)].id, coins: p.coins }; },
+  restore: () => {
+    const p = vault.earlier();
+    if (!p) return;
+    if (started || known) { sim.keep(); vault.setAside(sim.progress, true); }
+    adopt(p);
+    persist();
+    known = true;
+    if (started) ui.close(); else title();
+  },
+};
+
 
 /** What is still to be shown. It waits until no dialog is open and Maddler is silent, and a moment longer, so that switches side by side share one look. */
 let looks: Shot[] = [], flips = new Map<string, boolean>(), lookAt = 0;
@@ -160,6 +217,8 @@ function reveal(flag: string, lasting: boolean) {
   persist();
   saved = true;
 }
+/** Only says so if it is true. */
+const toastSaved = () => ui.toast(vault.place === 'nowhere' ? ui.t.ui.notSaved : ui.t.ui.saved);
 function showLooks() {
   if ((!looks.length && !saved && !flips.size) || ui.open || ui.scene || !started || performance.now() < lookAt) return;
   const phone = document.body.classList.contains('touch'), nim = { room: sim.room.id, x: sim.player.x, y: sim.player.y };
@@ -173,12 +232,12 @@ function showLooks() {
   const filmed = new Set(film.flatMap((f) => f.shots));
   scene.mark([...near].filter((s) => !filmed.has(s)));
   if (!film.length) { // everything happened before his eyes: the sound is enough
-    if (saved) { sfx.solved(!list.length || list.some((s) => s.whole)); ui.toast(ui.t.ui.saved); }
+    if (saved) { sfx.solved(!list.length || list.some((s) => s.whole)); toastSaved(); }
     saved = false;
     return;
   }
   ui.stage(true);
-  scene.show(world, film, changed, (f) => ui.caption(f && captions(f), f && f.room !== nim.room ? f.room : undefined), (whole) => sfx.solved(whole), () => { ui.stage(false); if (saved) ui.toast(ui.t.ui.saved); saved = false; });
+  scene.show(world, film, changed, (f) => ui.caption(f && captions(f), f && f.room !== nim.room ? f.room : undefined), (whole) => sfx.solved(whole), () => { ui.stage(false); if (saved) toastSaved(); saved = false; });
 }
 
 function onEvent(e: SimEvent) {
@@ -242,14 +301,19 @@ function prepareRoom() {
   prepare(names);
 }
 
-let started = false;
-function start(fresh: boolean) {
+/** Is there a save to go on with? And has this one been begun just now? */
+let started = false, known = !!stored, fresh = false;
+function start(anew: boolean) {
   started = true;
+  fresh = anew;
   prepareRoom();
-  if (!fresh) {
+  if (vault.place === 'nowhere' && !asking) ui.toast(ui.t.ui.notSaved);
+  if (!anew) {
     if (!settings.guideSeen) showGuide(ui.t.ui.close);
     return;
   }
+  if (known) vault.setAside(sim.progress);
+  known = true;
   sim.progress = newProgress(startPoint());
   sim.respawn();
   sim.events = [];
@@ -295,7 +359,21 @@ const game = new Phaser.Game({
 });
 game.scene.add('world', scene, true, hooks);
 document.body.style.background = themeOf(sim.room).ink;
-ui.title(!!stored, start);
+
+const title = (state?: 'searching' | 'silent') => ui.title(known, start, state);
+// The device may have lost what the account still has, so the account is asked first. It does not get for ever to answer.
+if (hasAccount) {
+  title('searching');
+  let shown = false;
+  const show = (state?: 'silent') => { if (!started && !shown) { shown = true; title(state); } };
+  setTimeout(() => show(known ? undefined : 'silent'), known ? 3500 : 12_000);
+  void compare().then((answered) => {
+    if (vault.current) known = true;
+    if (started) return;
+    shown = false;
+    show(answered || known ? undefined : 'silent');
+  });
+} else title();
 
 // Lets automated tests and curious people look inside.
 Object.assign(window, { maddler: { sim, scene, ui } });
