@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { mend, nimlings, replay, tally } from '../src/core/chapters';
+import { CHAPTERS } from '../src/data/chapters';
 import { newProgress } from '../src/core/progress';
 import { Sim, type Input } from '../src/core/sim';
 import { HALF, TILE, TUNING } from '../src/core/tuning';
@@ -66,4 +68,22 @@ it('lifts that need no power come to Nim and take him to the other end', () => {
     play(s, 1500);
     expect([room, lift.n]).toEqual([room, 1]);
   }
+});
+
+it('whoever saved behind the last door of the pump house still gets out', () => {
+  const s = at('pumpwerk', 36, 9, ['sea:flow']);
+  mend(s.progress, world);
+  s.respawn();
+  play(s, 5);
+  const door = s.of('door').find((o) => String(o.props.needs) === 'x')!;
+  expect(s.isDoorClosed(door)).toBe(false);
+});
+
+it('Nimlings that were found stay found when a chapter is played again', () => {
+  const p = newProgress({ room: 'strand', x: 100, y: 100 }), all = nimlings(p, world).all, o = world.get('strand').objects.find((q) => q.type === 'nimling')!, c = CHAPTERS.find((q) => q.id === 'sea')!;
+  p.done = new Set([`strand:${o.id}`]);
+  replay(p, world, c, p.checkpoint);
+  expect(all).toBe(20);
+  expect(nimlings(p, world).have).toBe(1);
+  expect(CHAPTERS.map((q) => tally(p, world, q).nimlings.all)).toEqual([4, 4, 4, 4, 4]);
 });

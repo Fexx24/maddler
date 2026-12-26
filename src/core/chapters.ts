@@ -59,6 +59,8 @@ export function mend(p: Progress, world: World) {
   // A grate now keeps the blocks of the cleft in. One that was pushed out before would be missing on the plates for ever.
   const cleft = p.things.kluft;
   if (cleft && Object.values(cleft).some(([x]) => x > 26 * TILE)) { const { kluft: _, ...others } = p.things; p.things = others; }
+  // The last door of the pump house used to stay open through the wheel behind it. Now Nim opens it for good by walking through.
+  if (p.done.has('sea:flow')) p.done = new Set([...p.done, 'pumpwerk:x']);
   if (HATCH.every((f) => p.done.has(f))) return p;
   const well = world.get('warte').objects.find((o) => o.type === 'well')!, below: Checkpoint = { room: 'warte', x: well.x + well.w / 2, y: well.y + well.h - HALF };
   const lost = (c?: Checkpoint) => !!c && ABOVE.includes(c.room);
