@@ -59,7 +59,7 @@ r.coins((17, 26), (17, 18), (17, 12), (3, 29), (4, 29)).tablet('ride', 28, 29)
 
 # West wind leads here. Steam stays warm in light, so a ray under a ceiling is a road. The rain has to lift the crate to the switch.
 r = Room('lichtweg', 0, 478, 40, 22, 'aurora')
-r.air(1, 2, 38, 18).air(39, 17, 1, 3).rock(4, 15, 25, 1).rock(4, 3, 25, 1).thorn(1, 19, 29).well(38, 19).rock(32, 12, 1, 8).air(32, 17, 1, 3).door('clouds:c3', 32, 17, 3)
+r.air(1, 2, 38, 18).air(39, 17, 1, 3).rock(4, 15, 25, 1).rock(4, 3, 25, 1).rock(28, 4, 1, 8).air(28, 12, 1, 3).door('clouds:c3', 28, 12, 3).thorn(1, 19, 29).well(38, 19).rock(32, 12, 1, 8).air(32, 17, 1, 3).door('clouds:c3', 32, 17, 3)
 r.tide(33, 12, 6, 8, 0, 7, 'clouds:rain').crate(35, 19).lever('s', 35, 9)
 r.sun('down', 30, 2).glass('\\', 30, 16, flip='s').glass('\\', 2, 16).glass('/', 2, 4).rock(1, 2, 28, 1)
 r.bolt(10, 16, 1, 4, 2.2, 1.2).bolt(17, 16, 1, 4, 2.2, 1.2, .7).bolt(24, 16, 1, 4, 2.2, 1.2, 1.4)

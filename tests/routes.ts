@@ -32,7 +32,7 @@ export const ROUTES: Record<string, { room: string; abilities: string[]; goals: 
     goals: `@13,15/w @19,13/w @25,11/w @31,11/w W >warte W @11,17/w @11,13/w @17,9/w @2,21/w W
       @7,21/w +clouds:wind/w >windkanal K0@29,11/w @33,11/w @38,11/w W @38,7 -clouds:wind/w W ^34,5/s +clouds:c1/i @5,11 >warte W&@2,21
       @12,21/w @17,31/w >rohre W @18,14/s W +x W @18,14 W >nest @32,13 W a:hover W @20,13 W @3,13 >insel @9,29 K0@13,29/w W&@32,29 K0@13,29 +u @13,11 +v W&@32,29 K0@14,29/w K0@17,20~/w K0@27,8 @20,29 W @14,29/w +clouds:rain/s W @25,8/w @20,29 W&@32,29 @13,11 @10,5 >warte W&@2,21
-      @17,9/w >lichtweg W&@38,19 K0@35,13 +s @31,12 W&@30,19 ^20,16/s ^2,10/s +clouds:c3/s >warte W&@2,21
+      @17,9/w >lichtweg W&@38,19 K0@35,13 +s @31,12 W&@30,19 ^20,16/s ^12,16/s ^4,16/s ^2,10/s +clouds:c3/s >warte W&@2,21
       +clouds:wind @17,9/w >gewitter W +gate/wi @36,16 >amboss W @11,39/w @14,37/w @19,36/w ^19,21 W @4,17 ^4,6 +clouds:c2 @4,18 W&@16,20 @19,36 W&@3,41 >gewitter W&@41,19 @36,16 @3,19&W >warte W&@2,21
       @17,9/w >auge @20,27 W +w +p @8,27/i @3,22 @5,16 W @15,12/w @27,12 W&@32,16 @31,14 @31,5 W @18,5 >wort W +clouds:end`.split(/\s+/),
   },

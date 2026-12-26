@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 22, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 15, "properties": [{"name": "theme", "type": "string", "value": "frost"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 22, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 17, "properties": [{"name": "theme", "type": "string", "value": "frost"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 44, "height": 22, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,
@@ -27,6 +27,8 @@
 {"id": 1, "name": "", "type": "stone", "x": 640, "y": 480, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 2, "name": "h", "type": "plate", "x": 896, "y": 536.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}, 
 {"id": 3, "name": "", "type": "lift", "x": 1024, "y": 512, "width": 96, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "h"}, {"name": "dx", "type": "int", "value": 0}, {"name": "dy", "type": "int", "value": -9}, {"name": "speed", "type": "int", "value": 60}]}, 
+{"id": 15, "name": "", "type": "wind", "x": 992, "y": 96, "width": 160, "height": 288, "rotation": 0, "visible": true, "properties": [{"name": "x", "type": "int", "value": 0}, {"name": "y", "type": "int", "value": 260}]}, 
+{"id": 16, "name": "", "type": "wind", "x": 576, "y": 224, "width": 224, "height": 160, "rotation": 0, "visible": true, "properties": [{"name": "x", "type": "int", "value": 0}, {"name": "y", "type": "int", "value": 260}]}, 
 {"id": 14, "name": "", "type": "wind", "x": 160, "y": 448, "width": 320, "height": 64, "rotation": 0, "visible": true, "properties": [{"name": "x", "type": "int", "value": -160}, {"name": "y", "type": "int", "value": 0}]}, 
 {"id": 4, "name": "", "type": "well", "x": 64, "y": 480, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 5, "name": "", "type": "well", "x": 736, "y": 480, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
