@@ -22,7 +22,9 @@ export const ROUTES: Record<string, { room: string; abilities: string[]; goals: 
       W @5,18/w W K2@18,19/i K1@30,18/i @32,15/w @37,11/w W K0@21,10/i @13,10/i ^8,3 +glacier:sun/s >spiegel W
       K1@21,7/w @11,6/w K0@16,11/i @7,23 W @20,23 K2@30,23/w +glacier:d1 >kammer
       W K1@20,24/i W @34,14 K2@16,24/w W @32,14 +up @34,7 W @16,6/i +glacier:d2/i W @36,23 @12,23 +glacier:hatch >see
-      W >moraene +a @18,11 @23,7 K4@19,11/w +glacier:d3 >see @23,15 >tiefeis W K0@15,18/i K1@22,17/w +l1 K1@20,17/w K2@22,17/iw +l2 >herz
+      W >moraene +a @18,11 @23,7 K4@19,11/w +glacier:d3 >see @23,15 >tiefeis W K0@15,18/i K1@22,17/w +l1 K1@20,17/w K2@22,17/iw +l2 >schmelze
+      W&@41,17 W&@32,8 @20,6/s K2@13,6/w +a/w >lichtspiel W K0@30,17/wi W&@20,9/ws K1@23,9/wi W&@20,9 -v&K2@16,16 +v/w @34,9/w @38,9/w +glacier:melt/w @36,16 @28,16 @8,16 >schmelze/s ^10,15 @14,17&W
+      @32,8&W @20,6/s K2@13,6/w +m/w @19,9&K0@16,8~&K1@23,8~/w K0@7,8~/w -m/w K0@4,9/w +m/w @25,9/w K1@18,8~/w K1@12,8~/w K1@7,8~/w -m/w K1@5,9&K0@4,9 >herz
       W @24,17/i @10,17 +glacier:end`.split(/\s+/),
   },
   clouds: {

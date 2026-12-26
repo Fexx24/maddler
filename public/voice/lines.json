@@ -49,7 +49,8 @@
   "answer1": "Noch einmal! Was ist es?",
   "answer2": "Sag es mir. Bitte.",
   "end3": "Drei Kammern, drei Siegel. Jede hält die andere fest. So wollte ich es: Nichts bewegt sich, weil sich nichts bewegt.",
-  "end4": "Alle drei gebrochen. Dann komm herein, Nim. Ich bin müde. Aber leicht mache ich es dir nicht."
+  "end4": "Alle drei gebrochen. Dann komm herein, Nim. Ich bin müde. Aber leicht mache ich es dir nicht.",
+  "ice5": "Hörst du es tropfen? So klingt ein Gedanke, der auftaut. Einer nach dem anderen. Und ich kann keinen davon aufhalten."
  },
  "en": {
   "hello": "A drop that walks? How untidy. Tell me, what passes through every door that is not a door?",
@@ -101,6 +102,7 @@
   "answer1": "Again! What is it?",
   "answer2": "Tell me. Please.",
   "end3": "Three chambers, three seals. Each one holds the others still. That is how I wanted it: nothing moves, because nothing moves.",
-  "end4": "All three are broken. Then come in, Nim. I am tired. But I will not make it easy for you."
+  "end4": "All three are broken. Then come in, Nim. I am tired. But I will not make it easy for you.",
+  "ice5": "Do you hear it dripping? That is the sound of a thought thawing. One after another. And I cannot hold back a single one."
  }
 }
