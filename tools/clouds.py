@@ -20,7 +20,7 @@ r.lever('clouds:wind', 7, 19).well(2, 21).shop(5, 21).tablet('wind', 9, 21).pool
 r.rock(13, 30, 2, 2).rock(16, 28, 2, 1).rock(13, 26, 2, 1).rock(16, 24, 2, 1)
 r.cloud(13, 20, 2).cloud(10, 18, 2).cloud(13, 16, 2).cloud(10, 14, 2).cloud(13, 12, 2).rock(16, 10, 3, 1)
 r.wind(1, 3, 15, 8, -260, 0, when=WEST).wind(19, 3, 16, 8, -260, 0, when=WEST).wind(1, 3, 15, 8, 260, 0, when=EAST).wind(19, 3, 16, 8, 260, 0, when=EAST)
-r.air(16, 0, 3, 3).wind(16, 0, 3, 10, 0, -420, when='clouds:c1,clouds:c2,clouds:c3')
+r.air(16, 0, 3, 3).door('clouds:c1,clouds:c2,clouds:c3', 16, 2, 1, 3).wind(16, 0, 3, 10, 0, -420, when='clouds:c1,clouds:c2,clouds:c3')
 r.coins((17, 23), (14, 25), (30, 21), (31, 21), (3, 7), (32, 7))
 
 # The wind carries the crate to the plate, but only when it blows east. The heart lies in the channel above, where only west wind leads.

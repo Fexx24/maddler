@@ -26,7 +26,6 @@ function focus(o: RoomObject, flag: string, terms: string[]) {
   const x = o.x + o.w / 2, y = o.y + o.h / 2;
   if (o.type === 'lake') return { x: o.x + (o.w * (terms.indexOf(flag) + 1)) / (terms.length + 1), y: o.y + 30 }; // its light
   if (o.type === 'tide') return { x, y: Math.min(y, o.y + o.h - ((Number(o.props.low) + Number(o.props.high)) / 2) * TILE) };
-  if (o.type === 'wind' && terms.length > 1) return { x, y: o.y + o.h };
   return { x, y };
 }
 
@@ -49,10 +48,11 @@ export function shots(world: World, sim: Sim, flag: string, lasting: boolean): S
       to = { x: lever.x + lever.w / 2, y: lever.y + lever.h / 2 };
     }
     // Both sides of one and the same door need only one look.
-    const gate = o.type === 'door' && flag.includes(':') ? terms.join() : '';
+    // A hatch and the wind behind it are one place, too.
+    const gate = !flag.includes(':') ? '' : o.type === 'door' ? terms.join() : o.type === 'wind' ? `${room.id}|${terms}` : '';
     if (seen.has(room.id + kind) || (gate && gates.has(gate)) || list.length >= (here ? MOST : MOST_HERE)) continue;
     seen.add(room.id + kind);
-    if (gate) gates.add(gate);
+    if (gate) gates.add(gate).add(`${room.id}|${terms}`);
     list.push({ room: room.id, ...to, key, on, whole: lasting && (kind === 'lever' || !missing.length), slow: ['lift', 'tide', 'wind', 'zone', 'current', 'glass'].includes(kind) });
   }
   return list;

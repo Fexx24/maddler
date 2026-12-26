@@ -1,6 +1,7 @@
 import { CHAPTERS, type Chapter } from '../data/chapters';
 import type { Checkpoint, Progress } from './progress';
 import type { World } from './room';
+import { HALF } from './tuning';
 
 /** What a chapter keeps when it is played again: nothing can be collected twice. */
 const KEPT = ['coin', 'chest'];
@@ -37,4 +38,19 @@ export function replay(p: Progress, world: World, c: Chapter, start: Checkpoint)
   if (c.id === 'question') p.phase = 0;
   p.checkpoint = start;
   p.well = undefined;
+}
+
+/**
+ * Before the updraft in chapter 4 had a hatch, cards could carry Nim past it. A save from up there without all three
+ * lights would now be shut in above the hatch, so it goes on at the well below.
+ */
+const ABOVE = ['auge', 'wort'], HATCH = ['clouds:c1', 'clouds:c2', 'clouds:c3'];
+export function mend(p: Progress, world: World) {
+  if (HATCH.every((f) => p.done.has(f))) return p;
+  const well = world.get('warte').objects.find((o) => o.type === 'well')!, below: Checkpoint = { room: 'warte', x: well.x + well.w / 2, y: well.y + well.h - HALF };
+  const lost = (c?: Checkpoint) => !!c && ABOVE.includes(c.room);
+  if (lost(p.checkpoint)) p.checkpoint = below;
+  if (lost(p.well)) p.well = undefined;
+  if (lost(p.places.clouds)) p.places = { ...p.places, clouds: below };
+  return p;
 }

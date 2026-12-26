@@ -2,7 +2,7 @@ import '@fontsource/alegreya/latin-400.css';
 import '@fontsource/alegreya/latin-400-italic.css';
 import '@fontsource/alegreya/latin-500.css';
 import Phaser from 'phaser';
-import { currentChapter, replay } from './core/chapters';
+import { currentChapter, mend, replay } from './core/chapters';
 import { attackOf } from './core/duel';
 import { CHAPTERS, type Chapter } from './data/chapters';
 import { newProgress, type Checkpoint } from './core/progress';
@@ -32,7 +32,7 @@ const ui = new UI();
 const controls = new Controls(ui.touch);
 const stored = loadSave();
 // A save may point to a room that no longer exists after an update.
-const sim = new Sim(world, stored && world.rooms.has(stored.checkpoint.room) ? stored : newProgress(startPoint()));
+const sim = new Sim(world, stored && world.rooms.has(stored.checkpoint.room) ? mend(stored, world) : newProgress(startPoint()));
 const persist = () => { sim.keep(); save(sim.progress); };
 const scene = new WorldScene();
 

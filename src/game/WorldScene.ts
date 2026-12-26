@@ -693,12 +693,6 @@ export class WorldScene extends Phaser.Scene {
         return;
       }
       case 'wind': {
-        const needs = String(o.props.when ?? '').split(',');
-        if (needs.length > 1) needs.forEach((n, i) => { // one light for each part of it that Nim has set free
-          const x = o.x + (o.w * (i + 1)) / (needs.length + 1), y = o.y + o.h + 16, on = sim.isOn(n);
-          this.fixtures.fillStyle(num(this.theme.ink)).fillCircle(x, y, 10).fillStyle(on ? 0x9ff0ea : 0x0a121c).fillCircle(x, y, 6.5).lineStyle(1.5, num(this.theme.glow), 0.8).strokeCircle(x, y, 6.5);
-          if (on) this.shine.fillStyle(0x9ff0ea, 0.25).fillCircle(x, y, 17);
-        });
         if (!sim.active(o)) return;
         const wx = Number(o.props.x ?? 0), wy = Number(o.props.y ?? 0), f = this.front, long = Math.abs(wx) > Math.abs(wy), many = Math.min(26, Math.max(12, Math.round((o.w * o.h) / 9000)));
         for (let i = 0; i < many; i++) {

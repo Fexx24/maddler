@@ -193,8 +193,8 @@ it('a barred way up or down can be seen from both rooms', () => {
     if (r.tiles[Math.floor(y / TILE) * r.cols + Math.floor(x / TILE)] === T.solid || [0, 1, 2, 3].some((d) => gate(r, x, y - dy * d * TILE))) continue;
     const n = world.at(r.wx + x, r.wy + y + dy * TILE);
     if (!n) continue;
-    // the room below the lake cannot be reached before the ice is gone
-    for (let d = 1; d < 4; d++) if (gate(n, r.wx + x - n.wx, r.wy + y + dy * d * TILE - n.wy) && r.id !== 'tiefeis') { hidden.push(`${r.id} -> ${n.id}`); break; }
+    // nobody gets into these two before the gate is open
+    for (let d = 1; d < 4; d++) if (gate(n, r.wx + x - n.wx, r.wy + y + dy * d * TILE - n.wy) && !['tiefeis', 'auge'].includes(r.id)) { hidden.push(`${r.id} -> ${n.id}`); break; }
   }
   expect([...new Set(hidden)]).toEqual([]);
 });
