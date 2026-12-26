@@ -55,7 +55,7 @@ r.coins((3, 6), (20, 7), (12, 13), (21, 13), (33, 11), (14, 17), (8, 17)).tablet
 
 # The jet, and the first gap that needs it. Standing water leads back up into the harbour.
 r = Room('strahl', 76, 126, 36, 17, 'deep')
-r.air(14, 3, 22, 10).rock(34, 3, 2, 7).air(18, 13, 8, 3).well(33, 12).ability('jet', 29, 12).wind(18, 3, 8, 10, 0, 260)
+r.air(14, 3, 22, 10).rock(34, 3, 2, 7).air(18, 13, 8, 3).rock(24, 14, 2, 2).rock(23, 15, 1, 1).well(33, 12).ability('jet', 29, 12).wind(18, 3, 8, 10, 0, 260)
 r.pool(11, 0, 3, 13).air(3, 5, 8, 4).wheel('sea:hatch', 12, 2).coins((21, 9), (22, 9), (12, 6), (7, 8)).chest(4, 8, card='fin')
 
 # Sponges: wet ones have to be squeezed by ice, dry ones grow when the jet hits them and lift what stands on them.
