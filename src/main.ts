@@ -143,6 +143,7 @@ function onEvent(e: SimEvent) {
     case 'well': sfx.well(); break;
     case 'jet': case 'ram': case 'hover': case 'kick': case 'bump': case 'thud': case 'soak': case 'squeeze': case 'melt': case 'burn': case 'lever': case 'guard': case 'zap': sfx[e.type](); break;
     case 'voice': ui.speech(t.voices[e.key], e.key); break;
+    case 'chase': sfx.wave(); sfx.thud(); break;
     case 'wrong': void ui.voice(t.wrong, { clip: 'wrong', sticky: true }); break;
     case 'riddle': void ui.voice(t.riddles[e.index], { clip: `riddle${e.index}`, sticky: true }); break; // the riddles never stop the game
     case 'memory': finish(CHAPTERS[currentChapter(sim.progress)]); break;
@@ -203,7 +204,7 @@ const hooks: Hooks = {
     controls.pollGamepad();
     if (ui.scene) controls.drop();
     const riddles = !!sim.duel || (sim.boss.index >= 0 && !sim.isDone('boss'));
-    setMusic({ theme: sim.room.theme, grip: started && (ui.speaking || riddles) });
+    setMusic({ theme: sim.room.theme, grip: started && (ui.speaking || riddles || sim.chase !== undefined) });
     if (lesson === 0 && Math.abs(sim.player.vx) > 100) learn('move');
     ui.hint(ui.open || ui.speaking ? undefined : LESSON[lesson]);
     const near = started && !ui.open && !ui.scene ? sim.nearby() : undefined;

@@ -42,6 +42,7 @@ export type SimEvent =
   | { type: 'room'; from: string }
   | { type: 'riddle'; index: number }
   | { type: 'wrong' }
+  | { type: 'chase' }
   | { type: 'duel'; what: DuelEvent }
   | { type: 'won' };
 
@@ -111,6 +112,7 @@ export class Sim {
   isOn(name: string) {
     if (this.isDone(name) || (this.timers[name] ?? 0) > 0) return true;
     if (name === 'calm') return !this.duel;
+    if (name === 'chase') return this.chase !== undefined;
     return name.startsWith('ask') && this.boss.index === Number(name.slice(3));
   }
   /** Condition like "plate,!sea:tide": every name must be on, those with "!" off. */
@@ -521,7 +523,12 @@ export class Sim {
     const jumpSpeed = c.jump * Math.sqrt(p.form === 'water' ? s.waterJump : s.iceJump);
     const atSurface = p.inPool && !this.water(p.x, p.y - HALF - 4);
 
-    if (p.inPool && p.form === 'water') p.vy = approach(p.vy, (input.jump ? -150 : input.down ? 170 : 35) * s.swim + flow!.y, 900 * STEP);
+    // Beside something that floats Nim neither sinks nor drifts: he stays level with it, so that he can push it along.
+    // Also while up is still held from swimming to it; only a fresh press jumps on top.
+    const float = p.inPool && p.form === 'water' && !input.down && !p.jumping && p.buffer <= 0 ? this.bodies.afloat(p.x, p.y) : undefined;
+    const buoy = float && (!input.jump || (float.x - p.x) * input.x > 0) ? float : undefined;
+    if (buoy) p.vy = Math.max(-150, Math.min(150, (buoy.y + 4 - p.y) * 12));
+    else if (p.inPool && p.form === 'water') p.vy = approach(p.vy, (input.jump ? -150 : input.down ? 170 : 35) * s.swim + flow!.y, 900 * STEP);
     else if (p.inPool) {
       const depth = Math.min(28, p.y + HALF - this.surface(p.x, p.y + HALF - 4));
       p.vy = (p.vy + c.gravity * (1 - depth / 14) * STEP) * 0.93;
@@ -694,7 +701,9 @@ export class Sim {
           this.events.push({ type: 'lever', x: o.x + o.w / 2, y: o.y + o.h / 2 });
           break;
         case 'chase':
-          if (this.chase === undefined && !this.isDone(o.id)) this.chase = Number(o.props.from) * TILE;
+          if (this.chase !== undefined) break;
+          this.chase = Number(o.props.from) * TILE;
+          this.events.push({ type: 'chase' });
           break;
         case 'wheel':
           if (p.form === o.props.form || o.props.form === 'any') this.activate(o);

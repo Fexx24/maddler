@@ -22,9 +22,9 @@ SEALS = 'question:water,question:ice,question:steam'
 r = Room('kreuzweg', 100, 696, 44, 34, 'question')
 r.air(0, 23, 1, 3).air(1, 8, 42, 18).air(43, 23, 1, 3).door(SEALS, 42, 23, 3).rock(42, 8, 1, 15).voice('end3', 1, 23, 1, 3).voice('end4', 39, 23, 2, 3, when=SEALS).well(2, 25)
 r.air(4, 26, 10, 1).air(14, 26, 16, 7).tide(4, 26, 10, 1, 0, 1, 'question:pump,fl').tide(14, 26, 16, 7, 1, 7, 'question:pump,fl').pool(20, 33, 3, 1)
-r.crate(16, 31).lever('fl', 10, 24).plate('p', 6, 26, hold=True).air(3, 0, 3, 8).wind(3, 0, 3, 8, 0, 260, when='!p').wind(3, 0, 3, 26, 0, -420, when='p')
+r.crate(16, 31).lever('fl', 10, 24).plate('p', 6, 26, hold=True).air(3, 0, 3, 8).wind(3, 0, 3, 8, 0, 260, when='!p').wind(3, 0, 3, 26, 0, -560, when='p')
 r.rock(27, 30, 3, 1).rock(24, 28, 2, 1).well(31, 25).tablet('door', 34, 25).shop(40, 25)
-r.air(36, 0, 3, 8).wind(36, 0, 3, 8, 0, 260, when='!question:steam').wind(36, 0, 3, 26, 0, -420, when='question:steam')
+r.air(36, 0, 3, 8).wind(36, 0, 3, 8, 0, 260, when='!question:steam').wind(36, 0, 3, 26, 0, -560, when='question:steam')
 r.sun('down', 21, 8, when='question:ice').rock(26, 14, 6, 1).chest(27, 13, coins=15).cloud(10, 18, 3).cloud(16, 16, 3).coins((11, 16), (17, 14), (30, 12), (22, 24), (4, 12))
 
 # The trial of water. Left: two crates and two chambers, one fills while the other drains. Right: the crate is in the way of the light and needed above.

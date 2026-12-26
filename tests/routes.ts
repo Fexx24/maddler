@@ -12,7 +12,7 @@ export const ROUTES: Record<string, { room: string; abilities: string[]; goals: 
       @33,8 >wrack +sea:tide @26,7 @22,5 @15,2/w >garten W @10,17/w -x/i K0@7,19/i K0@13,20/w K0@24,20/w W&K0@24,20 @27,17/w @28,15/w K1@32,15/w @34,16/w K1@32,13/w +c
       >pumpwerk W K0@17,13 +k +m K0@27,8 -m +sea:flow >garten >wrack >hafen W @10,18 @8,9 W&@1,9
       +sea:tide >mole @33,8 >riff @6,5/w W&@1,5 @4,8/w K0@7,5/ws +sea:tide K0@28,6&+sea:tide/w -sea:tide/w +r W&+r W&@9,9&+r ^31,3&+r/s @33,17&+r W&@29,18&+r @36,18&+r/w @36,11/s +sea:moon/s
-      >mole >strand W >grotte W @4,21/w >erinnerung W +sea:end`.split(/\s+/),
+      >mole >strand W >grotte W&@40,14 +chase/w ^10,35/w @11,32/w @20,24/ws ^9,20/w @12,13/w @22,9/w @12,8/w @3,5/w >erinnerung/w W +sea:end`.split(/\s+/),
   },
   glacier: {
     room: 'moraene', abilities: ['jet'],
@@ -41,9 +41,9 @@ export const ROUTES: Record<string, { room: string; abilities: string[]; goals: 
     goals: `+a/w K0@10,11/w @16,8/w @20,16/w +b928/i @20,16/wi W K1@32,17/i @38,16 W @45,14/w ^45,11 ^45,4 @50,5 >stufen @11,7/w @18,6/w @25,7/w W @35,16 W
       @3,21/i @8,21 W @14,21/s @34,21/wi W >kreuzweg
       W >becken @18,5/w @10,9/w +s/w W&@11,9 @1,9/w K1@9,9~/w K1@14,20/w K1@19,20/w -s/w +s/w @1,9/w K0@8,9~/w -s/w @17,9/w +question:pump/w >kreuzweg
-      @10,25/w K0@6,25~/w -fl/w K0@6,26/w W&@2,25&K0@6,26/w >esse W K0@37,28/wi W K1@9,27/w W @11,27 ^9,6/s @13,8 W +w ^32,4/s +question:steam/s >kreuzweg
+      @10,25/w K0@6,25~/w -fl/w K0@6,26/w W&@2,25&K0@6,26/w >kreuzweg&^3,12/s >esse/ ^26,25/ @26,28/ W&@29,27/w K0@37,28/wi W K1@9,27/w W @11,27 =9,7&Fs/s @13,8 W +w ^32,4/s +question:steam/s >kreuzweg
       W&@3,25 +fl/w @13,25/w @26,27/w W&@31,25 >firn W K0@30,28/i @36,22 K1@34,28 W&@20,27 @40,13 W @26,13 W K2@16,14&K3@23,13/iw W&K3@23,13 K3@14,13~&+c K3@9,14 W @3,13 +question:ice/i >kreuzweg
-      W&@31,25 >becken @28,20 K3@27,21 W @25,20 K4@21,20/w @31,20 +u/w K2@37,11~/w -u/w +question:water/w W @31,20/w @28,20/w @24,20/w >kreuzweg W&@31,25 >frage
+      W&@31,25 >becken @25,20/w K3@27,21/iw W @25,20 K4@21,20/w @31,20 +u/w K2@37,11~/w -u/w +question:water/w W @31,20/w @28,20/w @24,20/w >kreuzweg W&@31,25 >frage
       D0.0 D0.1 D0.2 D0.3 D0.4 D0.5 D1.0 D1.1 D1.2 D1.3 D1.4 D1.5 D1.6 D1.7 D2.0 D2.1 D2.2`.split(/\s+/),
   },
 };

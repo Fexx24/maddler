@@ -288,6 +288,12 @@ export class Bodies {
     return Math.abs(moved) > 0.5;
   }
 
+  /** What floats right beside this point, close enough to be pushed. */
+  afloat(x: number, y: number) {
+    return this.list.find((b) => present(b) && movable(b) && b.kind !== 'stone' && Math.abs(b.x - x) < b.hw + HALF + 10 && Math.abs(b.x - x) > b.hw + HALF - 2 &&
+      Math.abs(b.y - y) < b.hh + HALF && this.sim.water(b.x, b.y + b.hh - 4));
+  }
+
   /** Nim's feet or head against a body. Returns the body he landed on. */
   blockY(dir: number, before: number): Body | undefined {
     const p = this.sim.player;

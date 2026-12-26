@@ -73,7 +73,7 @@ r.voice('sea4', 35, 3, 1, 8)
 r.air(0, 11, 7, 3).air(1, 3, 37, 8).air(7, 11, 8, 3).pool(7, 14, 8, 4).rock(15, 7, 1, 11).air(16, 3, 5, 15).rock(21, 3, 12, 15).air(22, 3, 11, 7).rock(33, 3, 1, 8)
 r.rock(9, 12, 2, 1).rock(12, 10, 2, 1).rock(9, 8, 2, 1).rock(12, 6, 1, 1)
 r.crate(4, 13).tide(16, 6, 5, 12, 4, 10, 'k').tide(22, 6, 11, 4, 0, 2, 'm').air(15, 12, 1, 6).door('!k', 15, 12, 6).air(21, 6, 1, 4).door('k', 21, 6, 4)
-r.lever('k', 15, 4).lever('m', 31, 7).plate('x', 27, 9, 2, hold=True).air(33, 6, 1, 4).door('x', 33, 6, 4).air(34, 3, 5, 7).wheel('sea:flow', 37, 9)
+r.lever('k', 15, 4).lever('m', 31, 7).plate('x', 27, 9, 2, hold=True).air(33, 6, 1, 4).rock(33, 8, 1, 1).door('x', 33, 6, 2).door('sea:flow', 33, 9, 1).air(34, 3, 5, 7).wheel('sea:flow', 37, 9)
 r.well(2, 13).coins((11, 16), (12, 16), (18, 15), (36, 5), (37, 5)).tablet('lock', 5, 13)
 
 # The lighthouse. A crate, two lifts, and jumps past lights that sting.
@@ -92,14 +92,18 @@ r.tide(8, 6, 22, 4, 0, 3, 'sea:tide').current(8, 6, 22, 4, 160, 0).lever('sea:ti
 r.plate('r', 28, 9, 2, hold=True).air(35, 16, 1, 3).door('r', 35, 16, 3).air(36, 4, 3, 15).rock(36, 12, 1, 1).drifter(36, 8, 2, 0, 2.5).wheel('sea:moon', 37, 5, 'steam')
 r.well(29, 18).well(1, 5).well(9, 9).sun('down', 4, 2).chest(3, 18, card='guard').coins((12, 8), (17, 8), (22, 8), (8, 18), (9, 18), (38, 12)).tablet('reef', 26, 18)
 
-# Behind the gate. Maddler's smoke rises, and there is only one way: up.
-r = Room('grotte', -44, 100, 44, 24, 'deep')
-r.voice('sea5', 13, 15, 1, 7)
-r.air(30, 11, 14, 4).air(2, 3, 28, 19).well(40, 14)
-r.obj('chase', 2, 19, 4, 3, **{'from': 25, 'to': 4, 'speed': 46})
-r.rock(7, 20, 3, 1).rock(17, 18, 3, 1).rock(24, 16, 6, 6).pool(28, 8, 2, 8).rock(22, 9, 6, 1).rock(12, 8, 3, 1).rock(6, 6, 3, 1).rock(2, 4, 2, 1).pool(4, 0, 3, 4)
-r.air(28, 3, 2, 5)
-r.coins((18, 16), (26, 14), (13, 6), (24, 7)).tablet('smoke', 36, 14)
+# Behind the gate: down a well shaft, then the way back shuts, Maddler's smoke rises, and there is only one way: up.
+# Four floors: ledges, a flight as steam, a column of water, and a leap with the jet.
+r = Room('grotte', -44, 100, 44, 48, 'deep')
+r.air(30, 11, 14, 4).air(26, 11, 4, 33).air(24, 41, 2, 3).air(2, 3, 22, 41).well(40, 14).tablet('smoke', 36, 14)
+r.voice('sea5', 25, 41, 1, 3).door('!chase', 24, 41, 3)
+r.obj('chase', 19, 40, 5, 4, when='!sea:end', **{'from': 46, 'to': 0, 'speed': 40})
+r.rock(15, 42, 3, 1).rock(10, 40, 3, 1).rock(15, 38, 3, 1).rock(10, 36, 3, 1).rock(3, 35, 3, 1).rock(2, 33, 22, 1).air(6, 33, 3, 1)
+r.rock(12, 31, 3, 1).rock(2, 25, 22, 1).air(17, 25, 3, 1).drifter(14, 28, 7, 0, 2.4)
+r.rock(2, 14, 22, 1).rock(7, 15, 1, 8).rock(11, 15, 1, 8).pool(8, 14, 3, 9).drifter(8, 18, 2, 0, 1.8)
+r.rock(16, 12, 2, 1).rock(21, 10, 3, 1).rock(2, 9, 13, 1).thorn(8, 8, 3).rock(5, 7, 2, 1).rock(2, 6, 2, 1).pool(4, 0, 3, 4)
+r.obj('well', 13, 13, when='!chase') # for the way back down, never during the escape
+r.coins((27, 20), (28, 28), (27, 36), (16, 41), (18, 23), (9, 16), (22, 9), (12, 7))
 
 r = Room('erinnerung', -44, 83, 44, 17, 'memory')
 r.air(2, 4, 40, 11).pool(4, 15, 3, 2).well(9, 14).rock(36, 13, 6, 2)

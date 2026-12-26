@@ -4,8 +4,8 @@ import { TILE } from '../src/core/tuning';
 
 /**
  * Goals as short text, for trying out rooms and for the recorded routes:
- * ">room" reach it, "+name" switch or flag is on, "-name" is off, "@x,y" stand or float near that cell, "^x,y" just pass it,
- * "K0@x,y" body 0 lies there, "a:jet" ability, "W" sparks are full, "D1.3" phase 1, attack 3 of the fight is won without a hit.
+ * ">room" reach it, "+name" switch or flag is on, "-name" is off, "@x,y" stand or float near that cell, "^x,y" just pass it, "=x,y" pass it exactly,
+ * "K0@x,y" body 0 lies there, "a:jet" ability, "W" sparks are full, "Fs" Nim is steam, "D1.3" phase 1, attack 3 of the fight is won without a hit.
  * "&" joins goals that have to hold at the same time.
  * "/wi" at the end: only these forms may be chosen (water, ice, steam); "/" alone means no change at all.
  */
@@ -37,6 +37,7 @@ export function parseGoal(text: string): Goal {
     });
     case '+': return goal((s) => s.isOn(rest));
     case '-': return goal((s) => !s.isOn(rest));
+    case 'F': return goal((s) => s.player.form[0] === rest);
     case 'a': return goal((s) => s.progress.abilities.includes(g.slice(2)));
     case 'W': return goal((s) => s.player.energy === s.maxEnergy, { score: (s) => Math.min(...s.of('well').map((o) => Math.hypot(s.player.x - o.x - 16, s.player.y - o.y - 16))) / TILE });
     case 'D': {
@@ -47,7 +48,7 @@ export function parseGoal(text: string): Goal {
     }
     default: {
       const [x, y] = at(rest);
-      return goal((s) => near(s.player.x, s.player.y, rest) && (g[0] === '^' || s.player.grounded || s.player.inPool), { score: (s) => Math.hypot(s.player.x - x, s.player.y - y) / TILE });
+      return goal((s) => near(s.player.x, s.player.y, rest) && (g[0] === '^' || (g[0] === '=' && near(s.player.x, s.player.y, rest, 0.35)) || (g[0] === '@' && (s.player.grounded || s.player.inPool))), { score: (s) => Math.hypot(s.player.x - x, s.player.y - y) / TILE });
     }
   }
 }

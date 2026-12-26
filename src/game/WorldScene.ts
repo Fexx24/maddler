@@ -367,6 +367,7 @@ export class WorldScene extends Phaser.Scene {
       case 'guard': this.morph = 1; this.spray(e.x, e.y, FORM_COLOR.ice, 26); this.cameras.main.shake(120, 0.004); break;
       case 'zap': this.spray(e.x, e.y, 0xd9c4ff, 24); break;
       case 'duel': this.duelEffect(e.what); break;
+      case 'chase': this.cameras.main.shake(900, 0.006); this.cameras.main.flash(500, 30, 20, 60); break;
     }
   }
 
@@ -398,7 +399,7 @@ export class WorldScene extends Phaser.Scene {
     this.shine.clear();
     this.drawMaddler(x, y, dt);
     const layers: Layers = this, cam = this.cameras.main.worldView, look: Look = { theme: this.theme, t, dt, view: { x: cam.x, y: cam.y, w: cam.width || VIEW.w, h: cam.height || VIEW.h } };
-    for (const o of sim.room.objects) if (!drawThing(sim, o, layers, look)) this.drawObject(o, t, dt);
+    for (const o of sim.room.objects) if ((o.type !== 'well' || sim.active(o)) && !drawThing(sim, o, layers, look)) this.drawObject(o, t, dt);
     this.drawBodies(mix, layers, look);
     drawWaters(sim, this.strips, layers, look);
     drawLight(sim, layers, look);
