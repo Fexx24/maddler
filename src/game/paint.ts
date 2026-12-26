@@ -249,7 +249,7 @@ function icicles(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, ra
   }
 }
 
-function grate(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, upright: boolean) {
+export function grate(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, upright: boolean) {
   g.save();
   g.translate(x + TILE / 2, y + TILE / 2);
   if (!upright) g.rotate(Math.PI / 2);
@@ -262,7 +262,7 @@ function grate(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, upri
   g.restore();
 }
 
-function thorns(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, rand: Rng) {
+export function thorns(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, rand: Rng) {
   for (let i = 0; i < 6; i++) {
     const bx = x + 2 + i * 5.4, h = 15 + rand() * 9, lean = (rand() - 0.5) * 9;
     g.fillStyle = i % 2 ? '#8e2f4c' : '#5c1f3a';

@@ -34,7 +34,7 @@ r.air(12, 4, 8, 2).air(1, 4, 11, 6).air(1, 10, 6, 11).tide(1, 6, 6, 15, 3, 13, '
 r.crate(2, 17).crate(4, 17).lever('s', 1, 15).lever('s', 10, 6).lever('s', 14, 19).plate('p', 8, 9, hold=True).well(11, 9)
 r.air(17, 18, 3, 3).door('s', 17, 18, 3).plate('q', 19, 20, hold=True).air(17, 7, 2, 3).door('p,q', 17, 7, 3).wheel('question:pump', 18, 8)
 r.air(23, 12, 6, 9).mirror('\\', 24, 20).stone(26, 20).air(27, 21).drifter(24, 17, 4, 0, 2.2)
-r.air(30, 6, 5, 15).grate(29, 20).air(36, 20, 6, 1).grate(35, 20).door('!u', 29, 20, 1).door('!u', 35, 20, 1).tide(30, 8, 5, 13, 0, 11, 'u').crate(32, 20).lever('u', 31, 18)
+r.air(30, 6, 5, 15).grate(29, 20).air(36, 20, 6, 1).grate(35, 20).door('!u', 29, 20, 1).door('!u', 35, 20, 1).tide(30, 8, 5, 13, 0, 11, 'u').crate(32, 20).lever('u', 31, 18, again=True)
 r.air(27, 8, 2, 3).grate(29, 8, 1, 3).tide(27, 10, 3, 1, 0, 1, 'u')
 r.air(35, 6, 7, 6).tide(35, 10, 4, 2, 0, 2, 'u').plate('r', 37, 11, hold=True).lever('u', 36, 8).lens('l', 41, 20).door('l,r', 39, 6, 6).wheel('question:water', 41, 8)
 r.coins((3, 12), (14, 13), (19, 18), (25, 13), (33, 12), (39, 20)).tablet('becken', 18, 5)

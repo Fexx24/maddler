@@ -164,6 +164,9 @@ export class Sim {
           tiles.push(Math.floor(y / TILE) * room.cols + Math.floor(x / TILE));
       return { obj, tiles, needs: String(obj.props.needs ?? '') };
     });
+    // Levers that lock a way behind Nim are off again when he comes in, or he could stand on the wrong side for good.
+    const again = this.of('lever').filter((o) => o.props.again).map((o) => this.key(String(o.props.flag)));
+    if (again.some((f) => this.progress.done.has(f))) this.progress.done = new Set([...this.progress.done].filter((f) => !again.includes(f)));
     this.closed = new Set();
     this.bodies.list = KINDS.flatMap((k) => this.of(k)).filter((o) => this.active(o)).map(makeBody);
     // Everything lies where Nim left it, and what lies on a plate has already been working.
@@ -240,11 +243,10 @@ export class Sim {
 
   private solid(tx: number, ty: number): boolean {
     const t = this.tile(tx, ty);
-    if (t === T.solid) return true;
+    if (t === T.solid || (this.isGateAt(tx, ty) && tx >= 0 && tx < this.room.cols)) return true; // a door shuts whatever lies behind it, a grate too
     if (t === T.grate) return this.player.form === 'ice';
     if (t === T.vent) return this.player.form !== 'steam';
-    if (t === T.brittle || t === T.cracked || t === T.rubble) return !this.isBroken(tx, ty);
-    return this.closed.size > 0 && tx >= 0 && tx < this.room.cols && this.closed.has(ty * this.room.cols + tx);
+    return (t === T.brittle || t === T.cracked || t === T.rubble) && !this.isBroken(tx, ty);
   }
 
   private overlaps(o: { x: number; y: number; w: number; h: number }, inset = 0) {

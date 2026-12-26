@@ -13,7 +13,7 @@ interface Texts {
   forms: Record<'water' | 'ice' | 'steam', string>;
   chapters: Record<Chapter['id'], [name: string, about: string]>;
   /** Per form: what it can do, what to watch out for. */
-  guide: { title: string; forms: Record<'water' | 'ice' | 'steam', [can: string, but: string]>; freeTitle: string; free: string };
+  guide: { title: string; forms: Record<'water' | 'ice' | 'steam', [can: string, but: string]>; skills: Record<'stomp' | 'jet' | 'ram' | 'hover', string>; free: string };
   steps: Record<'move' | 'jump' | 'ice' | 'steam' | 'well' | 'done', [keyboard: string, touch: string]>;
   denied: Record<'zone' | 'space' | 'air', string>;
   cards: Record<CardId, [name: string, effect: string]>;
@@ -59,12 +59,12 @@ const de: Texts = {
   guide: {
     title: 'Nims drei Gestalten',
     forms: {
-      water: ['Springt am höchsten, passt durch Gitter, löscht Feuer und kann tauchen.', 'Dornen sind tödlich. Zu leicht für Druckplatten.'],
-      ice: ['Schwer: drückt Platten, widersteht Dornen und Wind, rutscht mit Schwung.', 'Springt kaum und passt nicht durch Gitter.'],
-      steam: ['Steigt von selbst auf, durch Gitter hindurch, und dreht Turbinen.', 'Hält nur gut zwei Sekunden, dann wird er wieder zu Wasser. Feuer ist tödlich.'],
+      water: ['Springt hoch, taucht und passt durch Gitter. Löscht Feuer.', 'Fürchtet Dornen.'],
+      ice: ['Schwer: drückt Platten und rutscht weit. Trotzt Dornen und Wind.', 'Springt kaum, passt durch kein Gitter.'],
+      steam: ['Steigt auf, auch durch Gitter, und dreht Turbinen.', 'Fürchtet Feuer. Wird nach zwei Sekunden wieder zu Wasser.'],
     },
-    freeTitle: 'Verwandle dich, so oft du willst',
-    free: 'Nur Dampf braucht vorher festen Boden. Stößt dir etwas zu, geht es am letzten Ringstück weiter, das du berührt hast.',
+    skills: { stomp: 'in der Luft nach unten', jet: 'noch einmal Wasser', ram: 'noch einmal Eis', hover: 'noch einmal Dampf' },
+    free: 'Verwandle dich, so oft du willst. Nur Dampf braucht vorher festen Boden. Stößt dir etwas zu, geht es am letzten Ringstück weiter.',
   },
   steps: {
     move: ['Lauf mit A und D oder den Pfeiltasten.', 'Lauf mit den Pfeilen links.'],
@@ -273,12 +273,12 @@ const en: Texts = {
   guide: {
     title: 'Nim’s three forms',
     forms: {
-      water: ['Jumps highest, slips through grates, puts out fire and can dive.', 'Thorns are deadly. Too light for pressure plates.'],
-      ice: ['Heavy: presses plates, ignores thorns and wind, slides with momentum.', 'Barely jumps and does not fit through grates.'],
-      steam: ['Rises by itself, straight through grates, and turns turbines.', 'Lasts just over two seconds, then turns back into water. Fire is deadly.'],
+      water: ['Jumps high, dives and slips through grates. Puts out fire.', 'Fears thorns.'],
+      ice: ['Heavy: presses plates and slides far. Defies thorns and wind.', 'Barely jumps, fits through no grate.'],
+      steam: ['Rises, even through grates, and turns turbines.', 'Fears fire. Turns back into water after two seconds.'],
     },
-    freeTitle: 'Change as often as you like',
-    free: 'Only steam needs solid ground first. If something happens to you, you go on at the last piece of the ring you touched.',
+    skills: { stomp: 'down in mid-air', jet: 'water once more', ram: 'ice once more', hover: 'steam once more' },
+    free: 'Change as often as you like. Only steam needs solid ground first. If something happens to you, you go on at the last piece of the ring.',
   },
   steps: {
     move: ['Move with A and D or the arrow keys.', 'Move with the arrows on the left.'],

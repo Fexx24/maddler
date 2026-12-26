@@ -248,3 +248,18 @@ it('the camera only moves for changes that are out of sight, and a phone has les
   expect(inView(look, 'gipfel', at(door.x + 200, door.y - 200), false)).toBe(false);
   expect(inView(look, 'spiegel', mid, false)).toBe(false); // another room is never in sight
 });
+
+it('a closed door shuts a grate as well, and Nim is never locked out of the tank', () => {
+  const from = (x: number, y: number) => { const p = newProgress({ room: 'becken', x: (x + 0.5) * TILE, y: (y + 1) * TILE - 12 }); p.done = new Set(['becken:u']); return new Sim(bareWorld(), p); };
+  const door = (s: Sim) => s.of('door').find((o) => o.x === 29 * TILE)!, walk = (s: Sim) => { for (let i = 0; i < 90; i++) s.step({ x: 1, jump: false, down: false }); };
+  const s = from(28, 20);
+  // whoever comes in finds the tank empty and both doors open, even if the lever was left on
+  expect([s.isOn('u'), s.isDoorClosed(door(s))]).toEqual([false, false]);
+  s.toggle('u'); s.step({ x: 0, jump: false, down: false });
+  expect(s.isDoorClosed(door(s))).toBe(true);
+  walk(s);
+  expect(s.player.x).toBeLessThan(29 * TILE);
+  s.toggle('u');
+  walk(s);
+  expect(s.player.x).toBeGreaterThan(30 * TILE);
+});

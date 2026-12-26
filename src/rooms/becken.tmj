@@ -48,7 +48,7 @@
 {"id": 20, "name": "", "type": "door", "x": 1120, "y": 640, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "!u"}]}, 
 {"id": 21, "name": "", "type": "tide", "x": 960, "y": 256, "width": 160, "height": 416, "rotation": 0, "visible": true, "properties": [{"name": "low", "type": "int", "value": 0}, {"name": "high", "type": "int", "value": 11}, {"name": "full", "type": "string", "value": "u"}]}, 
 {"id": 22, "name": "", "type": "crate", "x": 1024, "y": 640, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
-{"id": 23, "name": "", "type": "lever", "x": 992, "y": 576, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "flag", "type": "string", "value": "u"}]}, 
+{"id": 23, "name": "", "type": "lever", "x": 992, "y": 576, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "flag", "type": "string", "value": "u"}, {"name": "again", "type": "bool", "value": true}]}, 
 {"id": 39, "name": "", "type": "tide", "x": 864, "y": 320, "width": 96, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "low", "type": "int", "value": 0}, {"name": "high", "type": "int", "value": 1}, {"name": "full", "type": "string", "value": "u"}]}, 
 {"id": 24, "name": "", "type": "tide", "x": 1120, "y": 320, "width": 128, "height": 64, "rotation": 0, "visible": true, "properties": [{"name": "low", "type": "int", "value": 0}, {"name": "high", "type": "int", "value": 2}, {"name": "full", "type": "string", "value": "u"}]}, 
 {"id": 25, "name": "r", "type": "plate", "x": 1184, "y": 376.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}, 

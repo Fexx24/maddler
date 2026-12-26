@@ -3,7 +3,7 @@ import type { Form } from '../core/sim';
 import { chapterState, currentChapter, tally } from '../core/chapters';
 import type { World } from '../core/room';
 import { CHAPTERS, type Chapter } from '../data/chapters';
-import { cardPicture, chapterPicture, ringPicture, type Picture } from './art';
+import { cardPicture, chapterPicture, formPicture, paperPicture, ringPicture, ringPiece, type Picture } from './art';
 import { CARDS, type CardId } from '../data/cards';
 import { SHOP } from '../data/shop';
 import { TEXT } from '../data/text';
@@ -34,8 +34,6 @@ const SKILLS: Record<Form, string> = {
   steam: '<path d="M12 4a8 8 0 1 0 8 8"/><path d="M10 9v6M14 9v6"/>',
 };
 const DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c4 5 6.5 8 6.5 11.8a6.5 6.5 0 0 1-13 0c0-3.8 2.5-6.8 6.5-11.8Z"/></svg>';
-/** A save point: a piece of Maddler's ring that flows again. */
-const RING = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 40A19 19 0 1 1 35 40"/><path d="M13 40A19 19 0 0 1 12 9"/><path d="M8 44h32"/></svg>';
 const icon = (n: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
 /** All text and menus are HTML on top of the canvas: sharp, translatable, usable with screen readers. */
@@ -265,28 +263,27 @@ export class UI {
     this.show('story', [el('p', '', page), next], done);
   }
 
-  /** What the three forms can do and where Nim starts again. Also available from the menu. */
-  guide(button: string, done?: () => void, abilities: readonly string[] = []) {
+  /** What the three forms can do and where Nim starts again: once at the beginning with a button, later as a page of the menu. */
+  guide(abilities: readonly string[], leave: { button: string; done?: () => void } | { back: () => void }) {
     settings.guideSeen = true;
     saveSettings();
-    const g = this.t.guide, list = el('div', 'forms');
+    const g = this.t.guide, list = el('div', 'three'), foot = el('div', 'foot');
     FORMS.forEach((f, i) => {
-      const item = el('div', `form ${f}`), sign = el('div', 'sign');
+      const item = el('div', `form ${f}`), sign = el('i'), name = el('strong', '', this.t.forms[f]);
       sign.innerHTML = icon(f);
-      const name = el('h3', '', this.t.forms[f]);
+      name.prepend(sign);
       name.append(el('kbd', '', String(i + 1)));
-      item.append(sign, name, el('p', '', g.forms[f][0]), el('p', 'but', g.forms[f][1]));
-      const skill = [...(f === 'ice' ? ['stomp' as const] : []), BURST[f]].filter((a) => abilities.includes(a));
-      for (const a of skill) { const [title, text] = this.t.abilities[a], p = el('p', 'skill'); p.append(el('b', '', title), ` ${text}`); item.append(p); }
+      item.append(paperPicture(f), formPicture(f), name, el('span', '', g.forms[f][0]), el('span', 'but', g.forms[f][1]));
+      const known = [...(f === 'ice' ? ['stomp' as const] : []), BURST[f]].filter((a) => abilities.includes(a));
+      for (const a of known) { const p = el('span', 'skill'); p.append(el('b', '', this.t.abilities[a][0]), `: ${g.skills[a]}`); item.append(p); }
       list.append(item);
     });
-    const more = el('div', 'more'), sign = el('div', 'piece'), words = el('div');
-    sign.innerHTML = RING;
-    words.append(el('h3', '', g.freeTitle), el('p', '', g.free));
-    more.append(sign, words);
-    const b = this.button(button, () => this.close(), 'primary');
+    foot.append(ringPiece(), el('p', '', g.free));
+    if ('back' in leave) return this.page('guide', g.title, [list, foot], leave.back);
+    const b = this.button(leave.button, () => this.close(), 'primary');
     b.dataset.focus = '';
-    this.show('guide', [el('h2', '', g.title), list, more, b], done);
+    foot.append(b);
+    this.show('page guide', [el('h2', '', g.title), list, foot], leave.done);
   }
 
   reward(label: string, name: string, effect: string, picture?: Picture) {
@@ -402,6 +399,6 @@ export interface MenuActions {
   world: World;
   well: () => void;
   changed: () => void;
-  guide: (done: () => void) => void;
+  guide: (back: () => void) => void;
   enter: (c: Chapter, again: boolean) => void;
 }

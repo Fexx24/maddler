@@ -58,7 +58,7 @@ function learn(done: (typeof LESSON)[number]) {
   if (LESSON[lesson] === 'done') setTimeout(() => learn('done'), 5000);
 }
 
-const showGuide = (button: string, done?: () => void) => ui.guide(button, done, sim.progress.abilities);
+const showGuide = (button: string, done?: () => void) => ui.guide(sim.progress.abilities, { button, done });
 
 function backToWell() {
   const hadThings = Object.keys(sim.bodies.positions()).length > 0;
@@ -86,7 +86,7 @@ function enterChapter(c: Chapter, again: boolean) {
   persist();
 }
 
-const actions: MenuActions = { world, well: backToWell, changed: persist, guide: (done) => showGuide(ui.t.ui.goBack, done), enter: enterChapter };
+const actions: MenuActions = { world, well: backToWell, changed: persist, guide: (back) => ui.guide(sim.progress.abilities, { back }), enter: enterChapter };
 
 controls.onCommand = (c) => {
   if (ui.scene) {

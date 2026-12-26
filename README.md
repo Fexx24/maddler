@@ -61,7 +61,7 @@ Schalter heißen im Raum nach ihrem Namen, für das ganze Kapitel nach dem Muste
 | `door` | `needs`: Namen der Schalter, mit Komma getrennt |
 | `plate` (Eis, Kisten, Blöcke) | `time`: Sekunden an, `hold`: nur solange etwas darauf liegt, ohne beides dauerhaft. Der Objektname ist der Schaltername |
 | `wheel` | `form`: `water`, `steam` oder `any`, `time` wie oben |
-| `lever` | `flag`: Schalter, der bei jeder Berührung umspringt |
+| `lever` | `flag`: Schalter, der bei jeder Berührung umspringt. `again`: beim Betreten des Raums wieder aus |
 | `zone` | `kind`: `heat` oder `cold` |
 | `wind`, `current` | `x`, `y`: Stärke in Pixeln pro Sekunde, `current` wirkt nur im Wasser |
 | `tide` | Wasser, das steigt und fällt: `low`, `high` in Kacheln, `full`: Schalter für Flut |

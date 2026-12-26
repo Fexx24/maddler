@@ -1,6 +1,6 @@
 import type { CardId } from '../data/cards';
 import type { Chapter } from '../data/chapters';
-import { alpha, canvas, paintNim, paintPearl, rng, THEMES, wash, type Theme } from '../game/paint';
+import { alpha, canvas, grate, paintNim, paintPearl, rng, THEMES, thorns, wash, type Theme } from '../game/paint';
 
 /** Pictures for the menus, painted with the same washes and colours as the rooms. */
 type G = CanvasRenderingContext2D;
@@ -253,10 +253,7 @@ function copy(key: string, paint: () => HTMLCanvasElement) {
   return out;
 }
 
-/** The whole card: thick paper with a picture on it, or the dark back with the broken ring. */
-export const cardPicture = (name: Picture) => copy(`card ${name}`, () => {
-  const rand = rng('card' + name), { w, h } = CARD, [c, g] = canvas(w * 2, h * 2), back = name === 'back';
-  g.scale(2, 2);
+function paper(g: G, w: number, h: number, back: boolean, rand: Rand) {
   g.save();
   torn(g, 2, 2, w - 4, h - 4, 1.6, rand);
   g.clip();
@@ -265,6 +262,13 @@ export const cardPicture = (name: Picture) => copy(`card ${name}`, () => {
   for (let i = 0; i < 26; i++) wash(g, rand() * w, rand() * h, 20 + rand() * 40, back ? (rand() < 0.5 ? '#2c4153' : '#101c28') : rand() < 0.6 ? '#fbf5e6' : '#cdb994', 0.28, rand);
   for (let i = 0; i < 260; i++) { g.fillStyle = alpha(back ? '#8fb0c0' : '#6b5538', 0.05 + rand() * 0.1); g.fillRect(rand() * w, rand() * h, 1 + rand() * 3, 0.6); }
   g.restore();
+}
+
+/** The whole card: thick paper with a picture on it, or the dark back with the broken ring. */
+export const cardPicture = (name: Picture) => copy(`card ${name}`, () => {
+  const rand = rng('card' + name), { w, h } = CARD, [c, g] = canvas(w * 2, h * 2), back = name === 'back';
+  g.scale(2, 2);
+  paper(g, w, h, back, rand);
   if (back) {
     g.lineCap = 'round';
     g.strokeStyle = '#7f93b8';
@@ -278,6 +282,96 @@ export const cardPicture = (name: Picture) => copy(`card ${name}`, () => {
   g.clip();
   SCENES[name](g, FRAME.w, FRAME.h, rand);
   g.restore();
+  return c;
+});
+
+// --- Nim's three forms ---------------------------------------------------------
+
+/** Cards of the guide. Wider than the others, and the words below the picture decide how high they get. */
+const VIEW = { w: 212, h: 86 };
+const ACTS: Record<'water' | 'ice' | 'steam', (g: G, w: number, h: number, rand: Rand) => void> = {
+  water(g, w, h, rand) { // leaps through a grate into the water
+    const t = THEMES.spring, floor = h * 0.8;
+    sky(g, w, h, t, rand);
+    glow(g, w * 0.3, h * 0.3, 40, t.glow, 0.7);
+    land(g, w, h, t.wash, 0.55, hill(h * 0.6, 6, 26, 1), rand);
+    land(g, w * 0.62, h, t.ink, 1, hill(floor, 1.2, 20, 4), rand);
+    const sea = g.createLinearGradient(0, h * 0.62, 0, h);
+    sea.addColorStop(0, '#63c7c3'); sea.addColorStop(1, '#17525f');
+    g.fillStyle = sea; g.fillRect(w * 0.62, h * 0.66, w, h);
+    g.strokeStyle = '#dffcf5'; g.lineWidth = 1.6; g.beginPath();
+    for (let x = w * 0.62; x <= w; x += 3) g.lineTo(x, h * 0.66 + Math.sin(x / 7) * 1.3);
+    g.stroke();
+    g.fillStyle = t.ink; g.fillRect(w * 0.44, 0, 32, 13);
+    for (let y = 12; y < floor; y += 32) grate(g, t, w * 0.44, y, true);
+    for (let i = 0; i < 12; i++) { const k = i / 12; g.fillStyle = alpha('#dffcf5', 0.2 + k * 0.7); g.beginPath(); g.arc(w * (0.12 + k * 0.56), h * (0.74 - Math.sin(k * 2.6) * 0.44), 1.2 + k * 1.3, 0, TAU); g.fill(); }
+    put(g, paintNim('water', t), w * 0.74, h * 0.38, 50, 0.5);
+    for (let i = 0; i < 3; i++) { g.strokeStyle = alpha('#dffcf5', 0.8 - i * 0.22); g.lineWidth = 1.2; g.beginPath(); g.ellipse(w * 0.84, h * 0.78, 7 + i * 8, 1.8 + i * 1.5, 0, 0, TAU); g.stroke(); }
+  },
+  ice(g, w, h, rand) { // slides over thorns onto a plate
+    const t = THEMES.frost, floor = h * 0.76;
+    sky(g, w, h, t, rand);
+    land(g, w, h, t.wash, 0.5, (x) => h * 0.55 - Math.abs(((x + 30) % 62) - 31) * 0.8 + 12, rand);
+    land(g, w, h, t.ink, 1, () => floor, rand);
+    g.fillStyle = '#f1f8fb'; g.fillRect(0, floor - 1, w, 2.5);
+    for (let i = 0; i < 2; i++) thorns(g, t, w * 0.16 + i * 32, floor - 31, rand);
+    g.fillStyle = '#0a121c'; g.fillRect(w * 0.66, floor - 2, 46, 5);
+    glow(g, w * 0.66 + 23, floor - 4, 34, '#bff5ef', 0.7);
+    g.fillStyle = '#bfe4f4'; g.fillRect(w * 0.66 + 4, floor - 5, 38, 4);
+    streaks(g, w * 0.06, floor - 25, w * 0.6, 24, 11, '#ffffff', rand);
+    put(g, paintNim('ice', t), w * 0.66 + 22, floor - 25, 54, 0.1);
+  },
+  steam(g, w, h, rand) { // rises through a grate to a turbine
+    const t = THEMES.mist, pearl = paintPearl(t), top = h * 0.44;
+    sky(g, w, h, t, rand);
+    land(g, w, h, t.wash, 0.5, hill(h * 0.74, 5, 24, 2), rand);
+    g.fillStyle = t.ink; g.fillRect(0, top, w * 0.36, 32); g.fillRect(w * 0.36 + 64, top, w, 32);
+    g.fillStyle = t.edge; g.fillRect(0, top - 1, w * 0.36, 2); g.fillRect(w * 0.36 + 64, top - 1, w, 2);
+    for (let i = 0; i < 2; i++) grate(g, t, w * 0.36 + i * 32, top, false);
+    land(g, w, h, t.ink, 1, () => h * 0.95, rand);
+    for (let i = 0; i < 8; i++) put(g, pearl, w * 0.5 + Math.sin(i * 1.3) * 7, h * (1 - i * 0.09), 20 + i * 3.4, 0, 0.35 + i * 0.075);
+    put(g, pearl, w * 0.52, h * 0.24, 50);
+    lids(g, w * 0.52, h * 0.24);
+    g.save();
+    g.translate(w * 0.75, h * 0.22);
+    glow(g, 0, 0, 26, t.glow, 0.7);
+    for (let i = 0; i < 6; i++) { g.rotate(TAU / 6); g.fillStyle = '#d9b36a'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(6, -8, 2, -14); g.lineTo(-3, -13); g.fill(); }
+    g.strokeStyle = t.ink; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 15, 0, TAU); g.stroke();
+    g.fillStyle = t.ink; g.beginPath(); g.arc(0, 0, 3.4, 0, TAU); g.fill();
+    g.restore();
+    g.strokeStyle = alpha('#fff3ea', 0.7); g.lineWidth = 1.3; g.lineCap = 'round';
+    for (const [r, from] of [[20, 3.6], [24, 0.4]]) { g.beginPath(); g.arc(w * 0.75, h * 0.22, r, from, from + 1.1); g.stroke(); }
+  },
+};
+
+/** What a form can do, cut like the pictures of the cards. */
+export const formPicture = (f: 'water' | 'ice' | 'steam') => copy(`form ${f}`, () => {
+  const rand = rng('form' + f), pad = 3, [c, g] = canvas((VIEW.w + pad * 2) * 3, (VIEW.h + pad * 2) * 3);
+  g.scale(3, 3);
+  g.translate(pad, pad);
+  torn(g, 0, 0, VIEW.w, VIEW.h, 3.4, rand);
+  g.clip();
+  ACTS[f](g, VIEW.w, VIEW.h, rand);
+  return c;
+});
+
+/** Thick paper without anything on it. */
+export const paperPicture = (name: string) => copy(`paper ${name}`, () => {
+  const w = 232, h = 216, [c, g] = canvas(w * 2, h * 2);
+  g.scale(2, 2);
+  paper(g, w, h, false, rng('paper' + name));
+  return c;
+});
+
+/** A save point as it stands in the rooms, with the water flowing again. */
+export const ringPiece = () => copy('piece', () => {
+  const [c, g] = canvas(168, 156), from = Math.PI * 0.72, span = Math.PI * 1.2;
+  g.scale(3, 3);
+  glow(g, 28, 26, 25, '#63d6d2', 0.3);
+  g.fillStyle = '#0b1722';
+  g.beginPath(); g.ellipse(28, 46, 22, 5, 0, 0, TAU); g.fill();
+  g.beginPath(); g.moveTo(9, 47); g.lineTo(15, 37); g.lineTo(23, 47); g.fill();
+  for (const [width, color] of [[7, '#0b1722'], [3.6, '#63d6d2'], [1.3, '#e2fffb']] as const) { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.arc(28, 28, 19, from, from + span); g.stroke(); }
   return c;
 });
 
