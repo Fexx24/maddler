@@ -28,13 +28,17 @@ export interface Player {
   coyote: number; buffer: number; /** Steam needs contact with ground, a pool or heat before it can be used again. */
   steamReady: boolean;
   jumpHeld: boolean; downHeld: boolean; facing: number;
+  /** Index of the body Nim holds on to, -1 = none, and how long down has been held since. */
+  grip: number; gripped: number;
+  /** Seconds of pushing against something that cannot move. */
+  stuck: number;
 }
 
 export type SimEvent =
   | { type: 'form'; form: Form; forced: boolean }
   | { type: 'denied'; reason: 'energy' | 'zone' | 'space' | 'air' }
   | { type: 'jump' | 'land' | 'die' | 'well' | 'coin' | 'break' | 'stomp' | 'extinguish' | 'switch' | 'door' | 'splash' |
-      'jet' | 'ram' | 'hover' | 'kick' | 'bump' | 'thud' | 'soak' | 'squeeze' | 'melt' | 'burn' | 'lever' | 'guard' | 'zap'; x: number; y: number }
+      'jet' | 'ram' | 'hover' | 'kick' | 'grab' | 'bump' | 'thud' | 'soak' | 'squeeze' | 'melt' | 'burn' | 'lever' | 'guard' | 'zap'; x: number; y: number }
   | { type: 'chest'; card?: CardId; coins?: number; spark?: boolean }
   | { type: 'ability'; ability: string }
   | { type: 'voice'; key: string }
@@ -43,6 +47,7 @@ export type SimEvent =
   | { type: 'riddle'; index: number }
   | { type: 'wrong' }
   | { type: 'chase' }
+  | { type: 'stuck' }
   | { type: 'duel'; what: DuelEvent }
   | { type: 'won' };
 
@@ -65,6 +70,8 @@ function groupsOf(room: Room): Groups {
 }
 const NONE: RoomObject[] = [];
 const TERMS = new Map<string, [name: string, on: boolean][]>();
+
+const onPlate = (b: Body) => b.rest && b.kind !== 'lift' && b.kind !== 'sponge';
 
 export interface Beam { x: number; y: number; dx: number; dy: number; length: number }
 
@@ -154,10 +161,32 @@ export class Sim {
       return { obj, tiles, needs: String(obj.props.needs ?? '') };
     });
     this.closed = new Set();
+    this.bodies.list = KINDS.flatMap((k) => this.of(k)).filter((o) => this.active(o)).map(makeBody);
+    // Everything lies where Nim left it, and what lies on a plate has already been working.
+    this.bodies.place(this.progress.things[room.id]);
+    for (const o of this.of('plate')) {
+      const time = o.props.hold ? 0.2 : Number(o.props.time ?? 0);
+      if (time > 0 && this.active(o) && this.bodies.hits(o, onPlate)) this.timers[o.name] = time;
+    }
     this.updateDoors(true);
     this.levels = this.of('tide').map((o) => this.levelOf(o));
-    this.bodies.list = KINDS.flatMap((k) => this.of(k)).filter((o) => this.active(o)).map(makeBody);
     for (const b of this.bodies.list) if (b.kind === 'lift' && this.holds(String(b.o.props.needs ?? ''))) { b.n = 1; b.x += Number(b.o.props.dx ?? 0) * TILE; b.y += Number(b.o.props.dy ?? 0) * TILE; }
+    this.bodies.settle();
+  }
+
+  /** Remembers where everything in this room lies. */
+  keep() {
+    if (!this.bodies.list.length) return;
+    const { [this.room.id]: _, ...others } = this.progress.things, here = this.bodies.positions();
+    this.progress.things = Object.keys(here).length ? { ...others, [this.room.id]: here } : others;
+  }
+
+  /** Back to the last well, and everything in this room back to its first place. */
+  reset() {
+    const { [this.room.id]: _, ...others } = this.progress.things;
+    this.bodies.list = [];
+    this.progress.things = others;
+    this.die();
   }
 
   private levelOf(o: RoomObject) { return Number(this.holds(String(o.props.full)) ? o.props.high : o.props.low) * TILE; }
@@ -169,8 +198,9 @@ export class Sim {
       x: c.x, y: c.y, vx: 0, vy: 0, form: 'water', energy: this.maxEnergy, steamLeft: 0,
       burst: 0, rest: 0, fresh: true, guard: this.stats.guard > 0, lever: 0,
       grounded: true, inPool: false, stomping: false, jumping: false,
-      coyote: 0, buffer: 0, steamReady: true, jumpHeld: true, downHeld: true, facing: 1,
+      coyote: 0, buffer: 0, steamReady: true, jumpHeld: true, downHeld: true, facing: 1, grip: -1, gripped: 0, stuck: 0,
     };
+    this.bodies.yield();
   }
 
   private updateDoors(silent = false) {
@@ -178,7 +208,8 @@ export class Sim {
       const open = this.holds(d.needs);
       const wasClosed = this.closed.has(d.tiles[0]);
       if (open === !wasClosed && !silent) continue;
-      if (!open && !silent && (this.overlaps(d.obj) || this.bodies.hits(d.obj))) continue;
+      // Never shuts on something. A lake that froze meanwhile sends a crate in it back to its first place instead (settle).
+      if (!open && ((!silent && this.overlaps(d.obj)) || ((!silent || d.obj.type === 'door') && this.bodies.hits(d.obj)))) continue;
       const closed = new Set(this.closed);
       for (const t of d.tiles) open ? closed.delete(t) : closed.add(t);
       this.closed = closed;
@@ -450,6 +481,7 @@ export class Sim {
 
     this.applyForces(input);
     this.moveX();
+    if (p.grip >= 0) this.bodies.drag();
     this.moveY();
     this.touchObjects();
     if (this.player !== p) return; // respawned
@@ -458,7 +490,7 @@ export class Sim {
       if (left - STEP > 0) this.timers[name] = left - STEP;
       else delete this.timers[name];
     }
-    if (this.bodies.list.length) for (const o of this.of('plate')) if (this.bodies.hits(o, (b) => b.rest && b.kind !== 'lift' && b.kind !== 'sponge')) this.activate(o);
+    if (this.bodies.list.length) for (const o of this.of('plate')) if (this.bodies.hits(o, onPlate)) this.activate(o);
     this.updateDoors();
     this.updateChase();
     this.updateBoss();
@@ -484,7 +516,22 @@ export class Sim {
     p.downHeld = input.down;
     p.buffer = jumpPressed ? TUNING.jumpBuffer : p.buffer - STEP;
     p.coyote = p.grounded ? TUNING.coyote : p.coyote - STEP;
-    if (input.x) p.facing = Math.sign(input.x);
+    if (input.x && p.grip < 0) p.facing = Math.sign(input.x);
+    if (!input.x) p.stuck = Math.min(p.stuck, 0);
+
+    // Down beside a crate takes hold of it, down again or a jump lets go. In water, holding down longer dives.
+    if (p.grip >= 0) {
+      p.gripped = input.down && !input.x ? p.gripped + STEP : 0;
+      if (downPressed || jumpPressed || (p.inPool && p.gripped > TUNING.pull.dive)) p.grip = -1;
+    } else if (downPressed && this.bodies.list.length) {
+      const b = this.bodies.graspable();
+      if (b) {
+        p.grip = this.bodies.list.indexOf(b);
+        p.gripped = 0;
+        this.events.push({ type: 'grab', x: (b.x + p.x) / 2, y: p.y });
+      }
+    }
+    const held = this.bodies.list[p.grip];
 
     const wasInPool = p.inPool;
     p.inPool = this.water(p.x, p.y + HALF - 4);
@@ -519,14 +566,19 @@ export class Sim {
       p.vx = approach(p.vx, target, accel * STEP);
     }
 
+    if (held) {
+      const most = held.kind === 'stone' ? TUNING.pull.stone : p.form === 'ice' ? TUNING.pull.ice : TUNING.pull.speed;
+      p.vx = Math.max(-most, Math.min(most, p.vx));
+    }
+
     const c = TUNING[p.form];
     const jumpSpeed = c.jump * Math.sqrt(p.form === 'water' ? s.waterJump : s.iceJump);
     const atSurface = p.inPool && !this.water(p.x, p.y - HALF - 4);
 
     // Beside something that floats Nim neither sinks nor drifts: he stays level with it, so that he can push it along.
     // Also while up is still held from swimming to it; only a fresh press jumps on top.
-    const float = p.inPool && p.form === 'water' && !input.down && !p.jumping && p.buffer <= 0 ? this.bodies.afloat(p.x, p.y) : undefined;
-    const buoy = float && (!input.jump || (float.x - p.x) * input.x > 0) ? float : undefined;
+    const float = p.inPool && p.form === 'water' && (held || !input.down) && !p.jumping && p.buffer <= 0 ? held ?? this.bodies.afloat(p.x, p.y) : undefined;
+    const buoy = float && (held || !input.jump || (float.x - p.x) * input.x > 0) ? float : undefined;
     if (buoy) p.vy = Math.max(-150, Math.min(150, (buoy.y + 4 - p.y) * 12));
     else if (p.inPool && p.form === 'water') p.vy = approach(p.vy, (input.jump ? -150 : input.down ? 170 : 35) * s.swim + flow!.y, 900 * STEP);
     else if (p.inPool) {
@@ -635,6 +687,7 @@ export class Sim {
     const p = this.player, duel = this.duel;
     this.events.push({ type: 'die', x: p.x, y: p.y });
     const from = this.room.id, fight = this.boss.index;
+    this.keep();
     this.respawn();
     // Maddler does not leave: the same question again, from the well in his room.
     if (this.room.id === from && fight >= 0 && fight < this.g.orbs.length) this.boss = { index: fight, cooldown: wrong ? 2.8 : 1 };
@@ -823,9 +876,12 @@ export class Sim {
     const wx = r.wx + p.x, wy = r.wy + p.y, next = this.world.at(wx, wy);
     if (!next) return this.die();
     p.lever = 0;
+    p.grip = -1;
+    this.keep();
     this.enter(next);
     p.x = wx - next.wx;
     p.y = wy - next.wy;
+    this.bodies.yield();
     this.events.push({ type: 'room', from: r.id });
   }
 

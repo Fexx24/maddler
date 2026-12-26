@@ -159,6 +159,7 @@ export const sfx = {
   jet: () => { noise(1400, 0.28, 0.16); tone(300, 760, 0.2, 0.07); },
   ram: () => { noise(500, 0.3, 0.22, 'lowpass'); tone(190, 70, 0.26, 0.1, 'triangle'); },
   hover: () => { tone(520, 540, 0.9, 0.035); tone(780, 800, 0.9, 0.025, 'sine', 0.05); },
+  grab: () => { noise(700, 0.07, 0.1, 'lowpass'); tone(210, 170, 0.09, 0.06, 'triangle'); },
   kick: () => { noise(320, 0.12, 0.2, 'lowpass'); tone(150, 95, 0.12, 0.08, 'triangle'); },
   bump: () => noise(210, 0.14, 0.2, 'lowpass'),
   thud: () => { noise(150, 0.2, 0.3, 'lowpass'); tone(90, 50, 0.2, 0.1); },

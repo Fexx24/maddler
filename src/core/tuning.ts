@@ -23,6 +23,8 @@ export const TUNING = {
   hover: { time: 1.2 },
   /** How fast Nim pushes a crate, how far it slides when kicked by a jet or ram. */
   push: { water: 80, ice: 125, kickJet: 320, kickRam: 420, friction: 520 },
+  /** Dragging something along. In water, down held this long dives instead. */
+  pull: { speed: 80, ice: 105, stone: 60, dive: 0.25 },
   slide: 230, // ice blocks glide at this speed until something stops them
   tide: 70, // px per second
   sponge: 150,

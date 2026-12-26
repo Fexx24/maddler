@@ -21,11 +21,13 @@ export interface Progress {
   phase: number;
   /** Where Nim was when he left a chapter for another one, by chapter. */
   places: Record<string, Checkpoint>;
+  /** Where crates, blocks and the like were left: room -> object -> x, y, state. Only those that are not at their first place. */
+  things: Readonly<Record<string, Readonly<Record<string, readonly number[]>>>>;
   checkpoint: Checkpoint;
 }
 
 export const newProgress = (checkpoint: Checkpoint): Progress => ({
-  done: new Set(), coins: 0, sparks: 0, cards: [], equipped: [], bought: {}, abilities: [], finished: [], phase: 0, places: {}, checkpoint,
+  done: new Set(), coins: 0, sparks: 0, cards: [], equipped: [], bought: {}, abilities: [], finished: [], phase: 0, places: {}, things: {}, checkpoint,
 });
 
 export const slots = (p: Progress) => TUNING.baseSlots + (p.bought.slot ?? 0);
@@ -81,7 +83,7 @@ export function deserialize(raw: string | null): Progress | undefined {
     const known = (list: unknown): CardId[] => (Array.isArray(list) ? list.filter((c) => c in CARDS) : []);
     return {
       done: new Set(d.done), coins, sparks, cards: known(d.cards), equipped: known(d.equipped),
-      bought, abilities: d.abilities ?? [], finished: Array.isArray(d.finished) ? d.finished : [], phase: Number(d.phase) || 0, places: { ...d.places }, checkpoint: d.checkpoint,
+      bought, abilities: d.abilities ?? [], finished: Array.isArray(d.finished) ? d.finished : [], phase: Number(d.phase) || 0, places: { ...d.places }, things: { ...d.things }, checkpoint: d.checkpoint,
     };
   } catch {
     return undefined;

@@ -24,7 +24,7 @@ export function parseGoal(text: string): Goal {
   const at = (c: string) => c.split(',').map((v) => (Number(v) + 0.5) * TILE);
   if (body) {
     const [x, y] = at(body[2]), n = Number(body[1]);
-    return goal((s) => { const b = s.bodies.list[n]; return !!b && near(b.x, b.y, body[2], 0.5) && (b.rest || g.endsWith('~')); }, {
+    return goal((s) => { const b = s.bodies.list[n]; return !!b && near(b.x, b.y, body[2], 0.5) && ((b.rest && (b.kind !== 'block' || !b.vx)) || g.endsWith('~')); }, {
       score: (s) => { const b = s.bodies.list[n]; return b ? (Math.abs(b.x - x) * 6 + Math.abs(b.y - y) * 4 + Math.hypot(s.player.x - b.x, s.player.y - b.y)) / TILE : 0; },
     });
   }

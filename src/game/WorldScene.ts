@@ -358,6 +358,7 @@ export class WorldScene extends Phaser.Scene {
       case 'jet': this.stretch.speed -= 5; this.spray(e.x - p.facing * 10, e.y, FORM_COLOR.water, 16); break;
       case 'ram': this.spray(e.x - p.facing * 10, e.y + 8, FORM_COLOR.ice, 14); break;
       case 'hover': this.morph = 0.7; break;
+      case 'grab': this.spray(e.x, e.y, FORM_COLOR[p.form], 5); break;
       case 'kick': this.spray(e.x - p.facing * 14, e.y + 6, 0xd9c8a8, 7); break;
       case 'thud': this.spray(e.x, e.y, 0xcfc4b2, 12); this.cameras.main.shake(110, 0.003); break;
       case 'soak': case 'squeeze': this.spray(e.x, e.y, FORM_COLOR.water, 22); break;
@@ -480,7 +481,19 @@ export class WorldScene extends Phaser.Scene {
       const afloat = !gone && b.kind !== 'stone' && b.rest && sim.water(b.x, b.y + b.hh - 4);
       img.setPosition(x, y + (afloat ? Math.sin(look.t * 1.8 + i) * 0.8 : 0)).setRotation(afloat ? Math.sin(look.t * 1.3 + i * 2) * 0.035 : 0);
       img.setAlpha(gone ? 0.16 + Math.sin(look.t * 6) * 0.06 : b.kind === 'block' ? 0.94 : 1); // a pale outline shows where it returns
+      if (sim.player.grip === i) this.drawGrip(b, x, y, layers, look);
     });
+  }
+
+  /** Two little arms of water or frost reach around what Nim holds. */
+  private drawGrip(b: { hw: number; hh: number }, x: number, y: number, layers: Layers, look: Look) {
+    const p = this.hooks.sim.player, side = Math.sign(x - p.x) || 1, edge = x - side * b.hw, g = layers.shine, color = FORM_COLOR[p.form];
+    for (const k of [-1, 1]) {
+      const ay = p.y + 2 + k * 4, by = y + k * (b.hh - 5) + Math.sin(look.t * 5 + k) * 1.2, tip = edge + side * 9;
+      g.lineStyle(5, color, 0.35).lineBetween(p.x + side * 6, ay, edge, by).lineBetween(edge, by, tip, by);
+      g.lineStyle(2.5, color, 0.95).lineBetween(p.x + side * 6, ay, edge, by).lineBetween(edge, by, tip, by);
+      g.fillStyle(color, 0.95).fillCircle(tip, by, 3);
+    }
   }
 
   private drawChase(layers: Layers, look: Look) {

@@ -7,7 +7,7 @@ export type Lang = 'de' | 'en';
 interface Texts {
   ui: Record<
     'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'goBack' | 'sound' | 'music' | 'on' | 'off' |
-    'language' | 'coins' | 'chests' | 'of' | 'slots' | 'noCards' | 'worn' | 'full' | 'pick' | 'hidden' | 'soldOut' | 'toWell' | 'menu' | 'read' | 'trade' |
+    'language' | 'coins' | 'chests' | 'of' | 'slots' | 'noCards' | 'worn' | 'full' | 'pick' | 'hidden' | 'soldOut' | 'toWell' | 'pull' | 'thingsBack' | 'menu' | 'read' | 'trade' |
     'gotCard' | 'gotCoins' | 'gotSpark' | 'gotAbility' | 'skip' | 'rotate' | 'settings' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' |
     'sparks' | 'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'enter' | 'speech' | 'lives', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
@@ -40,7 +40,7 @@ const de: Texts = {
     cards: 'Karten', shop: 'Die Sammlerin', close: 'Schließen', skip: 'Überspringen', next: 'Weiter', back: 'Weiterspielen', goBack: 'Zurück',
     sound: 'Ton', music: 'Musik', speech: 'Maddlers Stimme', lives: 'Leben', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', chests: 'Truhen', of: 'von', slots: 'Fassungen belegt',
     noCards: 'Noch keine Karten. Sie liegen in Truhen, und die Sammlerin im Markt verkauft auch welche.',
-    worn: 'Getragen', full: 'Alle Fassungen sind belegt. Leg zuerst eine Karte ab.', pick: 'Wähle eine Karte, um sie zu tragen oder abzulegen.', hidden: 'Noch nicht gefunden', soldOut: 'Ausverkauft', toWell: 'Zurück zur Quelle',
+    worn: 'Getragen', full: 'Alle Fassungen sind belegt. Leg zuerst eine Karte ab.', pick: 'Wähle eine Karte, um sie zu tragen oder abzulegen.', hidden: 'Noch nicht gefunden', soldOut: 'Ausverkauft', toWell: 'Zurück zur Quelle', pull: 'Klemmt? Runter hält fest, dann zieh sie weg.', thingsBack: 'In diesem Raum liegt alles wieder am Anfang.',
     menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotSpark: 'Neuer Funke', gotAbility: 'Neue Fähigkeit',
     rotate: 'Dreh dein Gerät ins Querformat.', controls: 'Steuerung',
     keys: 'A/D oder Pfeile: bewegen · Leertaste: springen · 1/2/3: Wasser/Eis/Dampf · noch einmal: Fähigkeit der Gestalt · S: tauchen, stampfen · E: lesen, handeln · R: zurück zur Quelle · Esc: Menü',
@@ -121,7 +121,7 @@ const de: Texts = {
     gate: '„Er stellt Fragen, weil er sich vor der einen fürchtet. Berühre das Licht in der Gestalt, die seine Antwort ist.“',
     // Kapitel 2
     gate2: 'Ein Tor, und darin drei dunkle Siegel: ein Leuchtturm, eine Pumpe, ein Mond.\n\n„Weck alle drei. Das Meer beginnt rechts hinter der Mole.“',
-    crate: '„Kisten sind leicht. Wasser schiebt sie vor sich her, auch wenn sie schwimmen. Eis schiebt sie schneller.“\n\n„Und eine Kiste hält eine Druckplatte länger als du.“',
+    crate: '„Kisten sind leicht. Wasser schiebt sie vor sich her, auch wenn sie schwimmen. Eis schiebt sie schneller.“\n\n„Klemmt eine, dann halt sie mit Runter fest und zieh. Noch einmal Runter oder ein Sprung lässt sie los. Und ist alles verbaut: Zurück zur Quelle, dann liegt im Raum alles wieder am Anfang.“\n\n„Und eine Kiste hält eine Druckplatte länger als du.“',
     tide: '„Dieser Hebel hebt und senkt den Hafen. Und nicht nur den.“\n\nDarunter: „Was schwimmt, steigt mit. Was unter der Mauer durch soll, muss gehen, solange Ebbe ist.“',
     flow: 'Drei Kanäle, übereinander:\n„Den ersten Strom hält das Rad kurz an. Der zweite packt alles, was ihn berührt, doch Dampf spürt keine Strömung. Im dritten wohnen Lichter, die stechen. Eis fühlt sie nicht.“',
     sponge: '„Ein nasser Schwamm ist eine Säule, ein trockener nur eine Stufe. Eis presst ihn aus. Ein Strahl macht ihn wieder voll, und er hebt, was auf ihm liegt.“',
@@ -254,7 +254,7 @@ const en: Texts = {
     cards: 'Cards', shop: 'The Collector', close: 'Close', skip: 'Skip', next: 'Next', back: 'Continue', goBack: 'Back',
     sound: 'Sound', music: 'Music', speech: 'Maddler’s voice', lives: 'Lives', on: 'on', off: 'off', language: 'Language', coins: 'Coins', chests: 'Chests', of: 'of', slots: 'sockets filled',
     noCards: 'No cards yet. Look for chests, or ask the Collector at the market.',
-    worn: 'Worn', full: 'All sockets are filled. Take a card off first.', pick: 'Choose a card to wear it or take it off.', hidden: 'Not found yet', soldOut: 'Sold out', toWell: 'Back to the well',
+    worn: 'Worn', full: 'All sockets are filled. Take a card off first.', pick: 'Choose a card to wear it or take it off.', hidden: 'Not found yet', soldOut: 'Sold out', toWell: 'Back to the well', pull: 'Stuck? Down takes hold, then pull it away.', thingsBack: 'Everything in that room is back in its first place.',
     menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotSpark: 'New spark', gotAbility: 'New ability',
     rotate: 'Turn your device sideways.', controls: 'Controls',
     keys: 'A/D or arrows: move · Space: jump · 1/2/3: water/ice/steam · again: ability of the form · S: dive, slam · E: read, trade · R: back to the well · Esc: menu',
@@ -334,7 +334,7 @@ const en: Texts = {
     three: 'Three seals, three forms.\n“One waits behind thorns. One behind a grate. One where the updraft leads.”',
     gate: '“He asks questions because he fears the one. Touch the light in the form that is his answer.”',
     gate2: 'A gate with three dark seals: a lighthouse, a pump, a moon.\n\n“Wake all three. The sea begins to the right, beyond the pier.”',
-    crate: '“Crates are light. Water pushes them along, even while they float. Ice pushes them faster.”\n\n“And a crate holds a pressure plate longer than you can.”',
+    crate: '“Crates are light. Water pushes them along, even while they float. Ice pushes them faster.”\n\n“If one is stuck, take hold of it with down and pull. Down again or a jump lets it go. And if nothing works any more: back to the well, and everything in the room is in its first place again.”\n\n“And a crate holds a pressure plate longer than you can.”',
     tide: '“This lever raises and lowers the harbour. And more than the harbour.”\n\nBelow: “What floats, rises with it. What must pass under the wall has to go while the tide is out.”',
     flow: 'Three channels, one above the other:\n“The wheel holds the first current for a while. The second grabs all it touches, but steam feels no current. In the third live lights that sting. Ice does not feel them.”',
     sponge: '“A wet sponge is a pillar, a dry one just a step. Ice squeezes it out. A jet fills it again, and it lifts whatever lies on it.”',

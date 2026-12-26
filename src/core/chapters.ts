@@ -33,6 +33,7 @@ export function replay(p: Progress, world: World, c: Chapter, start: Checkpoint)
   const kept = new Set(c.rooms.flatMap((r) => world.get(r).objects.filter((o) => KEPT.includes(o.type)).map((o) => `${r}:${o.id}`)));
   // Switches that belong to the whole chapter are named after it: "sea:tide".
   p.done = new Set([...p.done].filter((k) => kept.has(k) || ![c.id, ...c.rooms].includes(k.split(':')[0])));
+  p.things = Object.fromEntries(Object.entries(p.things).filter(([room]) => !c.rooms.includes(room)));
   if (c.id === 'question') p.phase = 0;
   p.checkpoint = start;
 }

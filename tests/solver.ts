@@ -9,6 +9,8 @@ const doneId = (done: ReadonlySet<string>) => {
   return id;
 };
 
+const thingsId = (t: object) => { let id = ids.get(t); if (id === undefined) ids.set(t, (id = JSON.stringify(t))); return id; };
+
 /** Player state is bucketed coarsely, so the search stays small but may miss pixel-perfect tricks. */
 const keyOf = (s: Sim, coarse = false) => {
   const cell = coarse ? 12 : 8, vx = coarse ? 120 : 80, vy = coarse ? 200 : 140;
@@ -20,8 +22,8 @@ const keyOf = (s: Sim, coarse = false) => {
   if (s.period) more += `t${Math.floor((s.clock % s.period) / (STEP * HOLD * 2))}`;
   if (s.chase !== undefined) more += `c${s.chase >> 4}`;
   return `${s.room.id}|${Math.floor(p.x / cell)}|${Math.floor(p.y / cell)}|${Math.round(p.vx / vx)}|${Math.round(p.vy / vy)}|${p.form}|${p.energy}|` +
-    `${p.form === 'steam' ? Math.round(p.steamLeft * 2) : ''}|${p.jumpHeld ? 1 : 0}${p.steamReady ? 1 : 0}${p.fresh ? 1 : 0}${p.guard ? 1 : 0}|${p.stomping ? 1 : 0}${p.burst > 0 ? Math.ceil(p.burst * 4) : p.rest > 0 ? 'r' : ''}|` +
-    `${more}|${doneId(s.progress.done)}|${s.progress.abilities.length}|${s.boss.index}${s.boss.cooldown > 0 ? 'c' : ''}` +
+    `${p.form === 'steam' ? Math.round(p.steamLeft * 2) : ''}|${p.jumpHeld ? 1 : 0}${p.steamReady ? 1 : 0}${p.fresh ? 1 : 0}${p.guard ? 1 : 0}${p.grip < 0 ? '' : `g${p.grip}`}|${p.stomping ? 1 : 0}${p.burst > 0 ? Math.ceil(p.burst * 4) : p.rest > 0 ? 'r' : ''}|` +
+    `${more}|${doneId(s.progress.done)}|${thingsId(s.progress.things)}|${s.progress.abilities.length}|${s.boss.index}${s.boss.cooldown > 0 ? 'c' : ''}` +
     (s.duel ? `|${s.duel.phase}${s.duel.step}${s.duel.lives}${s.duel.done}${s.duel.flames}${s.duel.shown}${Math.floor(s.duel.t / (STEP * HOLD * 2))}${s.duel.shades.map((h) => `/${h.x >> 5},${h.y >> 5}`)}` : '');
 };
 
@@ -56,7 +58,7 @@ export function replay(sim: Sim, path: Input[], goal: (s: Sim) => boolean, each?
  * With `diving` a death counts as reaching the goal.
  * `goal` runs after every step; deaths and leaving `rooms` are dead ends.
  */
-export function solve(sim: Sim, goal: (s: Sim) => boolean, opts: { rooms?: string[]; forms?: Form[]; seconds?: number; coarse?: boolean; score?: (s: Sim) => number; dead?: (s: Sim) => boolean; diving?: boolean } = {}): Solution {
+export function solve(sim: Sim, goal: (s: Sim) => boolean, opts: { rooms?: string[]; forms?: Form[]; seconds?: number; coarse?: boolean; score?: (s: Sim) => number; dead?: (s: Sim) => boolean; diving?: boolean; grab?: boolean } = {}): Solution {
   const actions = ACTIONS.map((a, i) => ({ a, i })).filter(({ a }) => !a.form || !opts.forms || opts.forms.includes(a.form));
   const nodes = [{ snap: sim.snapshot(), parent: -1, action: -1 }];
   const seen = new Set([keyOf(sim, opts.coarse)]);
@@ -75,6 +77,7 @@ export function solve(sim: Sim, goal: (s: Sim) => boolean, opts: { rooms?: strin
       if (act.form === me.form && !burst) continue;
       if (act.down && act.x && !wet) continue;
       sim.restore(snap);
+      if (act.down && !wet && !opts.grab && sim.bodies.graspable()) continue; // pulling only makes things easier and the search much larger
       let dead = false, won = false;
       for (let f = 0; f < HOLD && !dead && !won; f++) {
         sim.step(f === 0 ? act : { ...act, form: undefined });

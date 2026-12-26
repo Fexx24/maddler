@@ -73,6 +73,7 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
 #touch .pad .right { grid-area: 1 / 2; }
 #touch .pad .down { grid-area: 2 / 1 / 3 / 3; height: 48px; }
 #touch .pad .down svg { height: 80%; }
+.gripping #touch .pad .down { border-color: #4fc4bd; background: rgba(79, 196, 189, 0.35); }
 #touch .acts { right: var(--edge); justify-items: center; }
 #touch .forms { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 #touch .forms button { width: 56px; height: 56px; }

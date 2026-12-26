@@ -32,7 +32,7 @@ const controls = new Controls(ui.touch);
 const stored = loadSave();
 // A save may point to a room that no longer exists after an update.
 const sim = new Sim(world, stored && world.rooms.has(stored.checkpoint.room) ? stored : newProgress(startPoint()));
-const persist = () => save(sim.progress);
+const persist = () => { sim.keep(); save(sim.progress); };
 const scene = new WorldScene();
 
 ui.onPause = (paused) => {
@@ -62,16 +62,19 @@ function learn(done: (typeof LESSON)[number]) {
 const showGuide = (button: string, done?: () => void) => ui.guide(sim.maxEnergy, button, done, sim.progress.abilities);
 
 function backToWell() {
-  sim.die();
+  const hadThings = Object.keys(sim.bodies.positions()).length > 0;
+  sim.reset();
   const events = sim.events;
   sim.events = [];
   if (events.some((e) => e.type === 'room')) scene.showRoom();
   events.forEach(onEvent);
+  if (hadThings) ui.toast(ui.t.ui.thingsBack);
 }
 
 /** Changes to another chapter: from its beginning, or to the last well Nim used there. */
 function enterChapter(c: Chapter, again: boolean) {
   const p = sim.progress, here = CHAPTERS[currentChapter(p)].id;
+  sim.keep();
   p.places = { ...p.places, [here]: p.checkpoint };
   if (again) replay(p, world, c, startPoint(c));
   else p.checkpoint = p.places[c.id] ?? startPoint(c);
@@ -128,8 +131,14 @@ document.getElementById('menuButton')!.addEventListener('click', () => controls.
 // Phones count only the end of a touch as permission to play sound.
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, unlockAudio);
 
+/** How often Nim took hold of something. After a few times nobody needs the hint any more. */
+let grabbed = 0;
+// Phones close pages without asking: remember where the crates are.
+addEventListener('visibilitychange', () => { if (document.hidden && started && !ui.open) persist(); });
+
 function onEvent(e: SimEvent) {
   const t = ui.t;
+  if (e.type === 'grab') grabbed++;
   if (e.type === 'jump' || e.type === 'well') learn(e.type);
   if (e.type === 'form' && !e.forced && e.form !== 'water') learn(e.form);
   if (e.type === 'room') { lesson = -1; prepareRoom(); }
@@ -141,8 +150,9 @@ function onEvent(e: SimEvent) {
     case 'splash': sfx.water(); break;
     case 'extinguish': sfx.steam(); break;
     case 'well': sfx.well(); break;
-    case 'jet': case 'ram': case 'hover': case 'kick': case 'bump': case 'thud': case 'soak': case 'squeeze': case 'melt': case 'burn': case 'lever': case 'guard': case 'zap': sfx[e.type](); break;
+    case 'jet': case 'ram': case 'hover': case 'kick': case 'grab': case 'bump': case 'thud': case 'soak': case 'squeeze': case 'melt': case 'burn': case 'lever': case 'guard': case 'zap': sfx[e.type](); break;
     case 'voice': ui.speech(t.voices[e.key], e.key); break;
+    case 'stuck': if (grabbed < 3) ui.toast(t.ui.pull); break;
     case 'chase': sfx.wave(); sfx.thud(); break;
     case 'wrong': void ui.voice(t.wrong, { clip: 'wrong', sticky: true }); break;
     case 'riddle': void ui.voice(t.riddles[e.index], { clip: `riddle${e.index}`, sticky: true }); break; // the riddles never stop the game
@@ -203,6 +213,7 @@ const hooks: Hooks = {
   frame: () => {
     controls.pollGamepad();
     if (ui.scene) controls.drop();
+    document.body.classList.toggle('gripping', sim.player.grip >= 0);
     const riddles = !!sim.duel || (sim.boss.index >= 0 && !sim.isDone('boss'));
     setMusic({ theme: sim.room.theme, grip: started && (ui.speaking || riddles || sim.chase !== undefined) });
     if (lesson === 0 && Math.abs(sim.player.vx) > 100) learn('move');

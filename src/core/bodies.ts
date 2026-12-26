@@ -40,6 +40,7 @@ const setHeight = (b: Body, h: number) => { const bottom = b.o.y + b.o.h; b.hh =
 
 export const present = (b: Body) => b.kind === 'sponge' || b.kind === 'lift' || b.n === 0;
 const movable = (b: Body) => b.kind !== 'sponge' && b.kind !== 'lift';
+const light = (b: Body) => b.kind === 'crate' || b.kind === 'mirror';
 /** Do two boxes share columns / rows? */
 const cols = (a: { x: number }, aw: number, b: { x: number }, bw: number) => Math.abs(a.x - b.x) < aw + bw - 0.05;
 const rows = (a: { y: number }, ah: number, b: { y: number }, bh: number) => Math.abs(a.y - b.y) < ah + bh - 1;
@@ -58,8 +59,8 @@ export class Bodies {
 
   // --- moving ----------------------------------------------------------------
 
-  /** Moves a body sideways as far as possible and takes along what stands on it. Returns the distance. */
-  shiftX(b: Body, dx: number): number {
+  /** Moves a body sideways as far as possible and takes along what stands on it. With `push`, crates move the crates in front of them. Returns the distance. */
+  shiftX(b: Body, dx: number, push = false): number {
     if (!dx) return 0;
     const dir = Math.sign(dx), p = this.sim.player;
     let x = b.x + dx;
@@ -71,7 +72,7 @@ export class Bodies {
       if (c === b || !present(c) || (c.x - b.x) * dir <= 0 || !rows(b, b.hh, c, c.hh)) continue;
       const limit = c.x - dir * (c.hw + b.hw);
       if ((x - limit) * dir <= 0) continue;
-      if (b.kind === 'lift' && movable(c)) this.shiftX(c, x - limit);
+      if ((b.kind === 'lift' && movable(c)) || (push && light(b) && light(c) && c.rest)) this.shiftX(c, x - limit, push);
       x = c.x - dir * (c.hw + b.hw);
     }
     if ((p.x - b.x) * dir > 0 && rows(b, b.hh, p, HALF)) {
@@ -205,10 +206,10 @@ export class Bodies {
   }
 
   private stepLoose(b: Body) {
-    const s = this.sim, wet = s.water(b.x, b.y + b.hh - 4), c = TUNING.push, light = b.kind === 'crate' || b.kind === 'mirror';
+    const s = this.sim, wet = s.water(b.x, b.y + b.hh - 4), c = TUNING.push, floats = light(b);
     if (b.kind === 'block' && s.warm(b.x, b.y)) return this.destroy(b, 'melt');
 
-    const wind = light ? s.wind(b.x, b.y) : undefined, flow = wet ? s.current(b.x, b.y) : undefined;
+    const wind = floats ? s.wind(b.x, b.y) : undefined, flow = wet ? s.current(b.x, b.y) : undefined;
     if (wet && flow) {
       const to = b.kind === 'stone' ? 0 : flow.x;
       b.vx = approach(b.vx, to, 380 * STEP);
@@ -222,7 +223,7 @@ export class Bodies {
     } else if (wind && wind.y < 0) b.vy = approach(b.vy, wind.y + 110, 700 * STEP);
     else b.vy = Math.min(wet ? 130 : 640, b.vy + 1100 * STEP);
 
-    if (b.vx && b.rest && !wet && !light) this.dropIn(b);
+    if (b.vx && b.rest && !wet && !floats) this.dropIn(b);
     if (b.vx) {
       const want = b.vx * STEP;
       if (Math.abs(this.shiftX(b, want)) < Math.abs(want) - 0.01) {
@@ -271,13 +272,78 @@ export class Bodies {
       } else if (b.kind === 'block') {
         if (p.form !== 'steam' && p.grounded && !b.vx && b.rest && this.freeBeside(b, dir)) { b.vx = dir * TUNING.slide; s.events.push({ type: 'kick', x: b.x, y: b.y }); }
       } else if (b.kind !== 'stone' && p.form !== 'steam' && (p.grounded || p.inPool) && b.rest) {
-        const got = this.shiftX(b, dir * Math.min(deep, c[p.form] * STEP));
+        const got = this.shiftX(b, dir * Math.min(deep, c[p.form] * STEP), true);
+        p.stuck = Math.abs(got) < 0.05 ? p.stuck + STEP : 0;
+        if (p.stuck > 0.4) { p.stuck = -8; s.events.push({ type: 'stuck' }); }
         p.x = b.x - dir * (b.hw + HALF);
         p.vx = b.pushed = got / STEP;
         continue;
       }
       p.x = b.x - dir * (b.hw + HALF);
       p.vx = 0;
+    }
+  }
+
+  /** What Nim can take hold of right now, first of all on the side he looks to. Stones only yield to ice that can ram. */
+  graspable(): Body | undefined {
+    const s = this.sim, p = s.player;
+    if (p.form === 'steam' || p.burst > 0 || !(p.grounded || p.inPool)) return undefined;
+    const near = this.list.filter((b) => this.inReach(b, 6) && (b.kind !== 'stone' || (p.form === 'ice' && s.progress.abilities.includes('ram'))));
+    return near.find((b) => (b.x - p.x) * p.facing > 0) ?? near[0];
+  }
+  private inReach(b: Body, gap: number) {
+    const p = this.sim.player;
+    return movable(b) && present(b) && b.rest && Math.abs(b.vx) < 40 && Math.abs(b.y - p.y) < b.hh + HALF - 3 && Math.abs(b.x - p.x) < b.hw + HALF + gap && Math.abs(b.x - p.x) > b.hw + HALF - 3;
+  }
+
+  /** After Nim moved: what he holds follows him. */
+  drag() {
+    const p = this.sim.player, b = this.list[p.grip];
+    if (!b) { p.grip = -1; return; }
+    if (p.form === 'steam' || p.burst > 0 || !(p.grounded || p.inPool) || !this.inReach(b, 14)) { p.grip = -1; return; }
+    const side = Math.sign(b.x - p.x), gap = Math.abs(b.x - p.x) - b.hw - HALF;
+    if (gap <= 0) return;
+    this.shiftX(b, -side * gap, true);
+    if (Math.abs(b.x - p.x) > b.hw + HALF + 0.5) { p.x = b.x - side * (b.hw + HALF); p.vx = 0; } // it is caught on something
+  }
+
+  // --- being remembered ------------------------------------------------------
+
+  /** Everything that is not where it was at first. */
+  positions(): Record<string, number[]> {
+    const all: Record<string, number[]> = {};
+    for (const b of this.list) {
+      const home = makeBody(b.o);
+      if (b.kind === 'sponge' ? b.n !== home.n : movable(b) && !b.n && Math.hypot(b.x - home.x, b.y - home.y) > 1) all[b.o.id] = [Math.round(b.x * 10) / 10, Math.round(b.y * 10) / 10, b.n];
+    }
+    return all;
+  }
+  place(saved: Readonly<Record<string, readonly number[]>> | undefined) {
+    if (!saved) return;
+    for (const b of this.list) {
+      const at = saved[b.o.id];
+      if (!Array.isArray(at) || at.length < 3 || !at.every(Number.isFinite)) continue;
+      if (b.kind === 'sponge') { b.n = at[2] ? 1 : 0; setHeight(b, spongeHeight(b)); }
+      else if (movable(b)) [b.x, b.y] = at;
+    }
+  }
+  /** Whatever would now be inside rock or inside something else goes back to its first place. */
+  settle() {
+    const inside = (b: Body) => {
+      for (const x of [b.x - b.hw + 1, b.x + b.hw - 1]) for (const y of [b.y - b.hh + 2, b.y, b.y + b.hh - 2]) if (this.solid(b, Math.floor(x / TILE), Math.floor(y / TILE))) return true;
+      return this.list.some((c) => c !== b && present(c) && cols(b, b.hw - 1, c, c.hw - 1) && rows(b, b.hh - 2, c, c.hh - 2));
+    };
+    for (const b of this.list) if (movable(b) && inside(b)) Object.assign(b, makeBody(b.o));
+    if (this.list.some((b) => movable(b) && inside(b))) for (const b of this.list) if (movable(b)) Object.assign(b, makeBody(b.o));
+  }
+  /** Makes room for Nim when he arrives where something was left. */
+  yield() {
+    const p = this.sim.player, over = (b: Body) => movable(b) && present(b) && cols(b, b.hw, p, HALF) && rows(b, b.hh, p, HALF);
+    for (const b of this.list) {
+      if (!over(b)) continue;
+      const side = Math.sign(b.x - p.x) || 1;
+      for (const dir of [side, -side]) if (over(b)) this.shiftX(b, dir * (b.hw + HALF - (b.x - p.x) * dir), true);
+      if (over(b)) Object.assign(b, makeBody(b.o));
     }
   }
 
