@@ -218,13 +218,14 @@ export function paintTerrain(room: Room): HTMLCanvasElement {
   }
   g.globalCompositeOperation = 'source-over';
 
+  const tides = room.objects.filter((o) => o.type === 'tide'), flooded = (x: number, y: number) => tides.some((o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
   for (let y = 0; y < room.rows; y++)
     for (let x = 0; x < room.cols; x++) {
       const px = x * TILE, py = y * TILE, tile = room.tiles[y * room.cols + x];
       if (rock(x, y) && inside(x, y - 1) && !rock(x, y - 1)) topping(g, t, px, py, rand);
       if (t.growth === 'snow' && rock(x, y) && inside(x, y + 1) && !rock(x, y + 1) && rand() < 0.55) icicles(g, t, px, py + TILE, rand);
       if (tile === T.grate) grate(g, t, px, py, rock(x, y - 1) || rock(x, y + 1) || room.tiles[(y - 1) * room.cols + x] === T.grate);
-      if (tile === T.thorn) thorns(g, t, px, py, rand);
+      if (tile === T.thorn) thorns(g, t, px, py, rand, flooded(px, py));
       if (tile === T.vent) pipe(g, room, x, y);
       if (tile === T.cloud) cloud(g, t, px, py, rand, room.tiles[y * room.cols + x - 1] === T.cloud, room.tiles[y * room.cols + x + 1] === T.cloud);
     }
@@ -311,10 +312,11 @@ export function grate(g: CanvasRenderingContext2D, t: Theme, x: number, y: numbe
   g.restore();
 }
 
-export function thorns(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, rand: Rng) {
+/** `wet`: water lies over them and swallows dark red, so they are painted much brighter. */
+export function thorns(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, rand: Rng, wet = false) {
   for (let i = 0; i < 6; i++) {
     const bx = x + 2 + i * 5.4, h = 15 + rand() * 9, lean = (rand() - 0.5) * 9;
-    g.fillStyle = i % 2 ? '#8e2f4c' : '#5c1f3a';
+    g.fillStyle = wet ? (i % 2 ? '#ff8fa8' : '#d9466f') : i % 2 ? '#8e2f4c' : '#5c1f3a';
     g.beginPath();
     g.moveTo(bx - 3, y + TILE + 1);
     g.quadraticCurveTo(bx - 1, y + TILE - h * 0.5, bx + lean, y + TILE - h);
