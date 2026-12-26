@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 20, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 33, "properties": [{"name": "theme", "type": "string", "value": "cave"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 20, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 34, "properties": [{"name": "theme", "type": "string", "value": "cave"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 44, "height": 20, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -38,7 +38,7 @@
 {"id": 29, "name": "l2", "type": "lens", "x": 832, "y": 96, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "time", "type": "float", "value": 5.2}]}, 
 {"id": 30, "name": "l3", "type": "lens", "x": 1056, "y": 96, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "time", "type": "float", "value": 5.2}]}, 
 {"id": 15, "name": "", "type": "door", "x": 1152, "y": 224, "width": 32, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "l1,l2,l3"}]}, 
-{"id": 31, "name": "", "type": "door", "x": 1216, "y": 320, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "glacier:melt"}]}, 
+{"id": 33, "name": "", "type": "door", "x": 1184, "y": 320, "width": 64, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "glacier:melt"}]}, 
 {"id": 16, "name": "glacier:melt", "type": "wheel", "x": 1280, "y": 288, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "form", "type": "string", "value": "any"}]}, 
 {"id": 17, "name": "", "type": "chest", "x": 1312, "y": 288, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "coins", "type": "int", "value": 15}]}, 
 {"id": 18, "name": "", "type": "coin", "x": 904.0, "y": 264.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 

@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 24, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 42, "properties": [{"name": "theme", "type": "string", "value": "deep"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 44, "height": 24, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 45, "properties": [{"name": "theme", "type": "string", "value": "deep"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 44, "height": 24, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -20,7 +20,7 @@
 1,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,6,6,6,0,0,0,0,0,0,1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,
 1,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,6,6,6,0,0,0,0,0,0,1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,
 1,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,
-1,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,2,0,0,0,0,0,2,0,0,0,0,0,0,1,1,
+1,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,2,0,0,0,0,0,2,0,0,0,0,0,0,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
@@ -38,7 +38,7 @@
 {"id": 10, "name": "p", "type": "plate", "x": 256, "y": 312.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}, 
 {"id": 11, "name": "", "type": "well", "x": 352, "y": 288, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 12, "name": "", "type": "door", "x": 544, "y": 576, "width": 32, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "s"}]}, 
-{"id": 13, "name": "q", "type": "plate", "x": 576, "y": 664.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}, 
+{"id": 42, "name": "q", "type": "plate", "x": 608, "y": 664.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}, 
 {"id": 14, "name": "", "type": "door", "x": 544, "y": 224, "width": 32, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "p,q"}]}, 
 {"id": 15, "name": "question:pump", "type": "wheel", "x": 576, "y": 256, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "form", "type": "string", "value": "any"}]}, 
 {"id": 16, "name": "", "type": "mirror", "x": 768, "y": 640, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "turn", "type": "string", "value": "\\"}]}, 
@@ -55,8 +55,8 @@
 {"id": 26, "name": "", "type": "lever", "x": 1152, "y": 256, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "flag", "type": "string", "value": "u"}]}, 
 {"id": 27, "name": "l", "type": "lens", "x": 1312, "y": 640, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 28, "name": "", "type": "door", "x": 1248, "y": 192, "width": 32, "height": 192, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "l,r"}]}, 
-{"id": 29, "name": "question:water", "type": "wheel", "x": 1312, "y": 320, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "form", "type": "string", "value": "any"}]}, 
-{"id": 30, "name": "", "type": "well", "x": 1216, "y": 352, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
+{"id": 43, "name": "question:water", "type": "wheel", "x": 1312, "y": 256, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "form", "type": "string", "value": "any"}]}, 
+{"id": 44, "name": "", "type": "well", "x": 1312, "y": 352, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 31, "name": "", "type": "coin", "x": 104.0, "y": 392.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 32, "name": "", "type": "coin", "x": 456.0, "y": 424.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 38, "name": "", "type": "coin", "x": 616.0, "y": 584.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 

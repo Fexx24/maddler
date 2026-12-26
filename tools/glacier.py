@@ -96,7 +96,7 @@ r.air(1, 3, 42, 14).air(10, 0, 2, 3).wind(10, 0, 2, 3, 0, -260).wind(9, 3, 4, 14
 r.sun('left', 42, 16).rock(15, 16, 1, 1).mirror('\\', 16, 16).stone(23, 16).air(30, 17).wind(13, 15, 27, 2, -260, 0, when='!v').wind(13, 15, 27, 2, 260, 0, when='v')
 r.rock(15, 10, 28, 1).grate(19, 10).grate(26, 10).grate(33, 10).stone(26, 9).lever('v', 17, 7).well(20, 9)
 r.lens('l1', 19, 3, time=5.2).lens('l2', 26, 3, time=5.2).lens('l3', 33, 3, time=5.2)
-r.rock(36, 3, 1, 4).door('l1,l2,l3', 36, 7, 3).door('glacier:melt', 38, 10, 1).wheel('glacier:melt', 40, 9).chest(41, 9, coins=15)
+r.rock(36, 3, 1, 4).door('l1,l2,l3', 36, 7, 3).door('glacier:melt', 37, 10, 1, 2).wheel('glacier:melt', 40, 9).chest(41, 9, coins=15)
 r.coins((28, 8), (33, 6), (38, 8), (2, 16), (12, 8), (35, 15))
 
 r = Room('herz', -44, 322, 40, 20, 'memory')

@@ -40,9 +40,9 @@ export const ROUTES: Record<string, { room: string; abilities: string[]; goals: 
     room: 'tiefgang', abilities: ['jet', 'ram', 'hover'],
     goals: `+a/w K0@10,11/w @16,8/w @20,16/w +b928/i @20,16/wi W K1@32,17/i @38,16 W @45,14/w ^45,11 ^45,4 @50,5 >stufen @11,7/w @18,6/w @25,7/w W @35,16 W
       @3,21/i @8,21 W @14,21/s @34,21/wi W >kreuzweg
-      W >becken @18,5/w @10,9/w +s/w W&@11,9 @1,9/w K1@9,9~/w K1@14,20/w K1@18,20/w -s/w +s/w @1,9/w K0@8,9~/w -s/w @17,9/w +question:pump/w >kreuzweg
+      W >becken @18,5/w @10,9/w +s/w W&@11,9 @1,9/w K1@9,9~/w K1@14,20/w K1@19,20/w -s/w +s/w @1,9/w K0@8,9~/w -s/w @17,9/w +question:pump/w >kreuzweg
       @10,25/w K0@6,25~/w -fl/w K0@6,26/w W&@2,25&K0@6,26/w >esse W K0@37,28/wi W K1@9,27/w W @11,27 ^9,6/s @13,8 W +w ^32,4/s +question:steam/s >kreuzweg
-      W +fl/w @13,25/w @26,27/w W&@31,25 >firn W K0@30,28/i @36,22 K1@34,28 W&@20,27 @40,13 W @26,13 W K2@16,14&K3@23,13/iw W&K3@23,13 K3@14,13~&+c K3@9,14 W @3,13 +question:ice/i >kreuzweg
+      W&@3,25 +fl/w @13,25/w @26,27/w W&@31,25 >firn W K0@30,28/i @36,22 K1@34,28 W&@20,27 @40,13 W @26,13 W K2@16,14&K3@23,13/iw W&K3@23,13 K3@14,13~&+c K3@9,14 W @3,13 +question:ice/i >kreuzweg
       W&@31,25 >becken @28,20 K3@27,21 W @25,20 K4@21,20/w @31,20 +u/w K2@37,11~/w -u/w +question:water/w W @31,20/w @28,20/w @24,20/w >kreuzweg W&@31,25 >frage
       D0.0 D0.1 D0.2 D0.3 D0.4 D0.5 D1.0 D1.1 D1.2 D1.3 D1.4 D1.5 D1.6 D1.7 D2.0 D2.1 D2.2`.split(/\s+/),
   },
