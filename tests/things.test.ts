@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { newProgress, deserialize, serialize } from '../src/core/progress';
-import { revealed } from '../src/core/reveal';
+import { shots } from '../src/core/reveal';
 import { T, type Room } from '../src/core/room';
 import { Sim } from '../src/core/sim';
 import { HALF, TILE } from '../src/core/tuning';
@@ -181,7 +181,7 @@ it('every switch that lasts shows what it has changed', () => {
   for (const room of world.rooms.values()) for (const o of room.objects) {
     if (!['wheel', 'lens', 'plate'].includes(o.type) || o.props.time || o.props.hold || (o.type === 'lens' && !o.props.keep)) continue;
     const s = new Sim(world, newProgress({ room: room.id, x: -4000, y: -4000 }));
-    if (!revealed(world, s, o.name).length) silent.push(`${room.id}.${o.name}`);
+    if (!shots(world, s, o.name, true).length) silent.push(`${room.id}.${o.name}`);
   }
   expect(silent).toEqual([]);
 });
@@ -197,4 +197,45 @@ it('a barred way up or down can be seen from both rooms', () => {
     for (let d = 1; d < 4; d++) if (gate(n, r.wx + x - n.wx, r.wy + y + dy * d * TILE - n.wy) && r.id !== 'tiefeis') { hidden.push(`${r.id} -> ${n.id}`); break; }
   }
   expect([...new Set(hidden)]).toEqual([]);
+});
+
+it('a lever stays in the ground until it can do something, and coming up is shown', () => {
+  const s = new Sim(world, newProgress({ room: 'schmelze', x: 32.5 * TILE, y: 9 * TILE - HALF })), lever = s.of('lever')[0];
+  const pull = () => { s.player.lever = 0; Object.assign(s.player, { x: lever.x + 16, y: lever.y + 16 }); s.events = []; run(s, {}, 1); return s.events.some((e) => e.type === 'lever'); };
+  expect(s.idle(lever)).toBe(true);
+  expect(pull()).toBe(false);
+  s.markDone('glacier:melt');
+  expect(s.idle(lever)).toBe(false);
+  expect(pull()).toBe(true);
+  const other = new Sim(world, newProgress({ room: 'lichtspiel', x: 40 * TILE, y: 10 * TILE - HALF }));
+  other.markDone('glacier:melt');
+  const look = shots(world, other, 'glacier:melt', true).find((q) => q.room === 'schmelze')!;
+  expect(world.get('schmelze').objects.some((o) => o.type === 'lever' && look.x === o.x + 16 && look.y === o.y + 16)).toBe(true);
+});
+
+it('every switch and lever shows what it does when it is used for the first time', () => {
+  const silent: string[] = [];
+  for (const room of world.rooms.values()) for (const o of room.objects) {
+    if (!['wheel', 'lens', 'plate', 'lever'].includes(o.type)) continue;
+    const s = new Sim(world, newProgress({ room: room.id, x: -4000, y: -4000 }));
+    s.progress.done = new Set(['glacier:melt', 'question:pump'].filter((f) => f !== o.name)); // what the sleeping levers wait for
+    if (!shots(world, s, String(o.props.flag ?? o.name), false).length) silent.push(`${room.id}.${o.type} ${o.props.flag ?? o.name}`);
+  }
+  expect(silent).toEqual([]);
+});
+
+it('behind a door or hatch there is no rock', () => {
+  const walled: string[] = [];
+  for (const r of world.rooms.values()) for (const o of r.objects) if (o.type === 'door' || o.type === 'lake')
+    for (let y = o.y + 16; y < o.y + o.h; y += TILE) for (let x = o.x + 16; x < o.x + o.w; x += TILE)
+      if (r.tiles[Math.floor(y / TILE) * r.cols + Math.floor(x / TILE)] === T.solid) walled.push(`${r.id} ${o.props.needs}`);
+  expect(walled).toEqual([]);
+});
+
+it('from the end of the gallery the hatch leads out, although the door has shut', () => {
+  const s = new Sim(world, newProgress({ room: 'lichtspiel', x: 40 * TILE, y: 10 * TILE - HALF }));
+  s.markDone('glacier:melt');
+  s.respawn();
+  run(s, { x: -1 }, 90);
+  expect(s.player.y).toBeGreaterThan(12 * TILE);
 });

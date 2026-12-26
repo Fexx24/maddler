@@ -96,7 +96,7 @@ export class WorldScene extends Phaser.Scene {
   private body!: Phaser.GameObjects.Image;
   private mirror!: Phaser.GameObjects.Image;
   private painted = 0;
-  private film?: { world: World; shots: Shot[]; i: number; t: number; hooks: Hooks; ghost?: Sim; done: boolean; chime: (whole: boolean) => void; end: () => void };
+  private film?: { world: World; shots: Shot[]; i: number; t: number; hooks: Hooks; ghost?: Sim; from?: { x: number; y: number }; done: boolean; chime: (whole: boolean) => void; end: () => void };
 
   constructor() { super('world'); }
 
@@ -343,34 +343,48 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private playFilm(dt: number) {
-    const f = this.film!, s = f.shots[f.i], cam = this.cameras.main, far = !s || s.room !== f.hooks.sim.room.id;
+    const f = this.film!, s = f.shots[f.i], cam = this.cameras.main, own = f.hooks.sim, first = f.t === 0;
     if (!s || !f.hooks.watching()) return this.cut();
-    f.t += Math.min(dt, 0.1);
-    if (far && !f.ghost) { // fade out, then the other room as it was a moment ago
-      if (f.t - Math.min(dt, 0.1) === 0) cam.fadeOut(240, 10, 18, 28);
-      if (f.t < 0.28) return;
-      const p = f.hooks.sim.progress, done = new Set(p.done);
-      done.delete(s.key);
-      f.ghost = new Sim(f.world, { ...p, done, checkpoint: { room: s.room, x: -4000, y: -4000 } });
+    dt = Math.min(dt, 0.1);
+    f.t += dt;
+    const far = s.room !== own.room.id;
+    if (far && f.ghost?.room.id !== s.room) { // fade out, then the other room as it was a moment ago
+      if (first) cam.fadeOut(220, 10, 18, 28);
+      if (f.t < 0.26) return;
+      const p = own.progress;
+      f.ghost = new Sim(f.world, { ...p, done: this.flipped(p.done, s.key, !s.on), checkpoint: { room: s.room, x: -4000, y: -4000 } });
       f.ghost.events = [];
+      f.from = undefined;
+      f.done = false;
       this.enterFilm(f.ghost);
-      f.t = 0.28;
+      f.t = 0.26;
     }
-    const at = far ? 1.05 : 0.75, end = far ? 3 : 2.1;
-    f.ghost?.watch();
-    if (!f.done && f.t >= at) {
+    // Time goes on in the other room, and in this one as soon as Nim has seen the start of it.
+    if (f.ghost || (f.done && s.slow)) for (let n = Math.max(1, Math.round(dt / STEP)); n > 0; n--) {
+      const sim = f.ghost ?? own;
+      sim.bodies.list.forEach((b, i) => { const q = this.things[i]; if (q) { q.seenX = b.x; q.seenY = b.y; } });
+      sim.watch(!f.ghost);
+      if (!f.ghost) this.prev = { x: own.player.x, y: own.player.y };
+    }
+    if (!f.done && f.t >= (far ? 0.95 : 0.7)) {
       f.done = true;
-      const sim = f.ghost ?? f.hooks.sim, door = sim.room.objects.find((o) => o.id === s.door);
-      if (f.ghost) f.ghost.progress.done = new Set(f.ghost.progress.done).add(s.key);
-      f.chime(!door || sim.holds(String(door.props.needs)));
+      if (f.ghost) f.ghost.progress.done = this.flipped(f.ghost.progress.done, s.key, s.on);
+      if (f.i === 0) f.chime(f.shots.some((q) => q.whole));
       this.spray(s.x, s.y, GOLD, 22);
     }
-    if (f.t < end) return;
+    if (f.t < this.length(s, far)) return;
     f.i++;
     f.t = 0;
-    f.done = false;
+    f.from = f.ghost && { x: s.x, y: s.y };
     if (f.i >= f.shots.length) return this.cut();
-    if (f.ghost) this.leaveFilm();
+    f.done = f.shots[f.i].room === s.room;
+  }
+  /** Seconds for one look. Later ones are shorter. */
+  private length(s: Shot, far: boolean) { return far ? (this.film!.i > 0 ? 1.9 : 2.6) : s.slow ? 2.7 : 2; }
+  private flipped(done: ReadonlySet<string>, key: string, on: boolean) {
+    const next = new Set(done);
+    if (on) next.add(key); else next.delete(key);
+    return next;
   }
 
   private enterFilm(sim: Sim) {
@@ -398,18 +412,21 @@ export class WorldScene extends Phaser.Scene {
   private aim(x: number, y: number): [number, number] {
     const f = this.film, s = f?.shots[f.i], cam = this.cameras.main;
     if (!f || !s) return [x, y];
-    if (f.ghost) { cam.setZoom(this.zoom * (1.12 + Math.min(1, f.t / 3) * 0.16)); return [s.x, s.y]; }
-    if (s.room !== f.hooks.sim.room.id) return [x, y];
     const ease = (k: number) => { const c = Phaser.Math.Clamp(k, 0, 1); return c * c * (3 - 2 * c); };
-    const k = ease(f.t / 0.55) * (1 - ease((f.t - 1.65) / 0.45));
+    if (f.ghost) {
+      const k = f.from ? ease(f.t / 0.6) : 1, a = f.from ?? s;
+      cam.setZoom(this.zoom * (1.12 + Math.min(1, f.t / 3) * 0.14));
+      return [a.x + (s.x - a.x) * k, a.y + (s.y - a.y) * k];
+    }
+    if (s.room !== f.hooks.sim.room.id) return [x, y];
+    const end = this.length(s, false), k = ease(f.t / 0.55) * (1 - ease((f.t - end + 0.45) / 0.45));
     cam.setZoom(this.zoom * (1 + k * 0.25));
     return [x + (s.x - x) * k, y + (s.y - y) * k];
   }
-  /** While the camera is on its way, a door still looks shut and its light is still out. */
-  private pending(o: RoomObject, flag?: string) {
-    const f = this.film, s = f?.shots[f.i];
-    if (!f || f.done || f.ghost || !s || s.door !== o.id || s.room !== f.hooks.sim.room.id) return false;
-    return flag === undefined || f.hooks.sim.key(flag) === s.key;
+  /** While the camera is on its way, everything still looks as it did before the switch. */
+  private before(flag: string) {
+    const f = this.film, s = f?.shots[f.i], { sim } = this.hooks;
+    return !!f && !f.ghost && !f.done && f.i === 0 && s?.room === sim.room.id && sim.key(flag) === s.key ? !s.on : sim.isOn(flag);
   }
 
   private spray(x: number, y: number, color: number, count: number) {
@@ -676,6 +693,12 @@ export class WorldScene extends Phaser.Scene {
         return;
       }
       case 'wind': {
+        const needs = String(o.props.when ?? '').split(',');
+        if (needs.length > 1) needs.forEach((n, i) => { // one light for each part of it that Nim has set free
+          const x = o.x + (o.w * (i + 1)) / (needs.length + 1), y = o.y + o.h + 16, on = sim.isOn(n);
+          this.fixtures.fillStyle(num(this.theme.ink)).fillCircle(x, y, 10).fillStyle(on ? 0x9ff0ea : 0x0a121c).fillCircle(x, y, 6.5).lineStyle(1.5, num(this.theme.glow), 0.8).strokeCircle(x, y, 6.5);
+          if (on) this.shine.fillStyle(0x9ff0ea, 0.25).fillCircle(x, y, 17);
+        });
         if (!sim.active(o)) return;
         const wx = Number(o.props.x ?? 0), wy = Number(o.props.y ?? 0), f = this.front, long = Math.abs(wx) > Math.abs(wy), many = Math.min(26, Math.max(12, Math.round((o.w * o.h) / 9000)));
         for (let i = 0; i < many; i++) {
@@ -698,7 +721,7 @@ export class WorldScene extends Phaser.Scene {
   private doorOpen = new Map<number, number>();
   private drawDoor(o: RoomObject, dt: number) {
     const { sim } = this.hooks, g = this.fixtures, id = this.painted * 100 + o.id;
-    const target = sim.isDoorClosed(o) || this.pending(o) ? 0 : 1, was = this.doorOpen.get(id) ?? target;
+    const target = (this.film ? !String(o.props.needs).split(',').every((n) => (n[0] === '!' ? !this.before(n.slice(1)) : this.before(n))) : sim.isDoorClosed(o)) ? 0 : 1, was = this.doorOpen.get(id) ?? target;
     const k = Phaser.Math.Clamp(was + Math.sign(target - was) * dt * 5, 0, 1);
     this.doorOpen.set(id, k);
     const h = o.h * (1 - k * 0.92), wash = num(this.theme.wash), edge = num(this.theme.edge);
@@ -711,7 +734,7 @@ export class WorldScene extends Phaser.Scene {
     const needs = String(o.props.needs).split(',');
     if (k < 0.5) needs.forEach((n, i) => {
       const part = (i + 1) / (needs.length + 1), wide = o.w > o.h, cx = wide ? o.x + o.w * part : o.x + 16, cy = wide ? o.y + o.h / 2 : o.y + o.h * part;
-      g.fillStyle(sim.isOn(n) && !this.pending(o, n) ? 0x9ff0ea : 0x0a121c).fillCircle(cx, cy, 5).lineStyle(1.5, num(this.theme.glow), 0.8).strokeCircle(cx, cy, 5);
+      g.fillStyle((n[0] === '!' ? !this.before(n.slice(1)) : this.before(n)) ? 0x9ff0ea : 0x0a121c).fillCircle(cx, cy, 5).lineStyle(1.5, num(this.theme.glow), 0.8).strokeCircle(cx, cy, 5);
     });
   }
 

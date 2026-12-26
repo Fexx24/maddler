@@ -40,7 +40,7 @@ export type SimEvent =
   | { type: 'form'; form: Form; forced: boolean }
   | { type: 'denied'; reason: 'energy' | 'zone' | 'space' | 'air' }
   | { type: 'jump' | 'land' | 'die' | 'well' | 'coin' | 'break' | 'stomp' | 'extinguish' | 'switch' | 'door' | 'splash' |
-      'jet' | 'ram' | 'hover' | 'kick' | 'grab' | 'bump' | 'thud' | 'soak' | 'squeeze' | 'melt' | 'burn' | 'lever' | 'guard' | 'zap'; x: number; y: number }
+      'jet' | 'ram' | 'hover' | 'kick' | 'grab' | 'bump' | 'thud' | 'soak' | 'squeeze' | 'melt' | 'burn' | 'lever' | 'guard' | 'zap'; x: number; y: number; /** The switch or lever that was used. */ flag?: string }
   | { type: 'chest'; card?: CardId; coins?: number; spark?: boolean }
   | { type: 'ability'; ability: string }
   | { type: 'voice'; key: string }
@@ -758,10 +758,11 @@ export class Sim {
           if (p.form === 'ice' && p.grounded) this.activate(o);
           break;
         case 'lever':
+          if (this.idle(o)) break;
           if (p.lever === o.id || (o.props.form !== undefined && o.props.form !== 'any' && o.props.form !== p.form)) break;
           p.lever = o.id;
           this.toggle(String(o.props.flag));
-          this.events.push({ type: 'lever', x: o.x + o.w / 2, y: o.y + o.h / 2 });
+          this.events.push({ type: 'lever', flag: String(o.props.flag), x: o.x + o.w / 2, y: o.y + o.h / 2 });
           break;
         case 'chase':
           if (this.chase !== undefined) break;
@@ -820,7 +821,7 @@ export class Sim {
 
   private activate(o: RoomObject, hold = !!o.props.hold) {
     const time = hold ? 0.2 : Number(o.props.time ?? 0);
-    if (!this.isOn(o.name)) this.events.push({ type: 'switch', x: o.x + o.w / 2, y: o.y + o.h / 2 });
+    if (!this.isOn(o.name)) this.events.push({ type: 'switch', flag: o.name, x: o.x + o.w / 2, y: o.y + o.h / 2 });
     if (time > 0) this.timers[o.name] = time;
     else if (!this.isDone(o.name)) {
       this.markDone(o.name);
@@ -836,6 +837,12 @@ export class Sim {
     const done = new Set(this.progress.done), k = this.key(flag);
     if (!done.delete(k)) done.add(k);
     this.progress.done = done;
+  }
+
+  /** A lever for something that Nim has not set free yet. It stays in the ground until then. */
+  idle(o: RoomObject) {
+    const flag = String(o.props.flag), uses = this.world.uses(flag, this.room);
+    return uses.length > 0 && uses.every((u) => u.terms.some((t) => t !== flag && t.includes(':') && t[0] !== '!' && !this.progress.done.has(t)));
   }
 
   /** Does something lie on this plate? */
@@ -857,9 +864,9 @@ export class Sim {
     return true;
   }
 
-  /** Lets a room go on without Nim, for a look at something that has changed. */
-  watch() {
-    this.clock += STEP;
+  /** Lets a room go on without Nim, for a look at something that has changed. In his own room lightning and time stand still. */
+  watch(own = false) {
+    if (!own) this.clock += STEP;
     this.updateTides();
     if (this.bodies.list.length) this.bodies.step();
     this.shine();

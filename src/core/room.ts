@@ -63,6 +63,9 @@ export function parseRoom(id: string, map: TiledMap, wx: number, wy: number): Ro
   };
 }
 
+/** An object that depends on a switch, with all of its conditions. */
+export interface Use { room: Room; o: RoomObject; terms: string[] }
+
 export class World {
   constructor(readonly rooms: Map<string, Room>) {}
 
@@ -76,6 +79,22 @@ export class World {
       rooms.set(id, parseRoom(id, JSON.parse(raw) as TiledMap, m.x, m.y));
     }
     return new World(rooms);
+  }
+
+  private used = new Map<string, Use[]>();
+  /** Everything that depends on a switch. Names with a colon count in every room, all others only in their own. */
+  uses(flag: string, room: Room): Use[] {
+    const key = flag.includes(':') ? flag : `${room.id}:${flag}`;
+    let list = this.used.get(key);
+    if (!list) {
+      list = [];
+      for (const r of flag.includes(':') ? this.rooms.values() : [room]) for (const o of r.objects) {
+        const terms = ['needs', 'when', 'full', 'flip'].map((k) => String(o.props[k] ?? '').split(',')).find((t) => t.includes(flag) || t.includes(`!${flag}`));
+        if (terms) list.push({ room: r, o, terms });
+      }
+      this.used.set(key, list);
+    }
+    return list;
   }
 
   get(id: string): Room {

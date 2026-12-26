@@ -6,7 +6,7 @@ import { currentChapter, replay } from './core/chapters';
 import { attackOf } from './core/duel';
 import { CHAPTERS, type Chapter } from './data/chapters';
 import { newProgress, type Checkpoint } from './core/progress';
-import { propped, revealed, type Shot } from './core/reveal';
+import { propped, shots, type Shot } from './core/reveal';
 import { Sim, type SimEvent } from './core/sim';
 import { HALF } from './core/tuning';
 import { themeOf } from './game/paint';
@@ -140,17 +140,27 @@ addEventListener('visibilitychange', () => { if (document.hidden && started && !
 
 /** What is still to be shown. It waits until no dialog is open and Maddler is silent. */
 let looks: Shot[] = [];
-function solved(shots: Shot[]) {
-  looks.push(...shots);
+let saved = false;
+/** Shows what a switch changes: always if it lasts, otherwise only the first time. */
+function reveal(flag: string, lasting: boolean) {
+  const known = `${flag}~`;
+  if ((!lasting && sim.isDone(known)) || sim.duel || sim.chase !== undefined) return;
+  sim.markDone(known);
+  // Lenses that share a door light up one after the other: one look is enough for all of them.
+  if (!lasting && sim.of('lens').some((o) => o.name === flag)) for (const o of sim.of('lens')) if (o.props.time) sim.markDone(`${o.name}~`);
+  const key = sim.key(flag), found = shots(world, sim, flag, lasting);
+  looks = [...looks.filter((s) => s.key !== key), ...found];
+  if (!lasting) return;
   persist();
-  if (!shots.length) { sfx.solved(); ui.toast(ui.t.ui.saved); }
+  saved = true;
+  if (!found.length) { sfx.solved(); ui.toast(ui.t.ui.saved); saved = false; }
 }
 function showLooks() {
   if (!looks.length || ui.open || ui.scene || !started) return;
-  const shots = looks;
+  const list = looks;
   looks = [];
   ui.stage(true);
-  scene.show(world, shots, (whole) => sfx.solved(whole), () => { ui.stage(false); ui.toast(ui.t.ui.saved); });
+  scene.show(world, list, (whole) => sfx.solved(whole), () => { ui.stage(false); if (saved) ui.toast(ui.t.ui.saved); saved = false; });
 }
 
 function onEvent(e: SimEvent) {
@@ -159,6 +169,7 @@ function onEvent(e: SimEvent) {
   if (e.type === 'jump' || e.type === 'well') learn(e.type);
   if (e.type === 'form' && !e.forced && e.form !== 'water') learn(e.form);
   if (e.type === 'room') { lesson = -1; prepareRoom(); }
+  if ((e.type === 'switch' || e.type === 'lever') && e.flag) reveal(e.flag, false);
   switch (e.type) {
     case 'form': sfx[e.form](); break;
     case 'denied': sfx.denied(); ui.toast(t.denied[e.reason]); if (e.reason === 'energy') ui.noSparks(); break;
@@ -169,10 +180,10 @@ function onEvent(e: SimEvent) {
     case 'well': sfx.well(); break;
     case 'jet': case 'ram': case 'hover': case 'kick': case 'grab': case 'bump': case 'thud': case 'soak': case 'squeeze': case 'melt': case 'burn': case 'lever': case 'guard': case 'zap': sfx[e.type](); break;
     case 'voice': ui.speech(t.voices[e.key], e.key); break;
-    case 'solved': solved(revealed(world, sim, e.flag)); break;
+    case 'solved': reveal(e.flag, true); break;
     case 'opened': {
-      const shot = propped(sim, e.id), seen = `seen${e.id}`;
-      if (shot && !sim.isDone(seen)) { sim.markDone(seen); solved([shot]); }
+      const flag = propped(sim, e.id), seen = `seen${e.id}`;
+      if (flag && !sim.isDone(seen)) { sim.markDone(seen); reveal(flag, true); }
       break;
     }
     case 'stuck': if (grabbed < 3) ui.toast(t.ui.pull); break;

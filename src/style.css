@@ -21,6 +21,8 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
 .paused :is(#hud, #menuButton, #touch, #prompt, #hint) { visibility: hidden; }
 #sparks { display: flex; gap: 3px; margin-top: 8px; }
 #sparks i, .stars i { width: 22px; height: 22px; display: block; color: #ffe9a8; }
+.touch #sparks { gap: 2px; }
+.touch #sparks i { width: 19px; height: 19px; } /* five of them fit beside the picture */
 #sparks svg, .stars svg { width: 100%; height: 100%; stroke-width: 1.5; opacity: .55; }
 #sparks .full svg, .stars .full svg { fill: currentColor; opacity: 1; }
 #lives { display: flex; gap: 3px; margin-top: 7px; color: #8fe4dd; }

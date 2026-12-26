@@ -54,7 +54,9 @@ it.each([...world.rooms.values()].filter((r) => !only || only.includes(r.id)).ma
   let stuck = stuckSpots(room);
   // Behind a door Nim can only be while it is open, and beyond a lock only after pulling its lever.
   const names = (type: string, key: string) => room.objects.filter((o) => o.type === type).flatMap((o) => String(o.props[key]).split(',')).filter((n) => n[0] !== '!').map((n) => (n.includes(':') ? n : `${room.id}:${n}`));
-  const doors = names('door', 'needs'), levers = names('lever', 'flag');
+  // A door on a clock shuts behind Nim. It must not count as his way out.
+  const clock = (n: string) => { const by = room.objects.filter((o) => ['wheel', 'plate', 'lens'].includes(o.type) && (n === `${room.id}:${o.name}` || n === o.name)); return by.length > 0 && by.every((o) => o.props.time); };
+  const doors = names('door', 'needs').filter((n) => !clock(n)), levers = names('lever', 'flag');
   for (const on of [doors, levers, [...doors, ...levers]]) if (stuck.length && on.length) stuck = stuckSpots(room, on, new Set(stuck));
   if (stuck.length) stuck = stuckSpots(room, [], new Set(stuck), false); // look more closely
   expect(stuck).toEqual([]);

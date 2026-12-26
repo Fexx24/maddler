@@ -115,6 +115,7 @@ function drifter(sim: Sim, o: RoomObject, l: Layers, k: Look) {
 }
 
 function lever(sim: Sim, o: RoomObject, l: Layers, k: Look) {
+  if (sim.idle(o)) return;
   const g = l.back, cx = o.x + o.w / 2, cy = o.y + o.h / 2, on = sim.isOn(String(o.props.flag)), ink = num(k.theme.ink), a = on ? 0.65 : -0.65;
   g.fillStyle(ink).fillCircle(cx, cy + 6, 11).fillStyle(num(k.theme.wash)).fillCircle(cx, cy + 6, 8.5);
   const x = cx + Math.sin(a) * 23, y = cy + 6 - Math.cos(a) * 23;
