@@ -24,6 +24,8 @@ export interface Player {
   guard: boolean;
   /** Lever touched right now, so that one touch switches it once. */
   lever: number;
+  /** Seconds until a lever can be used again. */
+  leverRest: number;
   grounded: boolean; inPool: boolean; stomping: boolean; jumping: boolean;
   coyote: number; buffer: number; /** Steam needs contact with ground, a pool or heat before it can be used again. */
   steamReady: boolean;
@@ -52,6 +54,9 @@ export type SimEvent =
   | { type: 'stuck' }
   /** Something was switched on for good. */
   | { type: 'solved'; flag: string }
+  /** Nim walked through an open door that stays open from now on. Nothing to see. */
+  | { type: 'latched' }
+  | { type: 'nimling'; x: number; y: number }
   | { type: 'opened'; id: number }
   | { type: 'duel'; what: DuelEvent }
   | { type: 'won' };
@@ -59,7 +64,7 @@ export type SimEvent =
 /** The ability on the button of each form. */
 export const BURST = { water: 'jet', ice: 'ram', steam: 'hover' } as const;
 
-const TOUCH = new Set(['fire', 'well', 'plate', 'wheel', 'lever', 'chest', 'ability', 'voice', 'orb', 'chase', 'memory']);
+const TOUCH = new Set(['fire', 'well', 'plate', 'wheel', 'lever', 'chest', 'ability', 'voice', 'orb', 'chase', 'memory', 'latch', 'nimling']);
 interface Groups { of: Record<string, RoomObject[]>; touch: RoomObject[]; orbs: RoomObject[]; period: number }
 const cache = new WeakMap<Room, Groups>();
 function groupsOf(room: Room): Groups {
@@ -101,6 +106,8 @@ export class Sim {
   beams: Beam[] = [];
   /** Seconds since Nim entered the room. Lightning and drifters follow it. */
   clock = 0;
+  /** Maddler wants to say something, but waits until Nim stands or swims. */
+  private waiting?: RoomObject;
   /** Height of the smoke that rises after Nim, once it has started. */
   chase?: number;
   private g!: Groups;
@@ -154,6 +161,7 @@ export class Sim {
     this.timers = {};
     this.clock = 0;
     this.chase = undefined;
+    this.waiting = undefined;
     this.beams = [];
     this.boss = { index: -1, cooldown: 0 };
     this.duel = undefined;
@@ -172,12 +180,11 @@ export class Sim {
     // Everything lies where Nim left it, and what lies on a plate has already been working.
     this.bodies.place(this.progress.things[room.id]);
     for (const o of this.of('plate')) {
-      const time = o.props.hold ? 0.2 : Number(o.props.time ?? 0) * this.stats.clock;
+      const time = o.props.hold ? TUNING.plateHold : Number(o.props.time ?? 0) * this.stats.clock;
       if (time > 0 && this.active(o) && this.bodies.hits(o, onPlate)) this.timers[o.name] = time;
     }
     this.updateDoors(true);
     this.levels = this.of('tide').map((o) => this.levelOf(o));
-    for (const b of this.bodies.list) if (b.kind === 'lift' && !this.bodies.called(b) && this.holds(String(b.o.props.needs ?? ''))) { b.n = 1; b.x += Number(b.o.props.dx ?? 0) * TILE; b.y += Number(b.o.props.dy ?? 0) * TILE; }
     this.bodies.settle();
   }
 
@@ -212,7 +219,7 @@ export class Sim {
     const c = this.progress.checkpoint;
     this.player = {
       x: c.x, y: c.y, vx: 0, vy: 0, form: 'water', steamLeft: 0,
-      burst: 0, rest: 0, fresh: true, guard: this.stats.guard > 0, lever: 0,
+      burst: 0, rest: 0, fresh: true, guard: this.stats.guard > 0, lever: 0, leverRest: 0,
       grounded: true, inPool: false, stomping: false, jumping: false,
       coyote: 0, buffer: 0, steamReady: true, jumpHeld: true, downHeld: true, facing: 1, grip: -1, gripped: 0, stuck: 0,
     };
@@ -348,7 +355,7 @@ export class Sim {
         for (let t = Math.floor((start + dir) / TILE); ; t += dir) {
           const tx = dx ? t : Math.floor(x / TILE), ty = dx ? Math.floor(y / TILE) : t;
           const v = tx < 0 || ty < 0 || tx >= this.room.cols || ty >= this.room.rows ? T.solid : this.tile(tx, ty);
-          if (v === T.solid || v === T.vent || ((v === T.brittle || v === T.cracked || v === T.rubble) && !this.isBroken(tx, ty)) || this.isGateAt(tx, ty)) {
+          if (v === T.solid || v === T.veil || v === T.vent || ((v === T.brittle || v === T.cracked || v === T.rubble) && !this.isBroken(tx, ty)) || this.isGateAt(tx, ty)) {
             far = Math.abs((dir > 0 ? t * TILE : (t + 1) * TILE) - start);
             break;
           }
@@ -748,9 +755,14 @@ export class Sim {
         this.progress.coins += this.stats.luck > 0 && o.id % 4 === 0 ? 2 : 1;
         this.events.push({ type: 'coin', x: o.x + o.w / 2, y: o.y + o.h / 2 });
       }
+    p.leverRest = Math.max(0, p.leverRest - STEP);
+    if (this.waiting && (p.grounded || p.inPool)) {
+      this.events.push({ type: 'voice', key: String(this.waiting.props.key) });
+      this.waiting = undefined;
+    }
     for (const o of this.g.touch) {
       if (!this.overlaps(o, o.type === 'fire' ? 4 : 0) || !this.active(o)) {
-        if (o.type === 'lever' && p.lever === o.id) p.lever = 0;
+        if (o.type === 'lever' && p.lever === o.id && !p.leverRest && !this.overlaps(o, -TUNING.leverGap)) p.lever = 0;
         continue;
       }
       switch (o.type) {
@@ -778,6 +790,7 @@ export class Sim {
           if (this.idle(o)) break;
           if (p.lever === o.id || (o.props.form !== undefined && o.props.form !== 'any' && o.props.form !== p.form)) break;
           p.lever = o.id;
+          p.leverRest = TUNING.leverRest;
           this.toggle(String(o.props.flag));
           this.events.push({ type: 'lever', flag: String(o.props.flag), x: o.x + o.w / 2, y: o.y + o.h / 2 });
           break;
@@ -788,6 +801,14 @@ export class Sim {
           break;
         case 'wheel':
           if (p.form === o.props.form || o.props.form === 'any') this.activate(o);
+          break;
+        case 'latch':
+          this.latch(o);
+          break;
+        case 'nimling':
+          if (this.isDone(o.id)) break;
+          this.markDone(o.id);
+          this.events.push({ type: 'nimling', x: o.x + o.w / 2, y: o.y + o.h / 2 });
           break;
         case 'chest':
           if (this.isDone(o.id)) break;
@@ -807,7 +828,7 @@ export class Sim {
         case 'voice':
           if (this.isDone(o.id)) break;
           this.markDone(o.id);
-          this.events.push({ type: 'voice', key: String(o.props.key) });
+          this.waiting = o;
           break;
         case 'memory':
           if (this.isDone(String(o.props.flag))) break;
@@ -831,16 +852,34 @@ export class Sim {
     }
   }
 
+  /**
+   * An unseen mark behind a door. Whoever comes through the open door leaves it open for good, together with all that held it open.
+   * From behind a closed door nothing happens.
+   */
+  private latch(o: RoomObject) {
+    const door = this.doors.find((d) => d.needs.split(',').includes(o.name));
+    if (!door || this.closed.has(door.tiles[0])) return;
+    const open = door.needs.split(',').filter((n) => n[0] !== '!' && !this.isDone(n) && this.of('latch').some((l) => l.name === n));
+    if (!open.length) return;
+    for (const n of open) this.markDone(n);
+    this.checkIn();
+    this.events.push({ type: 'latched' });
+  }
+
+  /** From now on Nim starts here. "Back to the well" still leads to the well. */
+  private checkIn() {
+    const p = this.progress, at = this.player.safe;
+    if (at) { p.well ??= p.checkpoint; p.checkpoint = { room: this.room.id, ...at }; }
+  }
+
   private activate(o: RoomObject, hold = !!o.props.hold) {
-    const time = hold ? 0.2 : Number(o.props.time ?? 0);
+    const time = hold ? TUNING.plateHold : Number(o.props.time ?? 0);
     if (!this.isOn(o.name)) this.events.push({ type: 'switch', flag: o.name, x: o.x + o.w / 2, y: o.y + o.h / 2 });
     if (time > 0) this.timers[o.name] = time * (o.props.hold ? 1 : this.stats.clock);
     else if (!this.isDone(o.name)) {
       this.markDone(o.name);
       this.events.push({ type: 'solved', flag: o.name });
-      // From now on Nim starts here. "Back to the well" still leads to the well.
-      const p = this.progress, at = this.player.safe;
-      if (at) { p.well ??= p.checkpoint; p.checkpoint = { room: this.room.id, ...at }; }
+      this.checkIn();
     }
   }
 
@@ -882,7 +921,7 @@ export class Sim {
     this.updateTides();
     if (this.bodies.list.length) this.bodies.step();
     this.shine();
-    for (const o of this.of('plate')) if (o.props.hold && this.weighted(o)) this.timers[o.name] = 0.2;
+    for (const o of this.of('plate')) if (o.props.hold && this.weighted(o)) this.timers[o.name] = TUNING.plateHold;
     this.updateDoors();
     this.events = [];
   }
@@ -897,7 +936,9 @@ export class Sim {
   private updateChase() {
     if (this.chase === undefined) return;
     const o = this.of('chase')[0], to = Number(o.props.to) * TILE;
-    this.chase = Math.max(to, this.chase - Number(o.props.speed) * STEP);
+    // It starts slowly and gets faster and faster towards the top.
+    const from = Number(o.props.from) * TILE, k = (from - this.chase) / (from - to), speed = Number(o.props.speed);
+    this.chase = Math.max(to, this.chase - (speed + (Number(o.props.faster ?? speed) - speed) * k * k) * STEP);
   }
 
   private challenge(phase: number, pause?: number) { return newDuel(phase, pause, this.progress.tries, LIVES + this.stats.heart); }

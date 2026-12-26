@@ -2,7 +2,7 @@ import '@fontsource/alegreya/latin-400.css';
 import '@fontsource/alegreya/latin-400-italic.css';
 import '@fontsource/alegreya/latin-500.css';
 import Phaser from 'phaser';
-import { currentChapter, mend, replay } from './core/chapters';
+import { currentChapter, mend, replay, nimlings } from './core/chapters';
 import { attackOf, questionOf } from './core/duel';
 import { CHAPTERS, type Chapter } from './data/chapters';
 import { gainSkin, newProgress, type Checkpoint, type Progress } from './core/progress';
@@ -201,6 +201,18 @@ ui.saves = {
 /** What is still to be shown. It waits until no dialog is open and Maddler is silent, and a moment longer, so that switches side by side share one look. */
 let looks: Shot[] = [], flips = new Map<string, boolean>(), lookAt = 0;
 let saved = false;
+/** Plates that need a weight show what they do only once something rests on them, not when a block slides across. When each was pressed, in seconds of play. */
+const pressed = new Map<string, { since: number; door?: number }>(), RESTS = 0.8;
+function showPressed() {
+  for (const [flag, { since, door }] of pressed) {
+    if (sim.isOn(flag) && sim.clock - since < RESTS) continue;
+    pressed.delete(flag);
+    if (!sim.isOn(flag)) continue;
+    const stays = door !== undefined && propped(sim, door) === flag && !sim.isDone(`seen${door}`);
+    if (stays) sim.markDone(`seen${door}`);
+    reveal(flag, stays);
+  }
+}
 /** Shows what a switch changes: always if it lasts, otherwise only the first time. */
 function reveal(flag: string, lasting: boolean) {
   const known = `${flag}~`;
@@ -222,7 +234,9 @@ const toastSaved = () => ui.toast(vault.place === 'nowhere' ? ui.t.ui.notSaved :
 function showLooks() {
   if ((!looks.length && !saved && !flips.size) || ui.open || ui.scene || !started || performance.now() < lookAt) return;
   const phone = document.body.classList.contains('touch'), nim = { room: sim.room.id, x: sim.player.x, y: sim.player.y };
-  const list = looks, changed = flips, near = new Set(list.filter((s) => inView(s, nim.room, scene.view, phone)));
+  const list = looks, changed = flips, near = new Set(list.filter((s) => inView(s, nim.room, scene.view, phone, nim)));
+  // One real change before his eyes explains the switch: the camera does not leave for the others in this room.
+  if ([...near].some((s) => s.says !== 'part' && s.says !== 'shut')) for (const s of list) if (s.room === nim.room) near.add(s);
   // A door that still waits for other switches is shown once. After that a light that flies there is enough.
   for (const s of list) if (s.says === 'part' && s.room === nim.room) { const id = `part${s.id}`; if (sim.isDone(id)) near.add(s); else sim.markDone(id); }
   const away = list.filter((s) => !near.has(s)), film = frames(world, [...away, ...[...near].filter((s) => away.some((q) => q.room === s.room))], VIEW, phone ? 120 : 84, nim);
@@ -245,8 +259,9 @@ function onEvent(e: SimEvent) {
   if (e.type === 'grab') grabbed++;
   if (e.type === 'jump' || e.type === 'well') learn(e.type);
   if (e.type === 'form' && !e.forced && e.form !== 'water') learn(e.form);
-  if (e.type === 'room') { lesson = -1; prepareRoom(); }
-  if ((e.type === 'switch' || e.type === 'lever') && e.flag) reveal(e.flag, false);
+  if (e.type === 'room') { lesson = -1; pressed.clear(); prepareRoom(); }
+  if (e.type === 'switch' && sim.of('plate').some((o) => o.name === e.flag && o.props.hold)) pressed.set(e.flag!, { since: sim.clock });
+  else if ((e.type === 'switch' || e.type === 'lever') && e.flag) reveal(e.flag, false);
   switch (e.type) {
     case 'form': sfx[e.form](); break;
     case 'denied': sfx.denied(); ui.toast(t.denied[e.reason]); break;
@@ -258,9 +273,24 @@ function onEvent(e: SimEvent) {
     case 'jet': case 'ram': case 'hover': case 'kick': case 'grab': case 'bump': case 'thud': case 'soak': case 'squeeze': case 'melt': case 'burn': case 'lever': case 'guard': case 'zap': sfx[e.type](); break;
     case 'voice': ui.speech(t.voices[e.key], e.key); break;
     case 'solved': reveal(e.flag, true); break;
+    case 'nimling': {
+      const n = nimlings(sim.progress, world);
+      sfx.nimling();
+      scene.cheer(e.x, e.y);
+      ui.toast(`${t.ui.nimlingFound}: ${n.have}/${n.all}`);
+      persist();
+      if (n.have === n.all && !sim.progress.skins.includes('source')) {
+        gainSkin(sim.progress, 'source');
+        scene.dress();
+        persist();
+        setTimeout(() => ui.reward(t.ui.gotSkin, ...t.skins.source, 'skin source'), 1100);
+      }
+      break;
+    }
+    case 'latched': persist(); break; // the open door just stays open
     case 'opened': {
-      const flag = propped(sim, e.id), seen = `seen${e.id}`;
-      if (flag && !sim.isDone(seen)) { sim.markDone(seen); reveal(flag, true); }
+      const flag = propped(sim, e.id);
+      if (flag) pressed.set(flag, { since: pressed.get(flag)?.since ?? sim.clock, door: e.id });
       break;
     }
     case 'stuck': if (grabbed < 3) ui.toast(t.ui.pull); break;
@@ -291,6 +321,16 @@ function onEvent(e: SimEvent) {
   if (e.type === 'die' && ui.speaking) ui.hush();
   if (sim.duel && e.type === 'die') announce('next'); // he waits and asks again
   if (['room', 'well', 'coin', 'break', 'switch', 'extinguish', 'chest', 'ability', 'voice', 'memory', 'won', 'lever', 'duel', 'die'].includes(e.type)) persist();
+}
+
+/** A Nimling nearby is hardly to be heard, now and then. */
+let peepAt = 0;
+function listen() {
+  if (!started || ui.open || ui.scene || ui.speaking || performance.now() < peepAt) return;
+  const p = sim.player;
+  if (!sim.of('nimling').some((o) => !sim.isDone(o.id) && Math.hypot(o.x + 16 - p.x, o.y + 16 - p.y) < 210)) return;
+  peepAt = performance.now() + 4200;
+  sfx.peep();
 }
 
 /** Loads what Maddler may say in this room, so that he does not hesitate. */
@@ -337,6 +377,8 @@ const hooks: Hooks = {
     document.body.classList.toggle('gripping', sim.player.grip >= 0);
     const riddles = !!sim.duel || (sim.boss.index >= 0 && !sim.isDone('boss'));
     setMusic({ theme: sim.room.theme, grip: started && (ui.speaking || riddles || sim.chase !== undefined) });
+    showPressed();
+    listen();
     showLooks();
     if (lesson === 0 && Math.abs(sim.player.vx) > 100) learn('move');
     ui.hint(ui.open || ui.scene || ui.speaking ? undefined : LESSON[lesson]);

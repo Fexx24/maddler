@@ -18,7 +18,7 @@ export interface Blade { x: number; y: number; len: number; lean: number; width:
 
 export function growBlades(room: Room, t: Theme): Blade[] {
   const rand = rng(room.id + 'grass'), out: Blade[] = [];
-  const solid = (x: number, y: number) => room.tiles[y * room.cols + x] === T.solid;
+  const solid = (x: number, y: number) => [T.solid, T.veil].includes(room.tiles[y * room.cols + x] as never);
   const add = (x: number, y: number, len: number, width: number, color: string, a: number) =>
     out.push({ x, y, len, lean: (rand() - 0.5) * 5, width, color, alpha: a, bend: 0, speed: 0 });
   const up = { moss: 7, deep: 2, mist: 3, ember: 0, snow: 0 }[t.growth];

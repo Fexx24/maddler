@@ -8,7 +8,9 @@ export const TUNING = {
   coyote: 0.09,
   jumpBuffer: 0.12,
   steamTime: 2.2,
-  magnetRadius: 96,
+  magnetRadius: 44,
+  /** Plates stay on this long after their weight is gone, levers rest this long and Nim has to step this far away before they switch again. */
+  plateHold: 0.35, leverRest: 0.6, leverGap: 14,
   brittleImpact: 440, // ice must hit this fast to break brittle floor (~2.2 tiles of fall)
   stompSpeed: 700,
   water: { speed: 170, accel: 1500, airAccel: 1000, gravity: 1100, jump: 430, maxFall: 620, wind: 0.8 },

@@ -1,4 +1,4 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 60, "height": 21, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 24, "properties": [{"name": "theme", "type": "string", "value": "question"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 60, "height": 21, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 25, "properties": [{"name": "theme", "type": "string", "value": "question"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 60, "height": 21, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,
@@ -8,7 +8,7 @@
 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,
-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,10,10,10,1,1,1,1,1,1,1,1,1,1,
 1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -41,4 +41,5 @@
 {"id": 18, "name": "", "type": "coin", "x": 1640.0, "y": 520.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 19, "name": "", "type": "coin", "x": 1736.0, "y": 168.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 20, "name": "", "type": "tablet", "x": 160, "y": 336.0, "width": 32, "height": 48.0, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "last"}]}, 
-{"id": 21, "name": "", "type": "voice", "x": 288, "y": 96, "width": 96, "height": 288, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "end1"}]}]}]}
+{"id": 21, "name": "", "type": "voice", "x": 288, "y": 96, "width": 96, "height": 288, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "end1"}]}, 
+{"id": 24, "name": "", "type": "nimling", "x": 1568, "y": 256, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}]}]}

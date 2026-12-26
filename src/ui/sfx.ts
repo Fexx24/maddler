@@ -163,6 +163,14 @@ export const sfx = {
   break: () => { noise(420, 0.35, 0.35, 'lowpass'); noise(2400, 0.12, 0.08); },
   door: () => noise(160, 0.4, 0.3, 'lowpass'),
   reward: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.005, 0.6, 0.06, 'sine', i * 0.1)),
+  /** A Nimling is found: a drop, a giggle, a small tune. */
+  nimling: () => {
+    tone(520, 1250, 0.09, 0.09);
+    [1175, 1480, 1175, 1760].forEach((f, i) => tone(f, f * 1.12, 0.09, 0.05, 'triangle', 0.13 + i * 0.075));
+    [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, f * 1.003, 0.7, 0.045, 'sine', 0.5 + i * 0.07));
+  },
+  /** One is somewhere near. Hardly to be heard. */
+  peep: () => { tone(1480, 1720, 0.1, 0.014, 'sine'); tone(1760, 2090, 0.12, 0.011, 'sine', 0.14); },
   /** Something is solved for good: a rising run that opens into a chord. A part of it is a shorter run. */
   solved: (whole = true) => {
     const run = whole ? [392, 494, 587, 740, 988] : [392, 494, 587];

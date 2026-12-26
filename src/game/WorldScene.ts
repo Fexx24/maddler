@@ -5,8 +5,8 @@ import { Sim, type Form, type Input, type SimEvent } from '../core/sim';
 import { HALF, STEP, TILE } from '../core/tuning';
 import { breeze, driftFleck, growBlades, paintMistBank, paintTree, scatter, type Blade, type Fleck } from './nature';
 import { SKINS, type Skin } from '../data/skins';
-import { NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPuff, paintSky, paintSmoke, paintTerrain, paintThing, RES, ridge, rng, themeOf, type Theme, paintShade, SHADE } from './paint';
-import { countdown, drawChase, drawDuel, drawLift, drawLight, drawSponge, drawThing, drawWaters, FORM_COLOR, heart, lookOf, num, poolStrips, seen, THING_SCALE, type Layers, type Look, type Strip } from './things';
+import { cutCurtains, NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPuff, paintSky, paintSmoke, paintTerrain, paintThing, RES, ridge, rng, themeOf, type Curtain, type Theme, paintShade, SHADE } from './paint';
+import { drawNimling, countdown, drawChase, drawDuel, drawLift, drawLight, drawSponge, drawThing, drawWaters, FORM_COLOR, heart, lookOf, num, poolStrips, seen, THING_SCALE, type Layers, type Look, type Strip } from './things';
 
 export const VIEW = { w: 960, h: 540 };
 const GOLD = 0xe9c46a;
@@ -86,6 +86,12 @@ export class WorldScene extends Phaser.Scene {
   /** 0 = solid, 1 = rock is see-through because Maddler stands behind it. */
   private veil = 0;
   private rock: Phaser.GameObjects.Image[] = [];
+  private curtains: (Curtain & { img: Phaser.GameObjects.Image; shut: number })[] = [];
+  /** Darkens the land behind Maddler while he speaks. */
+  private dusk!: Phaser.GameObjects.Rectangle;
+  private aura!: Phaser.GameObjects.Image;
+  /** Nim's way of the last second, for those who follow him. */
+  private steps: { x: number; y: number }[] = [];
   private robe!: Phaser.GameObjects.Image;
   private ring!: Phaser.GameObjects.Graphics;
   private eyes!: Phaser.GameObjects.Graphics;
@@ -94,6 +100,7 @@ export class WorldScene extends Phaser.Scene {
   fixtures!: Phaser.GameObjects.Graphics;
   /** Light, lightning and everything else that shines. */
   shine!: Phaser.GameObjects.Graphics;
+  glint!: Phaser.GameObjects.Graphics;
   /** Crates, stones, blocks and mirrors of the room, in the order of `sim.bodies.list`. */
   private things: { img?: Phaser.GameObjects.Image; seenX: number; seenY: number }[] = [];
   private strips: Strip[] = [];
@@ -121,12 +128,15 @@ export class WorldScene extends Phaser.Scene {
     for (let i = 0; i < 3; i++) this.picture(`smoke${i}`, paintSmoke(i));
     for (let i = 0; i < 30; i++)
       this.smoke.push({ img: this.add.image(0, 0, `smoke${i % 3}`).setDepth(i % 4 ? 4.55 : 4.45), age: i / 30, life: 3.5 + (i % 5) * 0.7, x: Math.random() * 2 - 1, y: Math.random(), spin: Math.random() - 0.5 });
+    this.dusk = this.add.rectangle(0, 0, 10, 10, 0).setOrigin(0).setDepth(4.3).setVisible(false);
+    this.aura = this.add.image(0, 0, 'puff').setTint(0x8c9cff).setBlendMode('ADD').setDepth(4.35).setVisible(false);
     this.ring = this.add.graphics().setDepth(4.4);
     this.eyes = this.add.graphics().setDepth(4.7);
     for (let i = 0; i < 2; i++) this.eyeGlow.push(this.add.image(0, 0, 'puff').setTint(0xffb65c).setBlendMode('ADD').setDepth(4.6));
     this.fixtures = this.add.graphics().setDepth(7.5);
     this.shine = this.add.graphics().setDepth(8.6).setBlendMode('ADD');
     for (let i = 0; i < 12; i++) this.fume.push(this.add.image(0, 0, `smoke${i % 3}`).setDepth(12.5).setVisible(false));
+    this.glint = this.add.graphics().setDepth(12.65);
     this.back = this.add.graphics().setDepth(5);
     this.halo = this.add.image(0, 0, 'puff').setDepth(9).setBlendMode('ADD');
     for (let i = 0; i < 6; i++) this.mist.push(this.add.image(0, 0, 'puff').setDepth(10).setVisible(false));
@@ -151,9 +161,10 @@ export class WorldScene extends Phaser.Scene {
   private picture(key: string, c: HTMLCanvasElement) { return this.textures.addImage(key, c as unknown as HTMLImageElement); }
 
   /** The paintings of this room and of the one before, so that turning back and short looks elsewhere need no new ones. */
-  private gallery = new Map<string, { sky: HTMLCanvasElement; hills: HTMLCanvasElement[]; rock: HTMLCanvasElement }>();
+  private gallery = new Map<string, { sky: HTMLCanvasElement; hills: HTMLCanvasElement[]; rock: HTMLCanvasElement; curtains: Curtain[] }>();
   private paintings(room: Room) {
-    const kept = this.gallery.get(room.id) ?? { sky: paintSky(room), hills: [0, 1, 2].map((d) => paintHills(room, d)), rock: paintTerrain(room) };
+    let kept = this.gallery.get(room.id);
+    if (!kept) { const rock = paintTerrain(room); kept = { sky: paintSky(room), hills: [0, 1, 2].map((d) => paintHills(room, d)), rock, curtains: cutCurtains(room, rock) }; }
     this.gallery.delete(room.id); // to the end of the list
     this.gallery.set(room.id, kept);
     for (const id of this.gallery.keys()) if (this.gallery.size > 2) this.gallery.delete(id);
@@ -215,6 +226,11 @@ export class WorldScene extends Phaser.Scene {
     this.blades = growBlades(room, this.theme).map((b) => ({ ...b, tint: num(b.color) }));
     this.flecks = scatter(room, 44);
     this.addRock(room, n, art.rock);
+    this.curtains = art.curtains.map((c, i) => {
+      const img = image(`curtain${i}_`, c.art, 12.6).setPosition(c.x, c.y).setScale(1 / RES);
+      return { ...c, img, shut: 1 };
+    });
+    this.dusk.setPosition(-40, -40).setSize(room.w + 80, room.h + 80).setFillStyle(num(this.theme.ink));
 
     const kinds = new Set(sim.bodies.list.map(lookOf).filter((k) => k !== undefined));
     if (room.tiles.includes(T.rubble)) kinds.add('rubble' as never);
@@ -589,6 +605,7 @@ export class WorldScene extends Phaser.Scene {
     this.fixtures.clear();
     this.front.clear();
     this.shine.clear();
+    this.glint.clear();
     this.drawMaddler(x, y, dt);
     const layers: Layers = this, cam = this.cameras.main.worldView, look: Look = { theme: this.theme, t, dt, view: { x: cam.x, y: cam.y, w: cam.width || VIEW.w, h: cam.height || VIEW.h } };
     for (const o of sim.room.objects) if ((o.type !== 'well' || sim.active(o)) && !drawThing(sim, o, layers, look) && (o.type === 'door' || seen(look.view, o.x, o.y, o.w, o.h, 120))) this.drawObject(o, t, dt);
@@ -598,6 +615,7 @@ export class WorldScene extends Phaser.Scene {
     drawDuel(sim, layers, look);
     this.drawChase(layers, look);
     this.drawHero(x, y, t);
+    this.drawFollowers(x, y, t, dt);
     for (const l of this.glows) {
       const o = l.getData('id') as number, gone = sim.isDone(o) || (l.getData('ability') as boolean);
       l.setAlpha(gone ? 0 : (l.getData('a') as number) * (0.85 + Math.sin(t * 3 + o) * 0.12));
@@ -608,10 +626,18 @@ export class WorldScene extends Phaser.Scene {
   private drawVeil(dt: number) {
     const want = this.hooks.scene() ? 1 : 0;
     this.veil = Math.abs(want - this.veil) < 0.01 ? want : this.veil + (want - this.veil) * Math.min(1, dt * 4);
-    const a = 1 - this.veil * 0.72;
+    // Everything in front of him gets equally thin, and the land behind him sinks into the dark. So he stands out, but still between the two.
+    const a = 1 - this.veil * 0.76;
     this.rock.forEach((q) => q.setAlpha(a));
+    const p = this.hooks.sim.player;
+    for (const c of this.curtains) {
+      const within = p.x > c.x + 6 && p.x < c.x + c.w - 6 && p.y > c.y && p.y < c.y + c.h;
+      c.shut += ((within ? 0 : 1) - c.shut) * Math.min(1, dt * 7);
+      c.img.setAlpha(a * c.shut).setVisible(c.shut > 0.01);
+    }
     this.blocks.forEach((q) => q.setAlpha(a));
-    this.grass.setAlpha(1 - this.veil * 0.5);
+    for (const g of [this.grass, this.fixtures, this.back, this.shine, this.front]) g.setAlpha(a);
+    this.dusk.setAlpha(this.veil * 0.62).setVisible(this.veil > 0);
   }
 
   /** Nim as he should look: held in place while Maddler speaks, so he must not lean as if running. */
@@ -674,7 +700,7 @@ export class WorldScene extends Phaser.Scene {
       const x = gone ? b.o.x + 16 : b.x - (Math.abs(b.x - s.seenX) < 14 ? (b.x - s.seenX) * back : 0), y = gone ? b.o.y + b.o.h - b.hh : b.y - (Math.abs(b.y - s.seenY) < 14 ? (b.y - s.seenY) * back : 0);
       const afloat = !gone && b.kind !== 'stone' && b.rest && sim.water(b.x, b.y + b.hh - 4);
       img.setPosition(x, y + (afloat ? Math.sin(look.t * 1.8 + i) * 0.8 : 0)).setRotation(afloat ? Math.sin(look.t * 1.3 + i * 2) * 0.035 : 0);
-      img.setAlpha(gone ? 0.16 + Math.sin(look.t * 6) * 0.06 : b.kind === 'block' ? 0.94 : 1); // a pale outline shows where it returns
+      img.setAlpha((gone ? 0.16 + Math.sin(look.t * 6) * 0.06 : b.kind === 'block' ? 0.94 : 1) * (1 - this.veil * 0.76)); // a pale outline shows where it returns
       if (sim.player.grip === i) this.drawGrip(b, x, y, layers, look);
     });
   }
@@ -865,6 +891,7 @@ export class WorldScene extends Phaser.Scene {
     // ice: tumbles through the air and settles on one of its six sides
     const side = Math.PI / 3, air = p.form === 'ice' && !p.grounded && !p.inPool;
     if (p.form !== 'ice') this.roll = { v: 0, speed: 0 };
+    else if (air && !this.hooks.running()) this.roll.speed = 0;
     else if (air) this.roll.v += (this.roll.speed = p.facing * 1.6 + p.vx / 45) * Math.min(dt, 0.1);
     else pull(this.roll, Math.round(this.roll.v / side) * side + p.vx / 1100, 190, 11);
 
@@ -944,6 +971,30 @@ export class WorldScene extends Phaser.Scene {
     this.hero.setDepth(deep ? 12.3 : 11);
   }
 
+  /** A found Nimling hops away in drops of light. */
+  cheer(x: number, y: number) { this.spray(x, y, 0xbffff2, 14); this.spray(x, y - 6, GOLD, 8); }
+
+  /** Whoever has found all Nimlings is followed by a few of them. */
+  private drawFollowers(x: number, y: number, t: number, dt: number) {
+    if (!this.worn.followers) return;
+    const last = this.steps[0];
+    if (!last || Math.hypot(x - last.x, y - last.y) > 90) this.steps = Array.from({ length: 34 }, () => ({ x, y }));
+    else if (Math.hypot(x - last.x, y - last.y) > 3) { this.steps.unshift({ x, y }); this.steps.length = 34; }
+    for (let i = 0; i < this.worn.followers; i++) {
+      const at = this.steps[Math.min(33, 5 + i * 5)], hop = Math.abs(Math.sin(t * 5 + i * 1.7)) * 3, { sim } = this.hooks;
+      const row = Math.floor(at.y / TILE), free = (x: number, r = row) => { const c = Math.floor(x / TILE), v = sim.tile(c, r); return [T.empty, T.pool, T.veil, T.thorn].includes(v as never) && !sim.isGateAt(c, r); };
+      // behind him, but not in a wall and, while he stands, not beyond an edge
+      const gap = 20 + i * 12, good = (x: number) => free(x + 6) && free(x - 6) && !(sim.player.grounded && free(x, row + 1));
+      const to = [-gap, gap, -gap / 2, gap / 2].map((d) => at.x + d * sim.player.facing).find(good) ?? at.x;
+      const f = (this.mates[i] ??= { x: at.x, y: at.y }), k = Math.min(1, dt * 7);
+      f.x += (to - f.x) * k;
+      f.y += (at.y - f.y) * k;
+      if (Math.hypot(f.x - x, f.y - y) > 300) Object.assign(f, at);
+      drawNimling(this.hero, f.x, f.y + 6 - hop, 0.8 - i * 0.08, 1, t + i, FORM_COLOR[sim.player.form]);
+    }
+  }
+  private mates: { x: number; y: number }[] = [];
+
   private drawHero(x: number, y: number, t: number) {
     const { sim } = this.hooks, p = this.posed, g = this.hero;
     g.clear();
@@ -1012,6 +1063,7 @@ export class WorldScene extends Phaser.Scene {
     this.maddler += (want - this.maddler) * Math.min(1, dt * 2.5);
     const k = this.maddler, g = this.eyes, ring = this.ring, t = this.time_, on = k > 0.02;
     this.robe.setVisible(on);
+    this.aura.setVisible(on && this.veil > 0);
     this.eyeGlow.forEach((e) => e.setVisible(on));
     this.smoke.forEach((s) => s.img.setVisible(on));
     g.clear();
@@ -1021,6 +1073,7 @@ export class WorldScene extends Phaser.Scene {
     // While he speaks he may be in a room wider than the picture, so he appears where the camera looks.
     const cam = this.cameras.main.worldView, x = (fight?.x ?? cam.centerX) + Math.sin(t * 0.5) * 22, y = (fight?.y ?? top + 185) + Math.sin(t * 0.8) * 7;
     this.robe.setPosition(x, y).setAlpha(k * 0.92).setScale(0.82 + Math.sin(t * 1.1) * 0.012, 0.82 + Math.sin(t * 0.9) * 0.015);
+    this.aura.setPosition(x, y - 6).setAlpha(this.veil * (0.4 + Math.sin(t * 1.4) * 0.04)).setScale(7.5, 6.6); // a cold light behind him draws his outline
     // smoke boils out of the column, rises, spreads and is torn away by the breeze
     for (const s of this.smoke) {
       s.age += dt / s.life;

@@ -3,8 +3,8 @@ export const ROUTES: Record<string, { room: string; abilities: string[]; goals: 
   sea: {
     room: 'strand', abilities: [],
     goals: `@22,11/ws K0@11,14/w >mole
-      K0@8,11/w ^12,13&K0@8,11/w K1@28,12&K0@8,11/w @31,9&+a/w >hafen
-      K0@25,21/w @8,9 +sea:tide/w @25,12/w @33,8/w +quay >wrack
+      K0@8,11/w ^12,13&K0@8,11/w K1@28,12&K0@8,11/w @31,9/w >hafen
+      @13,23/w K0@25,20/w @8,9 +sea:tide/w @25,12/w @33,8/w +quay >wrack
       -sea:tide/w K1@18,17/w +sea:tide/w K1@24,9/w K1@29,9/w -sea:tide/w K0@16,17/w @34,17/w >zisterne
       +calm @2,13/w @37,14 ^36,17 ^26,17 ^20,17 ^14,17 ^8,17 @1,18 >strahl
       a:jet >hafen
@@ -21,7 +21,7 @@ export const ROUTES: Record<string, { room: string; abilities: string[]; goals: 
       @28,12/w @33,15/i >rutsche @15,15/i K0@28,16/i @33,6/w @42,4 @37,2 >gipfel
       @5,18/w K2@18,19/i K1@30,18/i @32,15/w @37,11/w K0@21,10/i @13,10/i ^8,3 +glacier:sun/s >spiegel
       K1@21,7/w @11,6/w K0@16,11/i @7,23 @20,23 K2@30,23/w +glacier:d1 >kammer
-      K1@20,24/i @34,14 K2@16,24/w @32,14 +up @34,7 @16,6/i +glacier:d2/i @36,23 @12,23 +glacier:hatch >see
+      K1@20,24/i @34,14 K2@16,24/w @32,14 @34,7 @16,6/i +glacier:d2/i @36,23 @12,23 +glacier:hatch >see
       >moraene +a @18,11 @23,7 K4@19,11/w +glacier:d3 >see @23,15 >tiefeis K0@15,18/i K1@22,17/w +l1 K1@20,17/w K2@22,17/iw +l2 >schmelze
       @41,17 @32,8 @20,6/s K2@13,6/w +a/w >lichtspiel K0@30,17/wi @20,9/ws K1@23,9/wi @20,9 -v&K2@16,16 +v/w @34,9/w @38,9/w +glacier:melt/w @36,16 @28,16 @8,16 >schmelze/s ^10,15 @14,17
       @32,8 @20,6/s K2@13,6/w +m/w @19,9&K0@16,8~&K1@23,8~/w K0@7,8~/w -m/w K0@4,9/w +m/w @25,9/w K1@18,8~/w K1@12,8~/w K1@7,8~/w -m/w K1@5,9&K0@4,9 >herz
@@ -32,7 +32,7 @@ export const ROUTES: Record<string, { room: string; abilities: string[]; goals: 
     goals: `@13,15/w @19,13/w @25,11/w @31,11/w >warte @11,17/w @11,13/w @17,9/w @2,21/w
       @7,21/w +clouds:wind/w >windkanal K0@29,11/w @33,11/w @38,11/w @38,7 -clouds:wind/w ^34,5/s +clouds:c1/i @5,11 >warte @2,21
       @12,21/w @17,31/w >rohre @18,14/s +x @18,14 >nest @32,13 a:hover @20,13 @3,13 >insel @9,29 K0@13,29/w @32,29 K0@13,29 +u @13,11 +v @32,29 K0@14,29/w K0@17,20~/w K0@27,8 @20,29 @14,29/w +clouds:rain/s @25,8/w @20,29 @32,29 @13,11 @10,5 >warte @2,21
-      @17,9/w >lichtweg @38,19 K0@35,13 +s @31,12 @30,19 ^20,16/s ^12,16/s ^4,16/s ^2,10/s +clouds:c3/s >warte @2,21
+      @17,9/w >lichtweg @38,19 K0@35,13 +s @31,12 @30,19 ^20,16/s ^12,16/s ^4,16/s ^2,10/s ^2,5/s ^12,4/s ^20,4/s +clouds:c3/s >warte @2,21
       +clouds:wind @17,9/w >gewitter +gate/wi @36,16 >amboss @11,39/w @14,37/w @19,36/w ^19,21 @4,17 ^4,6 +clouds:c2 @4,18 @16,20 @19,36 @3,41 >gewitter @41,19 @36,16 @3,19 >warte @2,21
       @17,9/w >auge @20,27 +w +p @8,27/i @3,22 @5,16 @15,12/w @27,12 @32,16 @31,14 @31,5 @18,5 >wort +clouds:end`.split(/\s+/),
   },

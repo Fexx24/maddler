@@ -40,6 +40,7 @@ r.vent(9, 9, 8, 1).air(17, 6, 8, 9).vent(19, 3, 1, 3).vent(19, 2, 12, 1).air(31,
 r.rock(31, 5, 4, 1).thorn(35, 9, 4).lever('x', 41, 7).bolt(37, 1, 1, 9, 2, 1.1).bolt(39, 1, 1, 9, 2, 1.1, 1).well(18, 14)
 r.vent(23, 15, 1, 3).wind(23, 11, 1, 8, 0, 260, when='x').air(12, 18, 14, 3).air(14, 21, 3, 1).coins((20, 8), (36, 6), (38, 6), (24, 20), (25, 20)).tablet('pipes', 20, 14)
 r.chest(32, 9, card='draft')
+r.veil(17, 2, 2).nimling(17, 2)
 
 # Below the pipes a bird has built its nest on the lightning rod. Ability: steam that stands still.
 r = Room('nest', 76, 540, 44, 22, 'storm')
@@ -47,6 +48,7 @@ r.air(14, 0, 3, 6).air(1, 6, 42, 9).rock(12, 10, 7, 1).rock(20, 12, 2, 2).rock(2
 r.rock(24, 6, 2, 8).air(24, 8, 2, 2).bolt(22, 6, 2, 8, 2.6, 1.6).bolt(26, 6, 2, 8, 2.6, 1.6, 1.3)
 r.rock(7, 6, 2, 8).air(7, 7, 2, 1).bolt(9, 6, 3, 8, 2.4, 1.7).bolt(4, 6, 3, 8, 2.4, 1.7, 1.2)
 r.coins((25, 9), (24, 9), (30, 8), (31, 8), (8, 7))
+r.veil(42, 14, 1, 2).nimling(42, 15)
 
 # A crate rides the updraft, and Nim rides the crate. At the top the side wind has to take it to the plate.
 r = Room('insel', 40, 524, 36, 38, 'sky')
@@ -58,6 +60,7 @@ r.pool(11, 0, 2, 2).air(11, 2, 2, 1).door('clouds:rain', 11, 2, 1, 2).door('p', 
 r.coins((17, 26), (17, 18), (17, 12), (3, 29), (4, 29)).tablet('ride', 28, 29)
 # Whoever pushes the crate through the door in front of him would be shut in: this plate lets him out as ice. Last, so that saves keep their numbers.
 r.plate('p', 31, 8, hold=True)
+r.veil(10, 33, 3).nimling(10, 33)
 
 # West wind leads here. Steam stays warm in light, so a ray under a ceiling is a road. The rain has to lift the crate to the switch.
 r = Room('lichtweg', 0, 478, 40, 22, 'aurora')
@@ -73,7 +76,7 @@ r = Room('gewitter', 76, 478, 44, 22, 'storm')
 r.air(0, 17, 7, 3).air(1, 3, 42, 17).thorn(7, 19, 30).heat(7, 17, 2, 3, when='never').air(43, 17, 1, 3).well(3, 19).well(41, 19)
 r.cloud(6, 18, 2).cloud(9, 17, 3).cloud(14, 15, 3).rock(19, 14, 4, 1).cloud(25, 14, 3).cloud(30, 16, 3).rock(35, 17, 4, 3).rock(38, 3, 1, 11)
 for i, x in enumerate([12, 17, 23, 28, 33]): r.bolt(x, 3, 2, 14 + (i in (0, 4)), 3, 1.7, i % 2 * 1.5)
-r.bolt(19, 3, 4, 11, 3, 2.4, .6).wheel('gate', 20, 13, 'ice', time=8).door('gate', 38, 14, 3).wheel('gate', 41, 16, time=8).rock(39, 18, 1, 2)
+r.bolt(19, 3, 4, 11, 3, 2.4, .6).wheel('gate', 20, 13, 'ice', time=8).door('gate', 38, 14, 3).latch('gate', 39, 14, 3).rock(39, 18, 1, 2)
 r.coins((10, 15), (15, 13), (26, 12), (31, 14), (21, 9)).tablet('storm', 1, 19)
 
 # The anvil. Two shafts full of lightning: steam has to stand still at the right moment.
@@ -84,6 +87,7 @@ r.bolt(18, 31, 3, 1, 2.4, 1.2).bolt(18, 26, 3, 1, 2.4, 1.2, .4)
 r.air(2, 15, 19, 7).rock(8, 21, 10, 1).well(16, 20).bolt(11, 15, 2, 6, 2.2, 1.3)
 r.air(3, 6, 3, 9).wind(3, 6, 3, 9, 0, -200).rock(6, 20, 2, 1).rock(5, 21, 3, 1).rock(3, 18, 2, 1).drifter(3, 12, 2, 0, 1.7).drifter(5, 9, -2, 0, 1.7, .6).air(2, 2, 19, 4).rock(6, 6, 15, 1)
 r.wheel('clouds:c2', 19, 4).chest(16, 5, card='feather').coins((19, 30), (19, 27), (4, 13), (4, 10), (10, 20), (9, 5))
+r.veil(6, 8, 3).nimling(8, 8)
 
 # The eye of the storm, straight above the hub.
 r = Room('auge', 40, 452, 36, 38, 'storm')

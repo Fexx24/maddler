@@ -11,7 +11,9 @@ export interface Skin {
   /** How much of the room is mirrored, 1 as usual. */
   mirror?: number;
   /** Something painted inside the body. */
-  inside?: 'stars' | 'veins' | 'cracks' | 'bands' | 'swirl' | 'petals';
+  inside?: 'stars' | 'veins' | 'cracks' | 'bands' | 'swirl' | 'petals' | 'drops';
+  /** This many Nimlings follow him. */
+  followers?: number;
 }
 
 export const SKINS = {
@@ -26,6 +28,8 @@ export const SKINS = {
   stars: { water: ['#5a62b0', '#2a2f78', '#14164a', '#070820'], line: '#a9b2f5', rim: '#d6dcff', ice: ['#3a4090', '#dfe4ff', '#6e76c8'], steam: ['#c0c6f4', '#6a70c0', '#a688e0', '#80a8e8'], eyes: '#fff6d4', mirror: 0.25, inside: 'stars' },
   // not for sale: a present from Maddler once his question is answered
   smoke: { water: ['#8d84b8', '#4c4478', '#272048', '#120e26'], line: '#b7a8f0', rim: '#e3dafc', ice: ['#5b5290', '#efe8ff', '#8f84c4'], steam: ['#c6bce8', '#6c6298', '#ffcf8a', '#9a8cd0'], eyes: '#ffc266', mirror: 0.35, inside: 'swirl' },
+  // not for sale either: thanks from all the Nimlings
+  source: { water: ['#ffffff', '#ffe9a6', '#5fc9d6', '#1c5f8c'], line: '#124468', rim: '#fffbe0', ice: ['#8fd3ea', '#ffffff', '#ffeab0'], steam: ['#ffffff', '#ffe8b8', '#a8f0ea', '#ffc9de'], mirror: 0.3, inside: 'drops', followers: 3 },
 } satisfies Record<string, Skin>;
 
 export type SkinId = keyof typeof SKINS;

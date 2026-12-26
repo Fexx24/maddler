@@ -22,7 +22,7 @@ export interface Body {
   pushed: number;
   /** lift: 0..1 along its way. sponge: 1 = wet. Others: seconds until a destroyed one returns, 0 = present. */
   n: number;
-  /** A lift worked by a plate: the end it is going to, and whether Nim rides on it. */
+  /** lift: the end it is going to, and whether Nim rides on it. */
   goal?: number; ridden?: boolean;
   /** lift: seconds for which it goes back up, because Nim was under it. */
   jam?: number;
@@ -56,7 +56,7 @@ export class Bodies {
   private solid(b: Body, tx: number, ty: number) {
     if (tx < 0 || tx >= this.sim.room.cols) return true; // nothing leaves its room
     const t = this.sim.tile(tx, ty);
-    if (t === T.solid || t === T.grate || t === T.vent) return true;
+    if (t === T.solid || t === T.grate || t === T.vent || t === T.veil) return true;
     if (t === T.brittle || t === T.cracked || t === T.rubble) return !this.sim.isBroken(tx, ty);
     return !!b && this.sim.isGateAt(tx, ty);
   }
@@ -160,11 +160,8 @@ export class Bodies {
     }
   }
 
-  /** Lifts with something on their plate would otherwise stay up for good. They come to Nim and take him to the other end. */
-  called(b: Body) {
-    const needs = String(b.o.props.needs ?? '').split(',');
-    return this.sim.of('plate').some((o) => o.props.hold && needs.includes(o.name));
-  }
+  /** Lifts need no lever: they come to Nim's height, and when he steps on they take him to the other end. Some first need power. */
+  powered(b: Body) { const needs = String(b.o.props.needs ?? ''); return !needs || this.sim.holds(needs); }
   private goalOf(b: Body) {
     const p = this.sim.player, top = b.o.y + Math.min(0, Number(b.o.props.dy ?? 0)) * TILE;
     if (this.carries(b)) {
@@ -172,15 +169,14 @@ export class Bodies {
       b.ridden = true;
     } else if (!(b.ridden && p.y < b.y && cols(b, b.hw, p, HALF + 6))) { // a hop on the lift does not turn it round
       b.ridden = false;
-      b.goal = Math.abs(p.y - top) < 2.5 * TILE ? 1 : 0;
+      b.goal = Math.abs(p.y - top) < 2.75 * TILE ? 1 : 0;
     }
     return b.goal ?? 0;
   }
 
   private stepLift(b: Body) {
-    const { dx = 0, dy = 0, speed = 60, needs = '' } = b.o.props, X = Number(dx) * TILE, Y = Number(dy) * TILE;
-    const on = this.sim.holds(String(needs));
-    let to = !on ? 0 : this.called(b) ? this.goalOf(b) : 1;
+    const { dx = 0, dy = 0, speed = 60 } = b.o.props, X = Number(dx) * TILE, Y = Number(dy) * TILE;
+    let to = this.powered(b) ? this.goalOf(b) : 0;
     // Like a good garage door: whoever is under it, perhaps in its pit, is never held down. It makes way until he has jumped out.
     const p = this.sim.player, up = Y < 0 ? 1 : 0;
     if (Y && to !== up && p.y > b.y && cols(b, b.hw, p, HALF) && p.y - HALF - (b.y + b.hh) < 4) b.jam = 1.3;

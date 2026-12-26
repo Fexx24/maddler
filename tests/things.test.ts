@@ -242,11 +242,13 @@ it('from the end of the gallery the hatch leads out, although the door has shut'
   expect(s.player.y).toBeGreaterThan(12 * TILE);
 });
 
-it('the camera only moves for changes that are out of sight, and a phone has less in sight', () => {
+it('the camera only moves for changes that are out of sight and not beside Nim', () => {
   const s = new Sim(world, newProgress({ room: 'gipfel', x: -4000, y: -4000 })), door = s.of('door')[0], [look] = shots(world, s, 'g', false);
   const at = (x: number, y: number) => ({ x, y, w: 960, h: 540 }), mid = at(door.x - 480, door.y - 200), edge = at(door.x + door.w + 30 - 960, door.y - 200);
   expect([inView(look, 'gipfel', mid, false), inView(look, 'gipfel', mid, true)]).toEqual([true, true]);
-  expect([inView(look, 'gipfel', edge, false), inView(look, 'gipfel', edge, true)]).toEqual([true, false]);
+  expect([inView(look, 'gipfel', edge, false), inView(look, 'gipfel', edge, true)]).toEqual([true, true]);
+  const gone = at(door.x + 200, door.y - 200);
+  expect([inView(look, 'gipfel', gone, true, { x: door.x + 4 * TILE, y: door.y }), inView(look, 'gipfel', gone, true, { x: door.x + 8 * TILE, y: door.y })]).toEqual([true, false]);
   expect(inView(look, 'gipfel', at(door.x + 200, door.y - 200), false)).toBe(false);
   expect(inView(look, 'spiegel', mid, false)).toBe(false); // another room is never in sight
 });

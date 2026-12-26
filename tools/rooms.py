@@ -8,8 +8,8 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / 'src' / 'rooms'
 S = 32
-TILES = {'#': 1, '=': 2, '^': 3, 'B': 4, 'X': 5, '~': 6, '%': 7, '-': 8, '|': 9}
-NAMES = ['solid', 'grate', 'thorn', 'brittle', 'cracked', 'pool', 'rubble', 'cloud', 'vent']
+TILES = {'#': 1, '=': 2, '^': 3, 'B': 4, 'X': 5, '~': 6, '%': 7, '-': 8, '|': 9, '?': 10}
+NAMES = ['solid', 'grate', 'thorn', 'brittle', 'cracked', 'pool', 'rubble', 'cloud', 'vent', 'veil']
 
 
 class Room:
@@ -39,6 +39,7 @@ class Room:
     def rubble(self, *a): return self.fill('%', *a)
     def cloud(self, *a): return self.fill('-', *a)
     def vent(self, *a): return self.fill('|', *a)
+    def veil(self, *a): return self.fill('?', *a)
 
     # --- objects
     def obj(self, type, x, y, w=1, h=1, name='', /, **p):
@@ -58,6 +59,8 @@ class Room:
     def door(self, needs, x, y, h=2, w=1): return self.obj('door', x, y, w, h, needs=needs)
     def plate(self, name, x, y, w=1, **p): return self.obj('plate', x, y + .75, w, .25, name, **p)
     def wheel(self, name, x, y, form='any', **p): return self.obj('wheel', x, y, 1, 1, name, form=form, **p)
+    def latch(self, name, x, y, h=1): return self.obj('latch', x, y, 1, h, name)
+    def nimling(self, x, y): return self.obj('nimling', x, y)
     def lever(self, flag, x, y, **p): return self.obj('lever', x, y, 1, 1, flag=flag, **p)
     def heat(self, x, y, w, h, **p): return self.obj('zone', x, y, w, h, kind='heat', **p)
     def cold(self, x, y, w, h, **p): return self.obj('zone', x, y, w, h, kind='cold', **p)
@@ -78,7 +81,7 @@ class Room:
     def drifter(self, x, y, dx, dy, period, offset=0, **p): return self.obj('drifter', x, y, 1, 1, dx=dx, dy=dy, period=period, offset=offset, **p)
 
     MARK = dict(start='s', well='W', coin='o', chest='c', tablet='t', shop='M', ability='A', fire='F', door='D', plate='_', wheel='w', lever='L', crate='K',
-                stone='Q', block='I', mirror='/', sponge='S', lift='T', sun='*', glass='\\', lens='O', orb='@', drifter='z')
+                stone='Q', block='I', mirror='/', sponge='S', lift='T', sun='*', glass='\\', lens='O', orb='@', drifter='z', nimling='N')
 
     def show(self):
         g = [row[:] for row in self.t]

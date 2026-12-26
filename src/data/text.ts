@@ -11,15 +11,15 @@ interface Texts {
     'language' | 'coins' | 'chests' | 'of' | 'slots' | 'noCards' | 'worn' | 'full' | 'pick' | 'hidden' | 'toWell' | 'pull' | 'thingsBack' | 'saved' | 'menu' | 'read' | 'trade' |
     'gotCard' | 'gotCoins' | 'gotSlot' | 'gotAbility' | 'skip' | 'rotate' | 'settings' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' |
     'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'skins' | 'pickSkin' | 'gotSkin' | 'moreLater' | 'allSold' | 'enter' | 'speech' | 'lives' |
-    'searching' | 'silent' | 'notSaved' | 'inAccount' | 'onDevice' | 'earlier' | 'swapSure' | 'foundEarlier', string>;
+    'searching' | 'silent' | 'notSaved' | 'inAccount' | 'onDevice' | 'earlier' | 'swapSure' | 'foundEarlier' | 'nimlings' | 'nimlingFound' | 'nimlingsAbout' | 'nimlingsAll', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
   chapters: Record<Chapter['id'], [name: string, about: string]>;
   /** What the camera shows after a switch. {n} and {m}: how much of it is done. */
   looks: Record<Says, string>;
   /** Names of the rooms that can change from afar. */
   places: Record<string, string>;
-  /** Per form: what it can do, what to watch out for. */
-  guide: { title: string; forms: Record<'water' | 'ice' | 'steam', [can: string, but: string]>; skills: Record<'stomp' | 'jet' | 'ram' | 'hover', string>; free: string };
+  /** Per form what it can do, in a few words. */
+  guide: { title: string; forms: Record<'water' | 'ice' | 'steam', string>; skills: Record<'stomp' | 'jet' | 'ram' | 'hover', string> };
   steps: Record<'move' | 'jump' | 'ice' | 'steam' | 'well' | 'done', [keyboard: string, touch: string]>;
   denied: Record<'zone' | 'space' | 'air', string>;
   cards: Record<CardId, [name: string, effect: string]>;
@@ -55,6 +55,7 @@ const de: Texts = {
     menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotSlot: 'Neue Fassung', gotAbility: 'Neue Fähigkeit',
     rotate: 'Dreh dein Gerät ins Querformat.', controls: 'Steuerung',
     keys: 'A/D oder Pfeile: bewegen · Leertaste: springen · 1/2/3: Wasser/Eis/Dampf · noch einmal: Fähigkeit der Gestalt · S: tauchen, stampfen · E: lesen, handeln · R: zurück zum Speicherpunkt · Esc: Menü',
+    nimlings: 'Nimlinge', nimlingFound: 'Nimling gefunden', nimlingsAbout: 'Kleine Tropfen, die verloren gingen, als alles stehen blieb. Sie sitzen, wo niemand hinsieht, manche sogar im Fels. Ab und zu verrät sie ein Glitzern.', nimlingsAll: 'Alle sind wieder da. Drei von ihnen gehen jetzt mit dir.',
     left: 'Links', right: 'Rechts', down: 'Runter', jump: 'Springen', guide: 'Gestalten', try: 'Ausprobieren', settings: 'Einstellungen',
     chapters: 'Kapitel', chapter: 'Kapitel', finished: 'Gelöst', here: 'Hier bist du gerade', locked: 'Verschlossen, bis das Kapitel davor gelöst ist.', soon: 'Dieser Teil der Geschichte wird noch geschrieben.',
     replay: 'Noch einmal erleben', replayNote: 'Karten, Fassungen und Gewänder behältst du. Die Münzen liegen wieder da.', skins: 'Gewänder', pickSkin: 'Nur fürs Auge. Nims Kräfte ändern sich nicht.', gotSkin: 'Neues Gewand', moreLater: 'Nach dem nächsten Kapitel bringt sie neue Ware mit.', allSold: 'Du hast alles, was sie je gefunden hat.', enter: 'Betreten',
@@ -78,13 +79,8 @@ const de: Texts = {
   },
   guide: {
     title: 'Nims drei Gestalten',
-    forms: {
-      water: ['Springt hoch, taucht und passt durch Gitter. Löscht Feuer.', 'Fürchtet Dornen.'],
-      ice: ['Schwer: drückt Platten und rutscht weit. Trotzt Dornen und Wind.', 'Springt kaum, passt durch kein Gitter.'],
-      steam: ['Steigt auf, auch durch Gitter, und dreht Turbinen.', 'Fürchtet Feuer. Wird nach zwei Sekunden wieder zu Wasser.'],
-    },
+    forms: { water: 'Springt und schwimmt', ice: 'Ist schwer und rutscht', steam: 'Steigt nach oben' },
     skills: { stomp: 'in der Luft nach unten', jet: 'noch einmal Wasser', ram: 'noch einmal Eis', hover: 'noch einmal Dampf' },
-    free: 'Verwandle dich, so oft du willst. Nur Dampf braucht vorher festen Boden. Stößt dir etwas zu, geht es am letzten Ringstück weiter.',
   },
   steps: {
     move: ['Lauf mit A und D oder den Pfeiltasten.', 'Lauf mit den Pfeilen links.'],
@@ -121,7 +117,7 @@ const de: Texts = {
   skins: {
     dew: ['Tau', 'So bist du gefallen.'], honey: ['Honig', 'Zäh, warm und golden.'], rose: ['Rosenwasser', 'Blüten treiben darin.'], ink: ['Tinte', 'Ein Brief, nie geschrieben.'],
     moss: ['Moosachat', 'Feine Adern wie in einem Blatt.'], silver: ['Quecksilber', 'Die ganze Welt spiegelt sich darin.'], ember: ['Glut', 'Unter der Kruste brennt es noch.'],
-    aurora: ['Polarlicht', 'Ein Himmel, der nicht stillhält.'], stars: ['Sternennacht', 'Jeder Tropfen war einmal Himmel.'], smoke: ['Maddlers Rauch', 'Ein Geschenk. Er braucht ihn nicht mehr.'],
+    aurora: ['Polarlicht', 'Ein Himmel, der nicht stillhält.'], stars: ['Sternennacht', 'Jeder Tropfen war einmal Himmel.'], smoke: ['Maddlers Rauch', 'Ein Geschenk. Er braucht ihn nicht mehr.'], source: ['Kreislauf', 'Der Dank der Nimlinge. Drei kommen mit.'],
   },
   slot: ['Leere Fassung', 'Du kannst eine Karte mehr tragen.'],
   abilities: {
@@ -286,6 +282,7 @@ const en: Texts = {
     menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotSlot: 'New setting', gotAbility: 'New ability',
     rotate: 'Turn your device sideways.', controls: 'Controls',
     keys: 'A/D or arrows: move · Space: jump · 1/2/3: water/ice/steam · again: ability of the form · S: dive, slam · E: read, trade · R: back to the save point · Esc: menu',
+    nimlings: 'Nimlings', nimlingFound: 'Nimling found', nimlingsAbout: 'Little drops that got lost when everything stood still. They sit where nobody looks, some even inside the rock. Now and then a glint gives them away.', nimlingsAll: 'All of them are back. Three of them now walk with you.',
     left: 'Left', right: 'Right', down: 'Down', jump: 'Jump', guide: 'Forms', try: 'Try it', settings: 'Settings',
     chapters: 'Chapters', chapter: 'Chapter', finished: 'Solved', here: 'You are here', locked: 'Closed until the chapter before it is solved.', soon: 'This part of the story is still being written.',
     replay: 'Live it again', replayNote: 'You keep cards, settings and guises. The coins lie there again.', skins: 'Guises', pickSkin: 'Only for the eye. Nim’s powers stay the same.', gotSkin: 'New guise', moreLater: 'After the next chapter she brings something new.', allSold: 'You own everything she ever found.', enter: 'Enter',
@@ -309,13 +306,8 @@ const en: Texts = {
   },
   guide: {
     title: 'Nim’s three forms',
-    forms: {
-      water: ['Jumps high, dives and slips through grates. Puts out fire.', 'Fears thorns.'],
-      ice: ['Heavy: presses plates and slides far. Defies thorns and wind.', 'Barely jumps, fits through no grate.'],
-      steam: ['Rises, even through grates, and turns turbines.', 'Fears fire. Turns back into water after two seconds.'],
-    },
+    forms: { water: 'Jumps and swims', ice: 'Heavy, and slides', steam: 'Rises up' },
     skills: { stomp: 'down in mid-air', jet: 'water once more', ram: 'ice once more', hover: 'steam once more' },
-    free: 'Change as often as you like. Only steam needs solid ground first. If something happens to you, you go on at the last piece of the ring.',
   },
   steps: {
     move: ['Move with A and D or the arrow keys.', 'Move with the arrows on the left.'],
@@ -352,7 +344,7 @@ const en: Texts = {
   skins: {
     dew: ['Dew', 'This is how you fell.'], honey: ['Honey', 'Thick, warm and golden.'], rose: ['Rose Water', 'Petals drift in it.'], ink: ['Ink', 'A letter never written.'],
     moss: ['Moss Agate', 'Fine veins, as in a leaf.'], silver: ['Quicksilver', 'The whole world is mirrored in it.'], ember: ['Embers', 'Below the crust it still burns.'],
-    aurora: ['Northern Lights', 'A sky that will not hold still.'], stars: ['Starry Night', 'Every drop was once a sky.'], smoke: ['Maddler’s Smoke', 'A gift. He no longer needs it.'],
+    aurora: ['Northern Lights', 'A sky that will not hold still.'], stars: ['Starry Night', 'Every drop was once a sky.'], smoke: ['Maddler’s Smoke', 'A gift. He no longer needs it.'], source: ['Full Circle', 'Thanks from the Nimlings. Three come along.'],
   },
   slot: ['Empty Setting', 'One more card slot.'],
   abilities: {

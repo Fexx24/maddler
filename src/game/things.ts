@@ -14,7 +14,7 @@ export const num = (hex: string) => parseInt(hex.slice(1), 16);
 const V = (x: number, y: number) => new Phaser.Math.Vector2(x, y);
 const ON = 0x9ff0ea, LIGHT = 0xfff2c4, SHOCK = 0xe9ddff;
 
-export interface Layers { back: G; fixtures: G; front: G; /** Drawn with ADD, for everything that shines. */ shine: G }
+export interface Layers { back: G; fixtures: G; front: G; /** Drawn with ADD, for everything that shines. */ shine: G; /** Over everything, even hidden chambers. */ glint: G }
 export interface Look { theme: Theme; t: number; dt: number; /** Part of the room that is on screen. */ view: { x: number; y: number; w: number; h: number } }
 
 const water = (g: G, x: number, y: number, w: number, h: number, t: number, view: Look['view'], open: boolean) => {
@@ -177,14 +177,14 @@ export function drawLight(sim: Sim, l: Layers, k: Look) {
 }
 
 function current(sim: Sim, o: RoomObject, l: Layers, k: Look) {
-  if (!sim.active(o)) return;
+  const on = sim.active(o);
   const wx = Number(o.props.x ?? 0), wy = Number(o.props.y ?? 0), g = l.front, along = Math.abs(wx) > Math.abs(wy), speed = (wx || wy) / (along ? o.w : o.h), n = Math.ceil((o.w * o.h) / 7000) + 3;
   for (let i = 0; i < n; i++) {
-    const p = (((k.t * speed + i * 0.7549) % 1) + 1) % 1, cross = ((i * 0.5698 + 0.13) % 1) * ((along ? o.h : o.w) - 10) + 5;
+    const p = ((((on ? k.t * speed : 0) + i * 0.7549) % 1) + 1) % 1, cross = ((i * 0.5698 + 0.13) % 1) * ((along ? o.h : o.w) - 10) + 5;
     const x = along ? o.x + p * o.w : o.x + cross, y = along ? o.y + cross : o.y + p * o.h;
     if (!sim.water(x, y)) continue;
-    const s = Math.sign(along ? wx : wy), len = 22, bend = Math.sin(k.t * 3 + i) * 2;
-    g.lineStyle(2, 0xd9fbf6, Math.sin(p * Math.PI) * 0.6);
+    const s = Math.sign(along ? wx : wy), len = on ? 22 : 9, bend = on ? Math.sin(k.t * 3 + i) * 2 : 0;
+    g.lineStyle(2, 0xd9fbf6, Math.sin(p * Math.PI) * (on ? 0.6 : 0.2)); // held up by a wheel it stands still, pale and short
     if (along) g.lineBetween(x, y, x - s * len, y + bend).lineBetween(x, y, x - s * 6, y - 4).lineBetween(x, y, x - s * 6, y + 4);
     else g.lineBetween(x, y, x + bend, y - s * len).lineBetween(x, y, x - 4, y - s * 6).lineBetween(x, y, x + 4, y - s * 6);
   }
@@ -223,6 +223,31 @@ function memory(sim: Sim, o: RoomObject, l: Layers, k: Look) {
   }
 }
 
+/** A lost little drop. */
+export function drawNimling(g: G, x: number, y: number, size: number, a: number, t: number, color: number = FORM_COLOR.water) {
+  const r = 6.5 * size, squash = 1 + Math.sin(t * 5) * 0.06, blink = t % 3.7 < 0.13 ? 0.2 : 1;
+  g.fillStyle(0x0c3a4c, a).fillEllipse(x, y, (r * 2 + 2.4) / squash, r * 2 * squash + 2).fillTriangle(x - r * 0.8, y - r * 0.4, x + r * 0.8, y - r * 0.4, x + Math.sin(t * 3) * 1.2, y - r * 2.1);
+  g.fillStyle(color, a).fillEllipse(x, y, (r * 2) / squash, r * 2 * squash).fillTriangle(x - r * 0.62, y - r * 0.5, x + r * 0.62, y - r * 0.5, x + Math.sin(t * 3) * 1.2, y - r * 1.8);
+  g.fillStyle(0xffffff, 0.9 * a).fillCircle(x - r * 0.45, y - r * 0.45, r * 0.24);
+  g.fillStyle(0x0b2430, a).fillEllipse(x - r * 0.3, y + r * 0.1, r * 0.3, r * 0.55 * blink).fillEllipse(x + r * 0.36, y + r * 0.1, r * 0.3, r * 0.55 * blink);
+}
+
+/** Only who comes near sees more of it than a glint now and then. */
+function nimling(sim: Sim, o: RoomObject, l: Layers, k: Look) {
+  if (sim.isDone(o.id)) return;
+  const x = o.x + o.w / 2, y = o.y + o.h - 8, a = Math.max(0, Math.min(1, (132 - Math.hypot(sim.player.x - x, sim.player.y - y)) / 50));
+  if (a > 0) {
+    l.back.fillStyle(0xbffff2, 0.14 * a).fillCircle(x, y, 17 + Math.sin(k.t * 3) * 2);
+    drawNimling(l.back, x, y - Math.abs(Math.sin(k.t * 4)) * 4, 1.15, a, k.t);
+  }
+  // the glint lies on the rock in front of it
+  const q = (k.t + o.id * 1.7) % 5.5;
+  if (q < 0.7) {
+    const s = Math.sin((q / 0.7) * Math.PI) * 4.5, gx = x + 7, gy = y - 9;
+    l.glint.fillStyle(0xe8fffb, 0.7).fillTriangle(gx - s, gy, gx + s, gy, gx, gy - 1).fillTriangle(gx, gy - s, gx, gy + s, gx + 1, gy);
+  }
+}
+
 /** Draws one object. Returns false for types it does not know. */
 export function drawThing(sim: Sim, o: RoomObject, l: Layers, k: Look): boolean {
   if (!seen(k.view, o.x, o.y, o.w, o.h, 120)) return true;
@@ -235,6 +260,7 @@ export function drawThing(sim: Sim, o: RoomObject, l: Layers, k: Look): boolean 
     case 'current': current(sim, o, l, k); return true;
     case 'lake': lakeIce(sim, o, l, k); return true;
     case 'memory': memory(sim, o, l, k); return true;
+    case 'nimling': nimling(sim, o, l, k); return true;
   }
   return false;
 }

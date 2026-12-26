@@ -7,6 +7,7 @@ r.air(19, 3, 8, 14).stone(22, 16).rubble(27, 14, 2, 3).air(29, 13, 8, 4).air(32,
 r.rock(37, 13, 1, 1).door('b', 37, 14, 3).air(37, 14, 1, 3).air(38, 13, 14, 4).rock(43, 15, 5, 2).rock(48, 16, 1, 1).well(39, 16)
 r.air(44, 3, 3, 10).wind(44, 4, 3, 10, 0, -240).bolt(44, 10, 3, 1, 2.4, 1.2).bolt(44, 6, 3, 1, 2.4, 1.2, .4).air(44, 1, 14, 3).air(47, 3, 13, 3).cloud(44, 4, 3)
 r.coins((16, 8), (30, 14), (50, 16), (51, 16), (54, 5)).tablet('last', 5, 11).voice('end1', 9, 3, 3, 9)
+r.veil(47, 8, 3).nimling(49, 8)
 
 r = Room('stufen', 60, 700, 40, 24, 'question')
 r.voice('end2', 35, 19, 1, 3)
@@ -26,6 +27,7 @@ r.crate(16, 31).lever('fl', 10, 24).plate('p', 6, 26, hold=True).air(3, 0, 3, 8)
 r.rock(27, 30, 3, 1).rock(24, 28, 2, 1).well(31, 25).tablet('door', 34, 25).shop(40, 25)
 r.air(36, 0, 3, 8).wind(36, 0, 3, 8, 0, 260, when='!question:steam').wind(36, 0, 3, 26, 0, -560, when='question:steam')
 r.sun('down', 21, 8, when='question:ice').rock(26, 14, 6, 1).chest(27, 13, coins=15).cloud(10, 18, 3).cloud(16, 16, 3).coins((11, 16), (17, 14), (30, 12), (22, 24), (4, 12))
+r.veil(30, 32, 3).nimling(32, 32)
 
 # The trial of water. Left: two crates and two chambers, one fills while the other drains. Right: the crate is in the way of the light and needed above.
 r = Room('becken', 100, 730, 44, 24, 'deep')
@@ -50,15 +52,17 @@ r.bolt(8, 19, 3, 1, 2.6, 1.4).bolt(8, 14, 3, 1, 2.6, 1.4, .9).bolt(8, 9, 3, 1, 2
 r.air(11, 3, 30, 6).wind(11, 3, 30, 6, -260, 0, when='!w').wind(11, 3, 30, 6, 260, 0, when='w').well(13, 8).thorn(15, 8, 8).lever('w', 24, 7)
 r.rock(30, 3, 1, 3).rock(34, 6, 1, 3).drifter(32, 3, 0, 5, 1.7).bolt(37, 3, 1, 6, 2.2, 1.2).wheel('question:steam', 39, 4, 'steam')
 r.air(38, 9, 3, 13).door('question:steam', 38, 9, 1, 3).coins((9, 24), (9, 16), (9, 6), (18, 6), (32, 7), (14, 12))
+r.veil(5, 20, 3).nimling(5, 20)
 
 # The trial of ice. A boulder that needs a bridge, a leap under a low ceiling, two blocks and a breath of cold.
 r = Room('firn', 120, 666, 44, 30, 'glacier')
 r.air(1, 20, 42, 8).air(16, 28, 3, 2).cloud(16, 28, 3).well(20, 27).tablet('firn', 14, 27).wind(22, 20, 6, 8, -260, 0)
-r.stone(28, 27).air(30, 28).air(34, 28).plate('h', 34, 28, hold=True).rock(34, 23, 4, 1).block(35, 22).rock(38, 20, 1, 5).door('h', 38, 25, 3).air(39, 14, 3, 6).air(42, 9, 1, 11).air(39, 28, 3, 1).lift('up', 39, 28, 3, 1, 0, -14, 80).lever('up', 42, 25).lever('up', 42, 11)
+r.stone(28, 27).air(30, 28).air(34, 28).plate('h', 34, 28, hold=True).rock(34, 23, 4, 1).block(35, 22).rock(38, 20, 1, 5).door('h', 38, 25, 3).air(39, 14, 3, 6).air(42, 9, 1, 11).air(39, 28, 3, 1).lift('', 39, 28, 3, 1, 0, -14, 100)
 r.air(1, 9, 41, 5).rock(25, 9, 13, 3).air(28, 14, 7, 6).wind(28, 14, 7, 6, 0, 260)
 r.block(20, 13).block(23, 13).air(16, 14).plate('b1', 16, 14, hold=True).air(9, 14).plate('b2', 9, 14, hold=True).heat(11, 11, 3, 3, when='!c').wheel('c', 18, 10, time=1.8)
 r.rock(5, 9, 1, 2).door('b1,b2', 5, 11, 3).wheel('question:ice', 2, 12, 'ice').air(2, 14, 2, 6).door('question:ice', 2, 14, 1, 2).chest(3, 27, coins=15)
 r.coins((31, 15), (31, 13), (7, 13), (14, 12), (24, 21), (40, 21))
+r.veil(35, 9, 3).nimling(35, 9)
 
 # The fight. See src/core/duel.ts.
 r = Room('frage', 144, 706, 34, 18, 'question')

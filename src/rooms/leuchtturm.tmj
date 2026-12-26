@@ -33,8 +33,7 @@
 ]}, 
 {"id": 2, "name": "objects", "type": "objectgroup", "draworder": "topdown", "x": 0, "y": 0, "opacity": 1, "visible": true, "objects": [
 {"id": 1, "name": "", "type": "well", "x": 576, "y": 832, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
-{"id": 2, "name": "", "type": "lift", "x": 96, "y": 864, "width": 96, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "l1"}, {"name": "dx", "type": "int", "value": 0}, {"name": "dy", "type": "int", "value": -8}, {"name": "speed", "type": "int", "value": 60}]}, 
-{"id": 3, "name": "", "type": "lever", "x": 256, "y": 768, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "flag", "type": "string", "value": "l1"}]}, 
+{"id": 2, "name": "", "type": "lift", "x": 96, "y": 864, "width": 96, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": ""}, {"name": "dx", "type": "int", "value": 0}, {"name": "dy", "type": "int", "value": -8}, {"name": "speed", "type": "int", "value": 60}]}, 
 {"id": 4, "name": "", "type": "crate", "x": 288, "y": 832, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 5, "name": "p", "type": "plate", "x": 608, "y": 600.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}, 
 {"id": 6, "name": "", "type": "lift", "x": 768, "y": 608, "width": 96, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "p"}, {"name": "dx", "type": "int", "value": 0}, {"name": "dy", "type": "int", "value": -8}, {"name": "speed", "type": "int", "value": 45}]}, 

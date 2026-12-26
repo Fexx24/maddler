@@ -4,12 +4,12 @@
  "tiledversion": "1.11.0",
  "name": "tiles",
  "image": "tiles.png",
- "imagewidth": 288,
+ "imagewidth": 320,
  "imageheight": 32,
  "tilewidth": 32,
  "tileheight": 32,
- "tilecount": 9,
- "columns": 9,
+ "tilecount": 10,
+ "columns": 10,
  "margin": 0,
  "spacing": 0,
  "tiles": [
@@ -48,6 +48,10 @@
   {
    "id": 8,
    "type": "vent"
+  },
+  {
+   "id": 9,
+   "type": "veil"
   }
  ]
 }

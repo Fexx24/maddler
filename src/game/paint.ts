@@ -52,6 +52,8 @@ export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderin
   return [c, c.getContext('2d')!];
 }
 
+/** From one colour to the other, k = 0 to 1. */
+const mix = (a: string, b: string, k: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
 export const alpha = (hex: string, a: number) => hex + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0');
 
 function blot(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, a: number) {
@@ -172,8 +174,11 @@ export function paintTerrain(room: Room): HTMLCanvasElement {
   const [c, g] = canvas(room.w * R, room.h * R);
   g.scale(R, R);
   const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < room.cols && y < room.rows;
-  const rock = (x: number, y: number) =>
-    room.tiles[Math.min(room.rows - 1, Math.max(0, y)) * room.cols + Math.min(room.cols - 1, Math.max(0, x))] === T.solid;
+  // hidden chambers look like the rock around them
+  const rock = (x: number, y: number) => {
+    const v = room.tiles[Math.min(room.rows - 1, Math.max(0, y)) * room.cols + Math.min(room.cols - 1, Math.max(0, x))];
+    return v === T.solid || v === T.veil;
+  };
 
   g.fillStyle = t.ink;
   for (let y = 0; y < room.rows; y++)
@@ -226,6 +231,49 @@ export function paintTerrain(room: Room): HTMLCanvasElement {
   vignette(g, room.w, room.h);
   grain(g, room.w, room.h);
   return c;
+}
+
+/** The painted rock in front of a hidden chamber. It fades once Nim is behind it. */
+export interface Curtain { art: HTMLCanvasElement; x: number; y: number; w: number; h: number }
+
+/** Takes the rock in front of the hidden chambers out of the painting and leaves a dim cave there. */
+export function cutCurtains(room: Room, painted: HTMLCanvasElement): Curtain[] {
+  const out: Curtain[] = [], left = new Set<number>(), t = themeOf(room), g = painted.getContext('2d')!, m = 4;
+  room.tiles.forEach((v, i) => { if (v === T.veil) left.add(i); });
+  for (const first of left) {
+    // chambers are rectangles, one tile high or wide in most cases
+    const x0 = first % room.cols, y0 = Math.floor(first / room.cols);
+    let c = 1, r = 1;
+    while (left.has(first + c) && x0 + c < room.cols) c++;
+    while (left.has(first + r * room.cols)) r++;
+    for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) left.delete(first + y * room.cols + x);
+    const x = x0 * TILE - m, y = y0 * TILE - m, w = c * TILE + m * 2, h = r * TILE + m * 2, box = [x * RES, y * RES, w * RES, h * RES] as const;
+    const [art, a] = canvas(w * RES, h * RES);
+    a.drawImage(painted, ...box, 0, 0, w * RES, h * RES);
+    out.push({ art, x, y, w, h });
+    g.save();
+    g.resetTransform();
+    g.clearRect(...box);
+    const rand = rng(`${room.id}cave${first}`);
+    g.beginPath(); g.rect(...box); g.clip();
+    g.scale(RES, RES);
+    g.fillStyle = mix(t.ink, t.sky[1], 0.5);
+    g.fillRect(x, y, w, h);
+    for (let i = 0; i < 5 + c * 2; i++) wash(g, x + rand() * w, y + rand() * h, 12 + rand() * 22, rand() < 0.5 ? t.sky[2] : t.wash, 0.14, rand);
+    // uneven walls, except where the way in is
+    const open = (cx: number, cy: number) => { const v = room.tiles[cy * room.cols + cx]; return v !== undefined && v !== T.solid && v !== T.veil; };
+    g.fillStyle = t.ink;
+    for (let cy = y0; cy < y0 + r; cy++) for (let cx = x0; cx < x0 + c; cx++)
+      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+        if (room.tiles[(cy + dy) * room.cols + cx + dx] === T.veil) continue;
+        if (open(cx + dx, cy + dy)) continue;
+        const px = cx * TILE, py = cy * TILE;
+        g.fillRect(dx > 0 ? px + TILE - 1 : px - (dx < 0 ? m : 0), dy > 0 ? py + TILE - 1 : py - (dy < 0 ? m : 0), dx ? m + 1 : TILE, dy ? m + 1 : TILE);
+        for (let k = 0; k < 8; k++) { const q = rand() * TILE, s = 1.6 + rand() * 2.6; rough(g, dx ? px + (dx > 0 ? TILE : 0) : px + q, dy ? py + (dy > 0 ? TILE : 0) : py + q, s, rand); }
+      }
+    g.restore();
+  }
+  return out;
 }
 
 function topping(g: CanvasRenderingContext2D, t: Theme, x: number, y: number, rand: Rng) {
@@ -634,6 +682,13 @@ function inside(g: CanvasRenderingContext2D, kind: Skin['inside'], skin: Skin, r
     g.strokeStyle = alpha(skin.rim, 0.5 - i * 0.1); g.lineWidth = 1.7 - i * 0.35; g.beginPath();
     for (let k = 0; k < 22; k++) { const a = i * 2.1 + k * 0.23, d = 2 + k * r * 0.045; g.lineTo(Math.cos(a) * d, Math.sin(a) * d * 0.85 + 1); }
     g.stroke();
+  }
+  if (kind === 'drops') for (let i = 0; i < 8; i++) { // a ring of little drops around a light, the circle that flows again
+    const a = (i / 8) * Math.PI * 2, x = Math.cos(a) * r * 0.62, y = Math.sin(a) * r * 0.62 + 1;
+    if (!i) { const light = g.createRadialGradient(0, 1, 0, 0, 1, r * 0.6); light.addColorStop(0, 'rgb(255 255 255 / .95)'); light.addColorStop(1, 'rgb(255 244 190 / 0)'); g.fillStyle = light; g.fillRect(-r, -r, r * 2, r * 2); }
+    g.save(); g.translate(x, y); g.rotate(a + Math.PI);
+    g.fillStyle = alpha(i % 2 ? '#e9fffb' : '#ffd76a', 0.95); g.beginPath(); g.moveTo(0, -3.4); g.quadraticCurveTo(2.8, 0.6, 0, 2); g.quadraticCurveTo(-2.8, 0.6, 0, -3.4); g.fill();
+    g.restore();
   }
   if (kind === 'petals') for (let i = 0; i < 9; i++) {
     const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * r * 0.85;

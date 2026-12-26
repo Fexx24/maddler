@@ -1,10 +1,10 @@
-{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 40, "height": 18, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 24, "properties": [{"name": "theme", "type": "string", "value": "frost"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
+{"type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false, "compressionlevel": -1, "width": 40, "height": 18, "tilewidth": 32, "tileheight": 32, "nextlayerid": 3, "nextobjectid": 26, "properties": [{"name": "theme", "type": "string", "value": "frost"}], "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}], "layers": [
 {"id": 1, "name": "tiles", "type": "tilelayer", "x": 0, "y": 0, "width": 40, "height": 18, "opacity": 1, "visible": true, "data": [
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,
-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,
+1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,10,10,1,1,1,1,
 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,
 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,
 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,
@@ -30,7 +30,7 @@
 {"id": 8, "name": "", "type": "block", "x": 800, "y": 352, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 9, "name": "a", "type": "plate", "x": 992, "y": 376.0, "width": 32, "height": 8.0, "rotation": 0, "visible": true, "properties": [{"name": "hold", "type": "bool", "value": true}]}, 
 {"id": 10, "name": "", "type": "door", "x": 544, "y": 384, "width": 64, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "a"}]}, 
-{"id": 22, "name": "a", "type": "wheel", "x": 672, "y": 448, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "form", "type": "string", "value": "any"}]}, 
+{"id": 24, "name": "a", "type": "latch", "x": 672, "y": 416, "width": 32, "height": 96, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 11, "name": "", "type": "mirror", "x": 704, "y": 224, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "turn", "type": "string", "value": "/"}]}, 
 {"id": 21, "name": "", "type": "sun", "x": 608, "y": 96, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "dir", "type": "string", "value": "down"}, {"name": "when", "type": "string", "value": "glacier:sun"}]}, 
 {"id": 13, "name": "", "type": "glass", "x": 544, "y": 352, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "turn", "type": "string", "value": "/"}]}, 
@@ -40,4 +40,5 @@
 {"id": 17, "name": "", "type": "coin", "x": 968.0, "y": 168.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 18, "name": "", "type": "coin", "x": 840.0, "y": 456.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 19, "name": "", "type": "coin", "x": 872.0, "y": 456.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
-{"id": 20, "name": "", "type": "voice", "x": 384, "y": 384, "width": 64, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "ice1"}]}]}]}
+{"id": 20, "name": "", "type": "voice", "x": 384, "y": 384, "width": 64, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "key", "type": "string", "value": "ice1"}]}, 
+{"id": 25, "name": "", "type": "nimling", "x": 1120, "y": 128, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": []}]}]}

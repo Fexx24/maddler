@@ -52,7 +52,7 @@ am Rand zusammenpassen.
 
 Kacheln: fest, Gitter (nur Eis steht darauf), Dornen (nur für Wasser tödlich), brüchig (bricht unter fallendem Eis),
 gesprungen (nur mit Eisschlag), Wasser, lose Wand (nur mit Gleitstoß), Wolke (trägt nur Wasser und Kisten),
-Rohr (nur für Dampf, kühlt darin nicht ab).
+Rohr (nur für Dampf, kühlt darin nicht ab), Schleier (sieht aus wie Fels, Nim kann hinein: eine verborgene Kammer).
 
 Schalter heißen im Raum nach ihrem Namen, für das ganze Kapitel nach dem Muster `sea:tide`. Fast jedes Objekt kann
 `when` tragen und ist dann nur aktiv, wenn der Schalter an ist (`!name`: wenn er aus ist).
@@ -64,12 +64,14 @@ Schalter heißen im Raum nach ihrem Namen, für das ganze Kapitel nach dem Muste
 | `plate` (Eis, Kisten, Blöcke) | `time`: Sekunden an, `hold`: nur solange etwas darauf liegt, ohne beides dauerhaft. Der Objektname ist der Schaltername |
 | `wheel` | `form`: `water`, `steam` oder `any`, `time` wie oben |
 | `lever` | `flag`: Schalter, der bei jeder Berührung umspringt. `again`: beim Betreten des Raums wieder aus |
+| `latch` | unsichtbar hinter einer Tür: Wer durch die offene Tür kommt, lässt sie dauerhaft offen. Der Name steht in `needs` der Tür |
+| `nimling` | ein verlorener kleiner Tropfen, vier in jedem Kapitel. Wer alle findet, bekommt das Gewand `source` |
 | `zone` | `kind`: `heat` oder `cold` |
 | `wind`, `current` | `x`, `y`: Stärke in Pixeln pro Sekunde, `current` wirkt nur im Wasser |
 | `tide` | Wasser, das steigt und fällt: `low`, `high` in Kacheln, `full`: Schalter für Flut |
 | `crate`, `stone`, `block` | Kiste (schwimmt), Fels (nur mit Gleitstoß), Eisblock (gleitet, schmilzt) |
 | `sponge` | `tall`: Höhe in nassem Zustand |
-| `lift` | `needs`, `dx`, `dy`: Weg in Kacheln, `speed` |
+| `lift` | `needs`, `dx`, `dy`: Weg in Kacheln, `speed`. Kommt von selbst zu Nim und fährt los, wenn er daraufsteht. Mit `needs` erst, wenn der Schalter an ist |
 | `sun`, `mirror`, `glass`, `lens` | Lichtquelle mit `dir`, schiebbarer und fester Spiegel mit `turn`, Ziel des Strahls |
 | `lake` | gefrorener See, taut mit `needs` |
 | `bolt`, `drifter` | Blitz (`period`, `on`, `offset`), stechendes Licht (`dx`, `dy`, `period`) |

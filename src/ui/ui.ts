@@ -1,10 +1,10 @@
 import { buy, moreToCome, priceOf, slots, toggleCard, type Progress } from '../core/progress';
 import type { Form } from '../core/sim';
-import { chapterState, currentChapter, tally } from '../core/chapters';
+import { chapterState, currentChapter, nimlings, tally } from '../core/chapters';
 import type { World } from '../core/room';
 import type { Says } from '../core/reveal';
 import { CHAPTERS, type Chapter } from '../data/chapters';
-import { cardPicture, chapterPicture, formPicture, paperPicture, ringPicture, ringPiece, type Picture } from './art';
+import { cardPicture, chapterPicture, formPicture, nimlingPicture, ringPicture, type Picture } from './art';
 import { CARDS, type CardId } from '../data/cards';
 import { SHOP } from '../data/shop';
 import { SKINS, type SkinId } from '../data/skins';
@@ -298,23 +298,32 @@ export class UI {
   guide(abilities: readonly string[], leave: { button: string; done?: () => void } | { back: () => void }) {
     settings.guideSeen = true;
     saveSettings();
-    const g = this.t.guide, list = el('div', 'three'), foot = el('div', 'foot');
-    FORMS.forEach((f, i) => {
-      const item = el('div', `form ${f}`), sign = el('i'), name = el('strong', '', this.t.forms[f]);
-      sign.innerHTML = icon(f);
-      name.prepend(sign);
-      name.append(el('kbd', '', String(i + 1)));
-      item.append(paperPicture(f), formPicture(f), name, el('span', '', g.forms[f][0]), el('span', 'but', g.forms[f][1]));
+    const g = this.t.guide, list = el('div', 'three');
+    for (const f of FORMS) {
+      const item = el('div', `form ${f}`);
+      item.append(formPicture(f), el('strong', '', this.t.forms[f]), el('span', '', g.forms[f]));
       const known = [...(f === 'ice' ? ['stomp' as const] : []), BURST[f]].filter((a) => abilities.includes(a));
-      for (const a of known) { const p = el('span', 'skill'); p.append(el('b', '', this.t.abilities[a][0]), `: ${g.skills[a]}`); item.append(p); }
+      for (const a of known) item.append(el('span', 'skill', `${this.t.abilities[a][0]}: ${g.skills[a]}`));
       list.append(item);
-    });
-    foot.append(ringPiece(), el('p', '', g.free));
-    if ('back' in leave) return this.page('guide', g.title, [list, foot], leave.back);
+    }
+    if ('back' in leave) return this.page('guide', g.title, [list], leave.back);
     const b = this.button(leave.button, () => this.close(), 'primary');
     b.dataset.focus = '';
-    foot.append(b);
-    this.show('page guide', [el('h2', '', g.title), list, foot], leave.done);
+    this.show('page guide', [el('h2', '', g.title), list, b], leave.done);
+  }
+
+  /** The lost little drops, one row for each chapter. */
+  private nimlings(p: Progress) {
+    const u = this.t.ui, list = el('div', 'flock'), world = this.act!.world, { have, all } = nimlings(p, world);
+    for (const c of CHAPTERS) {
+      const n = tally(p, world, c).nimlings, row = el('p', 'row'), drops = el('span');
+      for (let i = 0; i < n.all; i++) drops.append(nimlingPicture(i < n.have));
+      drops.setAttribute('role', 'img');
+      drops.setAttribute('aria-label', `${n.have} ${u.of} ${n.all}`);
+      row.append(el('span', '', this.t.chapters[c.id][0]), drops);
+      list.append(row);
+    }
+    this.page('nimlings', `${u.nimlings} ${have}/${all}`, [el('p', 'about', have === all ? u.nimlingsAll : u.nimlingsAbout), list], () => this.menu(p, this.act!));
   }
 
   reward(label: string, name: string, effect: string, picture?: Picture, then?: () => void) {
@@ -342,6 +351,8 @@ export class UI {
     go(u.cards, () => this.cards(p));
     go(u.skins, () => this.skins(p));
     go(u.chapters, () => this.chapters(p));
+    const n = nimlings(p, act.world);
+    go(`${u.nimlings} ${n.have}/${n.all}`, () => this.nimlings(p));
     go(u.guide, () => act.guide(here));
     go(u.toWell, () => { this.close(); act.well(); });
     go(u.settings, () => this.settings(here));

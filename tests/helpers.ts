@@ -1,3 +1,4 @@
+import type { CardId } from '../src/data/cards';
 import { newProgress } from '../src/core/progress';
 import { World } from '../src/core/room';
 import { Sim, type Form } from '../src/core/sim';
@@ -14,12 +15,13 @@ export function bareWorld(noWell = false, without: string[] = []): World {
 }
 
 /** `noWell`: leaves out the save points. They only make the search larger. */
-interface Case { room: string; col: number; row: number; done?: string[]; stomp?: boolean; noWell?: boolean }
+interface Case { room: string; col: number; row: number; done?: string[]; stomp?: boolean; noWell?: boolean; cards?: CardId[] }
 
 function start(c: Case) {
   const progress = newProgress({ room: c.room, x: (c.col + 0.5) * TILE, y: (c.row + 1) * TILE - 12 });
   progress.done = new Set(c.done);
   if (c.stomp) progress.abilities = ['stomp'];
+  if (c.cards) progress.equipped = progress.cards = c.cards;
   const sim = new Sim(bareWorld(c.noWell), progress);
   return sim;
 }

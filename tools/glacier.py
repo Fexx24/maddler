@@ -11,9 +11,10 @@ DOUBTS = 'glacier:d1,glacier:d2,glacier:d3'
 r = Room('moraene', 0, 300, 40, 18, 'frost')
 r.air(1, 3, 15, 12).air(16, 3, 17, 9).air(17, 13, 23, 3).start(3, 14).well(1, 14).tablet('blocks', 5, 14)
 r.air(10, 15, 1, 1).block(6, 14).block(8, 14).wind(12, 3, 8, 6, 0, 260)
-r.block(21, 11).block(25, 11).plate('a', 31, 11, hold=True).air(17, 12, 2, 1).door('a', 17, 12, 1, 2).wheel('a', 21, 14)
+r.block(21, 11).block(25, 11).plate('a', 31, 11, hold=True).air(17, 12, 2, 1).door('a', 17, 12, 1, 2).latch('a', 21, 13, 3)
 r.rock(20, 8, 4, 1).mirror('/', 22, 7).sun('down', 19, 3, when='glacier:sun').glass('/', 17, 11).lens('glacier:d3', 17, 15, keep=True)
 r.coins((13, 6), (29, 5), (30, 5), (26, 14), (27, 14)).voice('ice1', 12, 12, 2, 3)
+r.veil(33, 4, 3).nimling(35, 4)
 
 # Hub. The lake is a floor of ice until all doubts have melted.
 r = Room('see', 40, 300, 44, 22, 'glacier')
@@ -22,6 +23,7 @@ r.air(0, 13, 44, 3).air(2, 4, 40, 9).air(4, 0, 4, 4).lake(DOUBTS, 12, 16, 22, 4)
 r.air(37, 16, 3, 6).rock(39, 21, 1, 1).rock(37, 19, 1, 1).rock(39, 17, 1, 1)
 r.well(2, 15).shop(9, 15).tablet('lake', 6, 15).rock(33, 14, 2, 1).rock(37, 12, 2, 1).rock(31, 10, 3, 1).rock(20, 10, 4, 1).rock(11, 9, 3, 1).rock(6, 7, 3, 1).rock(2, 5, 2, 1).rock(6, 3, 2, 1).rock(4, 1, 1, 1)
 r.door('glacier:hatch', 4, 0, 1, 4).chest(12, 8, card='crampons').coins((21, 9), (22, 9), (32, 9), (22, 18), (23, 18))
+r.veil(9, 19, 3).nimling(9, 19)
 
 # Heat melts the blocks. The wheels stop it for a few breaths. With the ram the walls become a tunnel.
 r = Room('stollen', 84, 300, 40, 20, 'cave')
@@ -34,7 +36,7 @@ r.rubble(35, 13, 2, 3).air(37, 13, 3, 3).coins((16, 12), (22, 6), (32, 14), (38,
 r = Room('kluft', 84, 320, 40, 20, 'cave')
 r.air(30, 0, 4, 2).air(27, 2, 12, 11).well(29, 12).ability('ram', 36, 12)
 r.air(1, 10, 25, 3).air(14, 7, 11, 3).rubble(26, 10, 1, 3).grate(25, 10, 1, 3).rock(22, 12, 3, 1).block(23, 11).stone(19, 12).rock(12, 12, 1, 1)
-r.plate('s1', 13, 12, hold=True).plate('s2', 14, 12, hold=True).door('s1,s2', 7, 10, 3).air(0, 10, 1, 3).wheel('s1', 2, 12).wheel('s2', 3, 12)
+r.plate('s1', 13, 12, hold=True).plate('s2', 14, 12, hold=True).door('s1,s2', 7, 10, 3).air(0, 10, 1, 3).latch('s1', 5, 10, 3).latch('s2', 5, 10, 3)
 r.coins((28, 4), (37, 5), (10, 11), (4, 10)).tablet('ram', 32, 12)
 
 # Low ceilings: only the flat leap out of a ram is long enough. The boulder has to land in the pit to call the lift.
@@ -43,6 +45,7 @@ r.air(0, 13, 4, 3).air(4, 14, 13, 2).air(7, 16, 7, 6).air(17, 10, 14, 6).air(31,
 r.stone(20, 15).air(28, 16, 1, 1).plate('h', 28, 16, hold=True).air(32, 16, 3, 1).lift('h', 32, 16, 3, 1, 0, -9, 60)
 r.air(2, 3, 29, 4).air(18, 7, 7, 3).air(36, 3, 7, 4).air(36, 0, 4, 3).rock(41, 5, 2, 1).rock(37, 3, 2, 1).rock(39, 1, 1, 1).rock(36, 0, 2, 1)
 r.wind(31, 3, 5, 9, 0, 260).wind(18, 7, 7, 5, 0, 260).wind(5, 14, 10, 2, -160, 0).well(2, 15).chest(3, 6, card='ram').coins((27, 6), (28, 6), (8, 5), (18, 13), (19, 13), (42, 6)).tablet('leap', 5, 15)
+r.veil(14, 18, 3).nimling(16, 18)
 
 # The summit. Wind that only ice can walk against, a boulder for the door, and steam that rides up the light without cooling.
 r = Room('gipfel', 124, 270, 44, 30, 'aurora')
@@ -57,7 +60,7 @@ r.coins((30, 25), (25, 25), (20, 25), (34, 15), (35, 15), (26, 8)).chest(41, 15,
 r = Room('spiegel', 84, 274, 40, 26, 'glacier')
 r.voice('ice3', 36, 2, 1, 3)
 r.air(1, 2, 38, 22).air(39, 2, 1, 3).rock(34, 5, 5, 1).sun('down', 30, 2, when='glacier:sun').well(37, 23).well(38, 4)
-r.rock(20, 8, 7, 1).rock(20, 6, 1, 2).plate('b', 21, 7).air(31, 24, 3, 1).lift('up', 31, 24, 3, 1, 0, -18, 90).lever('up', 34, 21).lever('up', 36, 2).block(25, 7).mirror('/', 22, 23)
+r.rock(20, 8, 7, 1).rock(20, 6, 1, 2).plate('b', 21, 7).air(31, 24, 3, 1).lift('', 31, 24, 3, 1, 0, -18, 110).block(25, 7).mirror('/', 22, 23)
 r.rock(14, 9, 1, 12).door('b', 14, 21, 3).rock(9, 13, 2, 8).rubble(9, 21, 2, 3).glass('\\', 4, 23).glass('/', 4, 6)
 r.rock(10, 7, 5, 1).stone(12, 6).rock(15, 12, 4, 1).rock(18, 11, 1, 1).lens('glacier:d1', 19, 6, keep=True).air(0, 21, 1, 3)
 r.coins((16, 11), (26, 12), (35, 15), (2, 23), (2, 22)).tablet('mirrors', 35, 4)
@@ -67,16 +70,17 @@ r = Room('kammer', 40, 274, 44, 26, 'glacier')
 r.air(1, 5, 42, 3).air(1, 9, 42, 15).air(1, 24, 12, 1).air(43, 21, 1, 3).air(6, 8, 3, 1).air(22, 8, 3, 1).well(41, 23)
 r.sun('right', 1, 6, when='glacier:sun').rock(12, 7, 5, 1).stone(14, 6).lens('glacier:d2', 41, 6, keep=True).door('q1,q2', 28, 5, 3)
 r.air(16, 24, 1, 1).air(20, 24, 1, 1).plate('q2', 16, 24, hold=True).plate('q1', 20, 24, hold=True).block(30, 23).rock(31, 15, 4, 1).block(33, 14)
-r.air(36, 24, 3, 1).air(36, 8, 3, 1).lift('up', 36, 24, 3, 1, 0, -16, 90).lever('up', 32, 20).lever('up', 33, 5)
+r.air(36, 24, 3, 1).air(36, 8, 3, 1).lift('', 36, 24, 3, 1, 0, -16, 110)
 r.air(4, 25, 4, 1).door('glacier:hatch', 4, 25, 1, 4).wheel('glacier:hatch', 10, 23).coins((2, 7), (3, 7), (18, 12), (27, 12), (12, 20)).tablet('tunnel', 39, 23)
 
 # Under the thawed lake: one ray for two lenses.
 r = Room('tiefeis', 40, 322, 44, 20, 'cave')
 r.voice('ice4', 19, 8, 8, 2)
 r.pool(21, 0, 4, 6).air(1, 6, 33, 12).sun('down', 22, 6).mirror('/', 27, 17).mirror('\\', 30, 17).stone(12, 17).air(15, 18, 1, 1)
-r.lens('l1', 8, 17, time=9.5).lens('l2', 33, 17).door('l1,l2', 3, 15, 3).rock(3, 6, 1, 9).air(0, 15, 1, 3).wheel('l1', 1, 17).wheel('l2', 2, 17).well(19, 17)
+r.lens('l1', 8, 17, time=9.5).lens('l2', 33, 17).door('l1,l2', 3, 15, 3).rock(3, 6, 1, 9).air(0, 15, 1, 3).latch('l1', 2, 15, 3).latch('l2', 2, 15, 3).well(19, 17)
 r.air(37, 0, 2, 1).air(37, 1, 3, 10).air(40, 8, 4, 3).rock(39, 0, 1, 1).rock(37, 9, 1, 1).rock(39, 7, 1, 1).rock(37, 5, 1, 1).rock(39, 3, 1, 1).rock(37, 1, 1, 1)
 r.coins((28, 10), (6, 17), (18, 9), (42, 10))
+r.veil(35, 10, 2).nimling(35, 10)
 
 # The hall of meltwater. Ice floats, but light melts it: the mirror has to shield the blocks on their way to the shelf.
 # The water only comes once the ray in the room below has thawed the spring.

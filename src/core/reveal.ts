@@ -29,15 +29,19 @@ export interface Shot {
 export type Says = 'open' | 'shut' | 'part' | 'thaw' | 'thawed' | 'lift' | 'lever' | 'rise' | 'sink' | 'light' | 'dark' | 'mirror' | 'heat' | 'cool' | 'cold' | 'mild' | 'flow' | 'still' | 'wind' | 'calm';
 export interface Box { x: number; y: number; w: number; h: number }
 
+/** What happens this near to Nim (px) is never worth a move of the camera, not even at the edge of the picture. */
+const BESIDE = 5 * TILE;
+
 /**
- * Does Nim see this change anyway? Then the camera stays with him.
- * On a phone the picture is small and thumbs and hints lie at its edges, so what happens there does not count as seen.
+ * Does Nim see this change anyway? Then the camera stays with him. A good part of it in the picture is enough.
+ * On a phone the picture is small, so its outermost edge does not count as seen.
  */
-export function inView(s: Shot, room: string, view: Box, phone: boolean) {
+export function inView(s: Shot, room: string, view: Box, phone: boolean, nim?: { x: number; y: number }) {
   if (s.room !== room) return false;
-  const mx = phone ? 64 : 16, my = phone ? 56 : 16, a = s.area;
-  const w = Math.min(a.x + a.w, view.x + view.w - mx) - Math.max(a.x, view.x + mx), h = Math.min(a.y + a.h, view.y + view.h - my) - Math.max(a.y, view.y + my);
-  return w >= Math.min(a.w, 96) && h >= Math.min(a.h, 48);
+  const m = phone ? 16 : 4, a = s.area;
+  if (nim && Math.hypot(Math.max(a.x - nim.x, 0, nim.x - a.x - a.w), Math.max(a.y - nim.y, 0, nim.y - a.y - a.h)) < BESIDE) return true;
+  const w = Math.min(a.x + a.w, view.x + view.w - m) - Math.max(a.x, view.x + m), h = Math.min(a.y + a.h, view.y + view.h - m) - Math.max(a.y, view.y + m);
+  return w >= Math.min(a.w * 0.6, 48) && h >= Math.min(a.h * 0.6, 32);
 }
 
 /** The part of an object that changes: of a tide the band between low and high water, of a lift its way, of the sun its first ray. */
@@ -101,7 +105,9 @@ export function shots(world: World, sim: Sim, flag: string, lasting: boolean): S
   });
   // What has really changed comes before what still waits for something else.
   uses.sort((a, b) => a.here - b.here || Number(b.active) - Number(a.active) || a.at - b.at);
-  const cause = sim.room.objects.find((o) => ['wheel', 'plate', 'lens', 'lever'].includes(o.type) && String(o.props.flag ?? o.name) === flag);
+  const p = sim.player, away = (o: RoomObject) => Math.hypot(o.x + o.w / 2 - p.x, o.y + o.h / 2 - p.y);
+  const causes = sim.room.objects.filter((o) => ['wheel', 'plate', 'lens', 'lever'].includes(o.type) && String(o.props.flag ?? o.name) === flag);
+  const cause = causes.length ? causes.reduce((a, b) => (away(b) < away(a) ? b : a)) : undefined;
   const from = cause && { x: cause.x + cause.w / 2, y: cause.y + cause.h / 2 };
   const seen = new Set<string>();
   for (const { room, o, terms, missing, met, active } of uses) {

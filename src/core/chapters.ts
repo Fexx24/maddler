@@ -4,7 +4,7 @@ import type { World } from './room';
 import { HALF, TILE } from './tuning';
 
 /** What a chapter keeps when it is played again. Coins lie there anew, so that everything in the shop can be had in the end. */
-const KEPT = ['chest'];
+const KEPT = ['chest', 'nimling'];
 
 export const isFinished = (p: Progress, c: Chapter) => p.finished.includes(c.id) || (!!c.goal && p.done.has(c.goal));
 
@@ -25,7 +25,13 @@ export function tally(p: Progress, world: World, c: Chapter) {
     const all = c.rooms.flatMap((r) => world.get(r).objects.filter((o) => o.type === type).map((o) => `${r}:${o.id}`));
     return { have: all.filter((k) => p.done.has(k)).length, all: all.length };
   };
-  return { coins: count('coin'), chests: count('chest') };
+  return { coins: count('coin'), chests: count('chest'), nimlings: count('nimling') };
+}
+
+/** The lost little drops of all chapters. */
+export function nimlings(p: Progress, world: World) {
+  const each = CHAPTERS.map((c) => tally(p, world, c).nimlings), sum = (k: 'have' | 'all') => each.reduce((n, c) => n + c[k], 0);
+  return { have: sum('have'), all: sum('all') };
 }
 
 /** Starts a chapter from its beginning. Riddles, doors, coins and story begin anew, belongings and opened chests stay. */
