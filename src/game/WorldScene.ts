@@ -56,6 +56,7 @@ export class WorldScene extends Phaser.Scene {
   private hero!: Phaser.GameObjects.Graphics;
   private mist: Phaser.GameObjects.Image[] = [];
   private halo!: Phaser.GameObjects.Image;
+  private sunk = false;
   private glows: Phaser.GameObjects.Image[] = [];
   private air!: Phaser.GameObjects.Graphics;
   private grass!: Phaser.GameObjects.Graphics;
@@ -672,14 +673,24 @@ export class WorldScene extends Phaser.Scene {
     for (let i = 0; i < 5; i++) g.lineStyle(3.2 - i * 0.4, color, 0.6 - i * 0.09).lineBetween(x - s * (8 + i * 4), y - 9 + i * 4.6, x - s * (30 + ((t * 300 + i * 17) % 26)), y - 9 + i * 4.6);
   }
 
+  /** Water is painted over everything in it, only Nim stays in front, so that nobody loses sight of him below the surface. */
+  private float(deep: boolean) {
+    if (deep === this.sunk) return;
+    this.sunk = deep;
+    this.halo.setDepth(deep ? 12.1 : 9);
+    for (const q of [this.body, ...this.slices]) q.setDepth(deep ? 12.2 : 10.5);
+    this.hero.setDepth(deep ? 12.3 : 11);
+  }
+
   private drawHero(x: number, y: number, t: number) {
     const { sim } = this.hooks, p = this.posed, g = this.hero;
     g.clear();
+    this.float(sim.water(p.x, p.y));
     const breath = p.grounded && Math.abs(p.vx) < 20 ? Math.sin(t * 2.4) * 0.035 : 0;
     const long = p.burst > 0 && p.form === 'water' ? -0.36 : Phaser.Math.Clamp(this.stretch.v + breath, -0.4, 0.45);
     const sy = 1 + long, sx = 1 / Math.sqrt(sy) - Math.min(0, long) * 0.25;
     const lean = Phaser.Math.Clamp(p.vx / 40, -5, 5), pop = 1 + this.morph * 0.25;
-    this.halo.setPosition(x, y).setTint(FORM_COLOR[p.form]).setAlpha(0.32 + this.morph * 0.4).setScale(1.7 + this.morph);
+    this.halo.setPosition(x, y).setTint(FORM_COLOR[p.form]).setAlpha((this.sunk ? 0.75 : 0.32) + this.morph * 0.25).setScale(1.7 + this.morph);
     this.mist.forEach((m) => m.setVisible(p.form === 'steam'));
     const solid = p.form !== 'steam', n = this.painted;
     this.body.setVisible(p.form === 'ice');
