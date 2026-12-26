@@ -82,7 +82,7 @@ Schalter heißen im Raum nach ihrem Namen, für das ganze Kapitel nach dem Muste
 
 ## Die Sammlerin
 
-Jedes Stück in `src/data/shop.ts` hat einen Preis und die Zahl der Kapitel, nach denen sie es mitbringt (`after`). Ein Test prüft, dass sie nie ausverkauft ist, bevor das letzte Kapitel gelöst ist. Spielt man ein Kapitel noch einmal, liegen seine Münzen wieder da.
+Jedes Stück in `src/data/shop.ts` hat einen Preis und die Zahl der Kapitel, nach denen sie es mitbringt (`after`). Tests prüfen, dass sie nie ausverkauft ist, bevor das letzte Kapitel gelöst ist, und dass alle Münzen des Spiels zusammen für alles reichen. Spielt man ein Kapitel noch einmal, liegen seine Münzen wieder da.
 
 ## Der letzte Kampf
 

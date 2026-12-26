@@ -26,7 +26,7 @@ r.air(4, 26, 10, 1).air(14, 26, 16, 7).tide(4, 26, 10, 1, 0, 1, 'question:pump,f
 r.crate(16, 31).lever('fl', 10, 24).plate('p', 6, 26, hold=True).air(3, 0, 3, 8).wind(3, 0, 3, 8, 0, 260, when='!p').wind(3, 0, 3, 26, 0, -560, when='p')
 r.rock(27, 30, 3, 1).rock(24, 28, 2, 1).well(31, 25).tablet('door', 34, 25).shop(40, 25)
 r.air(36, 0, 3, 8).wind(36, 0, 3, 8, 0, 260, when='!question:steam').wind(36, 0, 3, 26, 0, -560, when='question:steam')
-r.sun('down', 21, 8, when='question:ice').rock(26, 14, 6, 1).chest(27, 13, coins=15).cloud(10, 18, 3).cloud(16, 16, 3).coins((11, 16), (17, 14), (30, 12), (22, 24), (4, 12))
+r.sun('down', 21, 8, when='question:ice').rock(26, 14, 6, 1).chest(27, 13, coins=35).cloud(10, 18, 3).cloud(16, 16, 3).coins((11, 16), (17, 14), (30, 12), (22, 24), (4, 12))
 r.veil(30, 32, 3).nimling(32, 32)
 
 # The trial of water. Left: two crates and two chambers, one fills while the other drains. Right: the crate is in the way of the light and needed above.
@@ -48,7 +48,7 @@ r.plate('r', 41, 11, hold=True)
 r = Room('esse', 78, 666, 42, 30, 'pipes')
 r.air(8, 22, 33, 6).rock(8, 27, 1, 1).air(25, 28, 3, 2).cloud(25, 29, 3).well(29, 27).tablet('esse', 23, 27)
 r.sun('left', 40, 27).stone(35, 27).air(37, 28).mirror('\\', 15, 27).air(8, 3, 3, 19)
-r.bolt(8, 19, 3, 1, 2.6, 1.4).bolt(8, 14, 3, 1, 2.6, 1.4, .9).bolt(8, 9, 3, 1, 2.6, 1.4, .5).air(11, 11, 4, 3).chest(13, 13, coins=15)
+r.bolt(8, 19, 3, 1, 2.6, 1.4).bolt(8, 14, 3, 1, 2.6, 1.4, .9).bolt(8, 9, 3, 1, 2.6, 1.4, .5).air(11, 11, 4, 3).chest(13, 13, coins=35)
 r.air(11, 3, 30, 6).wind(11, 3, 30, 6, -260, 0, when='!w').wind(11, 3, 30, 6, 260, 0, when='w').well(13, 8).thorn(15, 8, 8).lever('w', 24, 7)
 r.rock(30, 3, 1, 3).rock(34, 6, 1, 3).drifter(32, 3, 0, 5, 1.7).bolt(37, 3, 1, 6, 2.2, 1.2).wheel('question:steam', 39, 4, 'steam')
 r.air(38, 9, 3, 13).door('question:steam', 38, 9, 1, 3).coins((9, 24), (9, 16), (9, 6), (18, 6), (32, 7), (14, 12))
@@ -60,7 +60,7 @@ r.air(1, 20, 42, 8).air(16, 28, 3, 2).cloud(16, 28, 3).well(20, 27).tablet('firn
 r.stone(28, 27).air(30, 28).air(34, 28).plate('h', 34, 28, hold=True).rock(34, 23, 4, 1).block(35, 22).rock(38, 20, 1, 5).door('h', 38, 25, 3).air(39, 14, 3, 6).air(42, 9, 1, 11).air(39, 28, 3, 1).lift('', 39, 28, 3, 1, 0, -14, 100)
 r.air(1, 9, 41, 5).rock(25, 9, 13, 3).air(28, 14, 7, 6).wind(28, 14, 7, 6, 0, 260)
 r.block(20, 13).block(23, 13).air(16, 14).plate('b1', 16, 14, hold=True).air(9, 14).plate('b2', 9, 14, hold=True).heat(11, 11, 3, 3, when='!c').wheel('c', 18, 10, time=1.8)
-r.rock(5, 9, 1, 2).door('b1,b2', 5, 11, 3).wheel('question:ice', 2, 12, 'ice').air(2, 14, 2, 6).door('question:ice', 2, 14, 1, 2).chest(3, 27, coins=15)
+r.rock(5, 9, 1, 2).door('b1,b2', 5, 11, 3).wheel('question:ice', 2, 12, 'ice').air(2, 14, 2, 6).door('question:ice', 2, 14, 1, 2).chest(3, 27, coins=35)
 r.coins((31, 15), (31, 13), (7, 13), (14, 12), (24, 21), (40, 21))
 r.veil(35, 9, 3).nimling(35, 9)
 

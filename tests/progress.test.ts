@@ -113,8 +113,9 @@ it('the collector brings something new after every chapter and never runs out be
     for (const o of c.rooms.flatMap((r) => world.get(r).objects)) p.coins += o.type === 'coin' ? 1 : o.type === 'chest' ? Number(o.props.coins ?? 0) : 0;
     for (;;) {
       const next = SHOP.filter((w) => priceOf(p, w) !== undefined).sort((a, b) => priceOf(p, a)! - priceOf(p, b)!)[0];
-      expect(next, `sold out in ${c.id}`).toBeDefined();
-      if (!buy(p, next)) break;
+      // only the coins of the last chapter pay for the rest
+      if (i < CHAPTERS.length - 1) expect(next, `sold out in ${c.id}`).toBeDefined();
+      if (!next || !buy(p, next)) break;
     }
     expect(moreToCome(p, SHOP)).toBe(i < CHAPTERS.length - 1);
     p.finished = [...p.finished, c.id];
@@ -132,4 +133,19 @@ it('a look bought is worn at once, survives saving, and an unknown one falls bac
   expect(deserialize(serialize({ ...p, skin: 'nope' as never }))!.skin).toBe('dew');
   // whoever finished the story before gets Maddler's present as well
   expect(deserialize(JSON.stringify({ v: 3, done: [], finished: ['question'], phase: 2, checkpoint: { room: 'quelle', x: 0, y: 0 } }))).toMatchObject({ skins: ['smoke'], skin: 'dew', phase: 3 });
+});
+
+it('all coins of the game pay for everything the collector sells', () => {
+  const p = fresh();
+  for (const r of loadWorld().rooms.values()) for (const o of r.objects) p.coins += o.type === 'coin' ? 1 : o.type === 'chest' ? Number(o.props.coins ?? 0) : 0;
+  p.finished = CHAPTERS.map((c) => c.id);
+  for (const w of SHOP) while (priceOf(p, w) !== undefined) expect(buy(p, w), w.id).toBe(true);
+  expect(p.coins).toBeGreaterThanOrEqual(10); // one or two may stay hidden
+  expect([p.skins.length, p.bought.slot]).toEqual([8, 3]);
+});
+
+it('whoever bought at the former prices gets the difference back, once', () => {
+  const raw = JSON.stringify({ ...JSON.parse(serialize(fresh())), v: 4, coins: 5, bought: { slot: 2, magnet: 1, stars: 1 } }), p = deserialize(raw)!;
+  expect(p.coins).toBe(5 + (40 - 28) + (55 - 28));
+  expect(deserialize(serialize(p))!.coins).toBe(p.coins);
 });

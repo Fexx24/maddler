@@ -1,6 +1,6 @@
 import { CARDS, type CardId, type Stats } from '../data/cards';
 import { CHAPTERS } from '../data/chapters';
-import type { ShopItem } from '../data/shop';
+import { FORMER_PRICES, SHOP, type ShopItem } from '../data/shop';
 import { SKINS, type SkinId } from '../data/skins';
 import { TUNING } from './tuning';
 
@@ -87,13 +87,13 @@ export function buy(p: Progress, item: ShopItem): boolean {
   return true;
 }
 
-export const serialize = (p: Progress) => JSON.stringify({ v: 4, ...p, done: [...p.done] });
+export const serialize = (p: Progress) => JSON.stringify({ v: 5, ...p, done: [...p.done] });
 
 export function deserialize(raw: string | null): Progress | undefined {
   if (!raw) return undefined;
   try {
     const d = JSON.parse(raw);
-    if (![1, 2, 3, 4].includes(d.v) || !Array.isArray(d.done) || !d.checkpoint?.room) return undefined;
+    if (![1, 2, 3, 4, 5].includes(d.v) || !Array.isArray(d.done) || !d.checkpoint?.room) return undefined;
     const bought: Record<string, number> = { ...d.bought };
     let coins = Number(d.coins) || 0, slots = Number(d.slots) || 0;
     if (d.v < 3) {
@@ -102,6 +102,7 @@ export function deserialize(raw: string | null): Progress | undefined {
       coins += [0, 12, 37][Math.min(2, Number(bought.energy) || 0)];
       delete bought.energy;
     }
+    if (d.v < 5) for (const i of SHOP) FORMER_PRICES[i.id]?.slice(0, Number(bought[i.id]) || 0).forEach((price, n) => { coins += price - i.stock[n].price; });
     // The fight had three phases, its storm is two now.
     const phase = Number(d.phase) || 0, skins = (Array.isArray(d.skins) ? d.skins : []).filter((s: string) => s in SKINS) as SkinId[];
     if (Array.isArray(d.finished) && d.finished.includes('question') && !skins.includes('smoke')) skins.push('smoke');

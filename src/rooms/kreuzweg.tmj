@@ -52,7 +52,7 @@
 {"id": 14, "name": "", "type": "wind", "x": 1152, "y": 0, "width": 96, "height": 256, "rotation": 0, "visible": true, "properties": [{"name": "x", "type": "int", "value": 0}, {"name": "y", "type": "int", "value": 260}, {"name": "when", "type": "string", "value": "!question:steam"}]}, 
 {"id": 15, "name": "", "type": "wind", "x": 1152, "y": 0, "width": 96, "height": 832, "rotation": 0, "visible": true, "properties": [{"name": "x", "type": "int", "value": 0}, {"name": "y", "type": "int", "value": -560}, {"name": "when", "type": "string", "value": "question:steam"}]}, 
 {"id": 16, "name": "", "type": "sun", "x": 672, "y": 256, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "dir", "type": "string", "value": "down"}, {"name": "when", "type": "string", "value": "question:ice"}]}, 
-{"id": 17, "name": "", "type": "chest", "x": 864, "y": 416, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "coins", "type": "int", "value": 15}]}, 
+{"id": 17, "name": "", "type": "chest", "x": 864, "y": 416, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "coins", "type": "int", "value": 35}]}, 
 {"id": 18, "name": "", "type": "coin", "x": 360.0, "y": 520.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 19, "name": "", "type": "coin", "x": 552.0, "y": 456.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 20, "name": "", "type": "coin", "x": 968.0, "y": 392.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 

@@ -50,7 +50,7 @@
 {"id": 16, "name": "", "type": "door", "x": 160, "y": 352, "width": 32, "height": 96, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "b1,b2"}]}, 
 {"id": 17, "name": "question:ice", "type": "wheel", "x": 64, "y": 384, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "form", "type": "string", "value": "ice"}]}, 
 {"id": 18, "name": "", "type": "door", "x": 64, "y": 448, "width": 64, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "needs", "type": "string", "value": "question:ice"}]}, 
-{"id": 19, "name": "", "type": "chest", "x": 96, "y": 864, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "coins", "type": "int", "value": 15}]}, 
+{"id": 19, "name": "", "type": "chest", "x": 96, "y": 864, "width": 32, "height": 32, "rotation": 0, "visible": true, "properties": [{"name": "coins", "type": "int", "value": 35}]}, 
 {"id": 20, "name": "", "type": "coin", "x": 1000.0, "y": 488.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 21, "name": "", "type": "coin", "x": 1000.0, "y": 424.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
 {"id": 22, "name": "", "type": "coin", "x": 232.0, "y": 424.0, "width": 16.0, "height": 16.0, "rotation": 0, "visible": true, "properties": []}, 
