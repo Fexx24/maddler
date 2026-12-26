@@ -118,13 +118,13 @@ function finish(c: Chapter) {
 function announce(at: 'next' | 'begin' | 'phase') {
   const d = sim.duel;
   if (!d) return;
-  const now = attackOf(d), t = ui.t.duel, note = t.notes[now.kind === 'answer' && now.heart ? 'heart' : now.kind === 'answer' && now.rounds > 1 ? 'twice' : now.kind];
+  const now = attackOf(d), t = ui.t.duel;
   if (at === 'phase') { // the new round starts with a pause of its own
-    if (now.kind === 'answer') void ui.voice(t.answer[d.step], { clip: `answer${d.step}`, sticky: true, note });
+    if (now.kind === 'answer') void ui.voice(t.answer[d.step], { clip: `answer${d.step}`, sticky: true });
     else { const clip = d.phase === 1 ? 'storm' : 'storm2'; void ui.voice(t[clip], { clip, sticky: true }); }
-  } else if (now.kind === 'ask' && at === 'next') { const n = questionOf(d); void ui.voice(t.ask[n], { clip: `ask${n}`, sticky: true, note: d.asked < 2 ? note : undefined }); }
-  else if (now.kind === 'answer' && at === 'next') void ui.voice(t.answer[d.step], { clip: `answer${d.step}`, sticky: true, note });
-  else if (at === 'begin' && now.kind !== 'ask' && now.kind !== 'answer') void ui.voice(t[now.kind], { clip: now.kind, sticky: true, note });
+  } else if (now.kind === 'ask' && at === 'next') { const n = questionOf(d); void ui.voice(t.ask[n], { clip: `ask${n}`, sticky: true }); }
+  else if (now.kind === 'answer' && at === 'next') void ui.voice(t.answer[d.step], { clip: `answer${d.step}`, sticky: true });
+  else if (at === 'begin' && now.kind !== 'ask' && now.kind !== 'answer') void ui.voice(t[now.kind], { clip: now.kind, sticky: true });
 }
 
 document.getElementById('prompt')!.addEventListener('click', interact);

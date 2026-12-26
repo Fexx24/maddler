@@ -135,10 +135,10 @@ export class UI {
   }
 
   /** Maddler speaking without stopping the game. */
-  voice(text: string, how: { clip?: string; sticky?: boolean; note?: string } = {}): Promise<number | undefined> {
+  voice(text: string, how: { clip?: string; sticky?: boolean } = {}): Promise<number | undefined> {
     const v = $('voice');
     clearTimeout(this.voiceTimer);
-    v.replaceChildren(text, ...(how.note ? [el('small', '', how.note)] : []));
+    v.textContent = text;
     v.classList.add('on');
     if (!settings.speech) sfx.voice();
     if (!how.sticky) this.voiceTimer = window.setTimeout(() => this.hush(), 3500 + text.length * 55);

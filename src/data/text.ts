@@ -1,6 +1,5 @@
 import type { SkinId } from './skins';
 import type { CardId } from './cards';
-import type { Attack } from '../core/duel';
 import type { Chapter } from './chapters';
 
 export type Lang = 'de' | 'en';
@@ -29,7 +28,7 @@ interface Texts {
   wrong: string;
   riddles: string[];
   /** The last fight. `ask` has the questions of the first phase, answered by ANSWERS in core/duel.ts, `answer` one line per round of the last. */
-  duel: Record<'ask' | 'answer', string[]> & Record<'heat' | 'wind' | 'flood' | 'hunt' | 'storm' | 'storm2' | 'lost', string> & { notes: Record<Attack['kind'] | 'twice' | 'heart', string> };
+  duel: Record<'ask' | 'answer', string[]> & Record<'heat' | 'wind' | 'flood' | 'hunt' | 'storm' | 'storm2' | 'lost', string>;
   /** What is told after a chapter. */
   endings: Record<Chapter['id'], string[]>;
   /** What Maddler himself says in them: chapter and page. */
@@ -214,12 +213,6 @@ const de: Texts = {
     storm: 'Genug gefragt. Jetzt antworte dem Sturm!', storm2: 'Du stehst noch? Dann alles noch einmal, und schlimmer!',
     answer: ['Nur noch die eine. Was ist Wasser, wenn es alles sein kann?', 'Noch einmal! Was ist es?', 'Sag es mir. Bitte.'],
     lost: 'Wieder keine Antwort. Diese Runde beginnt von vorn.',
-    notes: {
-      ask: 'Werde zur Antwort und berühre ihr Zeichen.', heat: 'Lösche als Wasser alle Feuer. Funken stecken sie wieder an: Fang sie ab.',
-      wind: 'Bleib als Eis in der Mitte und weich den Zapfen aus.', flood: 'Klettere hoch und steig als Dampf über die Flut.',
-      hunt: 'Das Zeichen auf dem Geist zeigt, welche Gestalt ihn besiegt.', answer: 'Berühre jedes Ringstück in seiner Gestalt. Das vertreibt auch die Schatten.',
-      twice: 'Füge den Ring zweimal zusammen.', heart: 'Füge den Ring zweimal zusammen. Dann steig zu seinem Herzen auf.',
-    },
   },
   endings: {
     ring: [
@@ -435,12 +428,6 @@ const en: Texts = {
     storm: 'Enough questions. Now answer the storm!', storm2: 'Still standing? Then all of it again, and worse!',
     answer: ['Only the one is left. What is water, if it can be everything?', 'Again! What is it?', 'Tell me. Please.'],
     lost: 'No answer again. This round begins anew.',
-    notes: {
-      ask: 'Become the answer and touch its sign.', heat: 'Put out all fires as water. Sparks light them again: catch them.',
-      wind: 'Stay in the middle as ice and dodge the icicles.', flood: 'Climb, then rise above the flood as steam.',
-      hunt: 'The sign on a ghost shows which form beats it.', answer: 'Touch each piece of the ring in its own form. That also drives the shades away.',
-      twice: 'Mend the ring twice.', heart: 'Mend the ring twice. Then rise to his heart.',
-    },
   },
   endings: {
     ring: [
