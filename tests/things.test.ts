@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { mend } from '../src/core/chapters';
 import { newProgress, deserialize, serialize } from '../src/core/progress';
-import { inView, shots } from '../src/core/reveal';
+import { captions, frames, inView, shots } from '../src/core/reveal';
+import { TEXT } from '../src/data/text';
 import { T, type Room } from '../src/core/room';
 import { Sim } from '../src/core/sim';
 import { HALF, TILE } from '../src/core/tuning';
@@ -248,6 +249,44 @@ it('the camera only moves for changes that are out of sight, and a phone has les
   expect([inView(look, 'gipfel', edge, false), inView(look, 'gipfel', edge, true)]).toEqual([true, false]);
   expect(inView(look, 'gipfel', at(door.x + 200, door.y - 200), false)).toBe(false);
   expect(inView(look, 'spiegel', mid, false)).toBe(false); // another room is never in sight
+});
+
+it('places side by side share one still picture, and each picture holds all it is about', () => {
+  const view = { w: 960, h: 540 }, take = (room: string, flag: string, done: string[] = [], nim?: [number, number]) => {
+    const s = new Sim(world, newProgress({ room, x: -4000, y: -4000 }));
+    done.forEach((f) => s.markDone(f));
+    const list = shots(world, s, flag, true), p = nim ? { room, x: nim[0] * TILE, y: nim[1] * TILE } : { room, x: -4000, y: -4000 };
+    return { list, film: frames(world, list, view, 84, p) };
+  };
+  // a door and the water beside it
+  for (const [room, flag] of [['pumpwerk', 'k'], ['becken', 's'], ['becken', 'u']]) {
+    const { list, film } = take(room, flag);
+    expect(list.length).toBeGreaterThan(1);
+    expect([room, flag, film.length, film[0].shots.length]).toEqual([room, flag, 1, list.length]);
+  }
+  const loose: string[] = [];
+  for (const r of world.rooms.values()) for (const o of r.objects) {
+    if (!['wheel', 'lens', 'plate', 'lever'].includes(o.type)) continue;
+    const flag = String(o.props.flag ?? o.name), { list, film } = take(r.id, flag, [], [o.x / TILE, o.y / TILE]);
+    if (new Set(film.map((f) => f.room)).size !== film.length || film.length !== new Set(list.map((s) => s.room)).size) loose.push(`${r.id}.${flag} rooms`);
+    for (const f of film) {
+      const q = world.get(f.room), w = view.w / f.zoom, h = view.h / f.zoom;
+      if (w > q.w + 1 || h > q.h + 1) loose.push(`${r.id}.${flag} too far away`);
+      const cx = Math.min(q.w - w / 2, Math.max(w / 2, f.x)), cy = Math.min(q.h - h / 2, Math.max(h / 2, f.y));
+      for (const s of f.shots) if (s.area.w <= 12 * TILE && s.area.h <= 8 * TILE && (s.area.x < cx - w / 2 || s.area.x + s.area.w > cx + w / 2 || s.area.y < cy - h / 2 || s.area.y + s.area.h > cy + h / 2)) loose.push(`${r.id}.${flag} cuts ${s.id}`);
+      if (!captions(f).length) loose.push(`${r.id}.${flag} silent`);
+      if (f.room !== r.id) for (const t of [TEXT.de, TEXT.en]) if (!t.places[f.room]) loose.push(`${f.room} has no name`);
+    }
+  }
+  expect([...new Set(loose)]).toEqual([]);
+});
+
+it('a door with several switches says how many are done', () => {
+  const s = new Sim(world, newProgress({ room: 'windkanal', x: -4000, y: -4000 }));
+  const said = (flag: string) => { s.markDone(flag); return captions(frames(world, shots(world, s, flag, true), { w: 960, h: 540 }, 84, { room: 'windkanal', x: 0, y: 0 }).find((f) => f.room === 'warte')!)[0]; };
+  expect(said('clouds:c1')).toEqual({ says: 'part', count: [1, 3] });
+  expect(said('clouds:c2')).toEqual({ says: 'part', count: [2, 3] });
+  expect(said('clouds:c3').says).toBe('open');
 });
 
 it('a closed door shuts a grate as well, and Nim is never locked out of the tank', () => {

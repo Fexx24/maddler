@@ -49,6 +49,11 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
 body:not(.touch):has(#prompt:not([hidden])) #toast { top: calc(var(--t) + 128px); }
 #voice.on, #toast.on { opacity: 1; }
 #voice.on { transform: translate(-50%, 0); }
+/* Below what the camera shows. The picture keeps its lower edge free for it. */
+#caption { position: fixed; left: 50%; bottom: calc(var(--b) + 6px); transform: translateX(-50%); width: max-content; max-width: min(640px, 100vw - 300px); margin: 0; text-align: center; text-wrap: balance;
+  font-size: clamp(17px, 2.3vw, 23px); line-height: 1.25; text-shadow: 0 0 12px var(--ink), 0 0 4px var(--ink), 0 1px 2px var(--ink); opacity: 0; transition: opacity .3s; pointer-events: none; }
+#caption.on { opacity: 1; }
+#caption small { display: block; font-size: .78em; font-style: italic; opacity: .85; }
 #prompt { position: fixed; left: 50%; top: calc(var(--t) + 76px); transform: translateX(-50%); min-height: 44px; padding: 6px 20px; font-size: 19px;
   background: var(--paper); color: var(--ink); border: 0; border-radius: 6px; }
 #prompt kbd { font: inherit; font-weight: 700; margin-right: 6px; }

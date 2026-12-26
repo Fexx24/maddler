@@ -526,6 +526,24 @@ function vignette(g: CanvasRenderingContext2D, w: number, h: number) {
   g.globalCompositeOperation = 'source-over';
 }
 
+/** Darkness over a whole room with soft windows in it, at an eighth of its size. */
+export const SHADE = 8;
+export function paintShade(w: number, h: number, windows: { x: number; y: number; w: number; h: number }[]): HTMLCanvasElement {
+  const [c, g] = canvas(w / SHADE, h / SHADE);
+  g.scale(1 / SHADE, 1 / SHADE);
+  g.fillStyle = '#070d1498';
+  g.fillRect(0, 0, w + SHADE, h + SHADE);
+  g.globalCompositeOperation = 'destination-out';
+  for (const b of windows) for (let i = 0; i < 9; i++) {
+    const e = 46 - i * 4.5;
+    g.fillStyle = i < 8 ? '#00000038' : '#000000';
+    g.beginPath();
+    g.roundRect(b.x - e, b.y - e, b.w + e * 2, b.h + e * 2, e + 6);
+    g.fill();
+  }
+  return c;
+}
+
 export function paintPuff(size: number, hard: boolean): HTMLCanvasElement {
   const [c, g] = canvas(size, size), r = size / 2, f = g.createRadialGradient(r, r, 0, r, r, r);
   f.addColorStop(0, '#ffffffff');

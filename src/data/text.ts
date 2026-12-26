@@ -1,6 +1,7 @@
 import type { SkinId } from './skins';
 import type { CardId } from './cards';
 import type { Chapter } from './chapters';
+import type { Says } from '../core/reveal';
 
 export type Lang = 'de' | 'en';
 
@@ -12,6 +13,10 @@ interface Texts {
     'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'skins' | 'pickSkin' | 'gotSkin' | 'moreLater' | 'allSold' | 'enter' | 'speech' | 'lives', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
   chapters: Record<Chapter['id'], [name: string, about: string]>;
+  /** What the camera shows after a switch. {n} and {m}: how much of it is done. */
+  looks: Record<Says, string>;
+  /** Names of the rooms that can change from afar. */
+  places: Record<string, string>;
   /** Per form: what it can do, what to watch out for. */
   guide: { title: string; forms: Record<'water' | 'ice' | 'steam', [can: string, but: string]>; skills: Record<'stomp' | 'jet' | 'ram' | 'hover', string>; free: string };
   steps: Record<'move' | 'jump' | 'ice' | 'steam' | 'well' | 'done', [keyboard: string, touch: string]>;
@@ -51,6 +56,15 @@ const de: Texts = {
     replay: 'Noch einmal erleben', replayNote: 'Karten, Fassungen und Gewänder behältst du. Die Münzen liegen wieder da.', skins: 'Gewänder', pickSkin: 'Nur fürs Auge. Nims Kräfte ändern sich nicht.', gotSkin: 'Neues Gewand', moreLater: 'Nach dem nächsten Kapitel bringt sie neue Ware mit.', allSold: 'Du hast alles, was sie je gefunden hat.', enter: 'Betreten',
   },
   forms: { water: 'Wasser', ice: 'Eis', steam: 'Dampf' },
+  looks: {
+    open: 'Die Tür ist offen', shut: 'Die Tür schließt sich', part: 'Die Tür wartet noch: {n} von {m}', thaw: 'Das Eis taut: {n} von {m}', thawed: 'Der See ist aufgetaut',
+    lift: 'Der Lift setzt sich in Bewegung', lever: 'Ein neuer Hebel ist da', rise: 'Das Wasser steigt', sink: 'Das Wasser sinkt', light: 'Sonnenlicht fällt herein', dark: 'Das Licht erlischt',
+    mirror: 'Ein Spiegel dreht sich', heat: 'Es wird heiß', cool: 'Die Hitze ist fort', cold: 'Es wird eisig', mild: 'Die Kälte ist fort', flow: 'Die Strömung setzt ein', still: 'Die Strömung ruht', wind: 'Der Wind dreht auf', calm: 'Der Wind legt sich',
+  },
+  places: {
+    strand: 'Am Strand', mole: 'An der Mole', hafen: 'Im Hafen', wrack: 'Im Wrack', riff: 'Am Riff', moraene: 'In der Moräne', see: 'Am gefrorenen See', spiegel: 'Im Spiegelsaal', kammer: 'In der Lichtkammer',
+    schmelze: 'In der Schmelzwasser-Halle', warte: 'In der Wolkenwarte', windkanal: 'Im Windkanal', lichtweg: 'Auf dem Lichtweg', kreuzweg: 'Am Kreuzweg', becken: 'Im Beckenraum',
+  },
   chapters: {
     ring: ['Der angehaltene Kreis', 'Nim erwacht in einer Welt, die mitten im Fließen stehen geblieben ist.'],
     sea: ['Das stehende Meer', 'Wellen, die nie brechen. Irgendwo darunter liegt eine Erinnerung.'],
@@ -270,6 +284,15 @@ const en: Texts = {
     replay: 'Live it again', replayNote: 'You keep cards, settings and guises. The coins lie there again.', skins: 'Guises', pickSkin: 'Only for the eye. Nim’s powers stay the same.', gotSkin: 'New guise', moreLater: 'After the next chapter she brings something new.', allSold: 'You own everything she ever found.', enter: 'Enter',
   },
   forms: { water: 'Water', ice: 'Ice', steam: 'Steam' },
+  looks: {
+    open: 'The door is open', shut: 'The door closes', part: 'The door still waits: {n} of {m}', thaw: 'The ice is melting: {n} of {m}', thawed: 'The lake has thawed',
+    lift: 'The lift starts moving', lever: 'A new lever has appeared', rise: 'The water rises', sink: 'The water falls', light: 'Sunlight shines in', dark: 'The light goes out',
+    mirror: 'A mirror turns', heat: 'It gets hot', cool: 'The heat is gone', cold: 'It gets freezing cold', mild: 'The cold is gone', flow: 'The current starts', still: 'The current rests', wind: 'The wind picks up', calm: 'The wind dies down',
+  },
+  places: {
+    strand: 'On the shore', mole: 'At the pier', hafen: 'In the harbour', wrack: 'In the wreck', riff: 'At the reef', moraene: 'In the moraine', see: 'At the frozen lake', spiegel: 'In the hall of mirrors', kammer: 'In the chamber of light',
+    schmelze: 'In the meltwater hall', warte: 'At the cloud watch', windkanal: 'In the wind tunnel', lichtweg: 'On the path of light', kreuzweg: 'At the crossroads', becken: 'In the room of pools',
+  },
   chapters: {
     ring: ['The Halted Circle', 'Nim wakes in a world that stopped in the middle of flowing.'],
     sea: ['The Standing Sea', 'Waves that never break. Somewhere below lies a memory.'],

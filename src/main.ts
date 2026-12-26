@@ -6,7 +6,7 @@ import { currentChapter, mend, replay } from './core/chapters';
 import { attackOf, questionOf } from './core/duel';
 import { CHAPTERS, type Chapter } from './data/chapters';
 import { gainSkin, newProgress, type Checkpoint } from './core/progress';
-import { inView, propped, shots, type Shot } from './core/reveal';
+import { captions, frames, inView, propped, shots, type Shot } from './core/reveal';
 import { Sim, type SimEvent } from './core/sim';
 import { HALF } from './core/tuning';
 import { themeOf } from './game/paint';
@@ -141,8 +141,8 @@ let grabbed = 0;
 // Phones close pages without asking: remember where the crates are.
 addEventListener('visibilitychange', () => { if (document.hidden && started && !ui.open) persist(); });
 
-/** What is still to be shown. It waits until no dialog is open and Maddler is silent. */
-let looks: Shot[] = [];
+/** What is still to be shown. It waits until no dialog is open and Maddler is silent, and a moment longer, so that switches side by side share one look. */
+let looks: Shot[] = [], flips = new Map<string, boolean>(), lookAt = 0;
 let saved = false;
 /** Shows what a switch changes: always if it lasts, otherwise only the first time. */
 function reveal(flag: string, lasting: boolean) {
@@ -151,25 +151,34 @@ function reveal(flag: string, lasting: boolean) {
   sim.markDone(known);
   // Lenses that share a door light up one after the other: one look is enough for all of them.
   if (!lasting && sim.of('lens').some((o) => o.name === flag)) for (const o of sim.of('lens')) if (o.props.time) sim.markDone(`${o.name}~`);
-  const key = sim.key(flag), found = shots(world, sim, flag, lasting);
-  looks = [...looks.filter((s) => s.key !== key), ...found];
+  const found = shots(world, sim, flag, lasting);
+  flips.set(sim.key(flag), sim.isOn(flag));
+  looks = [...looks.filter((s) => s.key !== sim.key(flag) && !found.some((q) => q.id === s.id)), ...found];
+  lookAt = performance.now() + 160;
+  scene.hold(flips);
   if (!lasting) return;
   persist();
   saved = true;
-  if (!found.length) { sfx.solved(); ui.toast(ui.t.ui.saved); saved = false; }
 }
 function showLooks() {
-  if (!looks.length || ui.open || ui.scene || !started) return;
-  const near = looks.filter((s) => inView(s, sim.room.id, scene.view, document.body.classList.contains('touch'))), list = looks.filter((s) => !near.includes(s));
+  if ((!looks.length && !saved && !flips.size) || ui.open || ui.scene || !started || performance.now() < lookAt) return;
+  const phone = document.body.classList.contains('touch'), nim = { room: sim.room.id, x: sim.player.x, y: sim.player.y };
+  const list = looks, changed = flips, near = new Set(list.filter((s) => inView(s, nim.room, scene.view, phone)));
+  // A door that still waits for other switches is shown once. After that a light that flies there is enough.
+  for (const s of list) if (s.says === 'part' && s.room === nim.room) { const id = `part${s.id}`; if (sim.isDone(id)) near.add(s); else sim.markDone(id); }
+  const away = list.filter((s) => !near.has(s)), film = frames(world, [...away, ...[...near].filter((s) => away.some((q) => q.room === s.room))], VIEW, phone ? 120 : 84, nim);
   looks = [];
-  scene.mark(near);
-  if (!list.length) { // everything happened before his eyes: the sound is enough
-    if (saved) { sfx.solved(near.some((s) => s.whole)); ui.toast(ui.t.ui.saved); }
+  flips = new Map();
+  scene.hold();
+  const filmed = new Set(film.flatMap((f) => f.shots));
+  scene.mark([...near].filter((s) => !filmed.has(s)));
+  if (!film.length) { // everything happened before his eyes: the sound is enough
+    if (saved) { sfx.solved(!list.length || list.some((s) => s.whole)); ui.toast(ui.t.ui.saved); }
     saved = false;
     return;
   }
   ui.stage(true);
-  scene.show(world, list, (whole) => sfx.solved(whole), () => { ui.stage(false); if (saved) ui.toast(ui.t.ui.saved); saved = false; });
+  scene.show(world, film, changed, (f) => ui.caption(f && captions(f), f && f.room !== nim.room ? f.room : undefined), (whole) => sfx.solved(whole), () => { ui.stage(false); if (saved) ui.toast(ui.t.ui.saved); saved = false; });
 }
 
 function onEvent(e: SimEvent) {
@@ -266,7 +275,7 @@ const hooks: Hooks = {
     setMusic({ theme: sim.room.theme, grip: started && (ui.speaking || riddles || sim.chase !== undefined) });
     showLooks();
     if (lesson === 0 && Math.abs(sim.player.vx) > 100) learn('move');
-    ui.hint(ui.open || ui.speaking ? undefined : LESSON[lesson]);
+    ui.hint(ui.open || ui.scene || ui.speaking ? undefined : LESSON[lesson]);
     const near = started && !ui.open && !ui.scene ? sim.nearby() : undefined;
     ui.hud(sim.progress.coins, sim.player.form, near && (near.type === 'shop' ? 'trade' : 'read'), sim.progress.abilities, sim.duel?.lives, sim.duel?.full);
   },

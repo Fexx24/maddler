@@ -2,6 +2,7 @@ import { buy, moreToCome, priceOf, slots, toggleCard, type Progress } from '../c
 import type { Form } from '../core/sim';
 import { chapterState, currentChapter, tally } from '../core/chapters';
 import type { World } from '../core/room';
+import type { Says } from '../core/reveal';
 import { CHAPTERS, type Chapter } from '../data/chapters';
 import { cardPicture, chapterPicture, formPicture, paperPicture, ringPicture, ringPiece, type Picture } from './art';
 import { CARDS, type CardId } from '../data/cards';
@@ -114,6 +115,17 @@ export class UI {
     clearTimeout(this.sceneTimer);
     $('skip').hidden = !on;
     document.body.classList.toggle('scene', on);
+  }
+
+  /** What the camera shows, in a few words, and where if it is another room. Nothing hides the line. */
+  caption(list?: { says: Says; count?: [number, number] }[], room?: string) {
+    const c = $('caption');
+    c.classList.toggle('on', !!list?.length);
+    if (!list?.length) return;
+    const line = document.createElement('span'), where = document.createElement('small');
+    line.textContent = list.map(({ says, count }) => this.t.looks[says].replace('{n}', String(count?.[0] ?? 0)).replace('{m}', String(count?.[1] ?? 0))).join(' · ');
+    where.textContent = (room && this.t.places[room]) ?? '';
+    c.replaceChildren(...(where.textContent ? [where] : []), line);
   }
 
   /** Maddler takes the stage. With a voice the scene lasts as long as he speaks, without one as long as reading takes. */
