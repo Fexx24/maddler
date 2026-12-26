@@ -17,7 +17,7 @@ const keyOf = (s: Sim, coarse = false) => {
   const p = s.player;
   let more = '';
   for (const k in s.timers) more += k + Math.round(s.timers[k] * 3);
-  for (const b of s.bodies.list) more += `,${Math.round(b.x / cell)}/${Math.round(b.y / cell)}/${Math.round(b.vx / 90)}/${Math.ceil(b.n * 3)}`;
+  for (const b of s.bodies.list) more += `,${Math.round(b.x / cell)}/${Math.round(b.y / cell)}/${Math.round(b.vx / 90)}/${Math.ceil(b.n * 3)}${b.goal ?? ''}`;
   for (const l of s.levels) more += `~${Math.round(l / 12)}`;
   if (s.period) more += `t${Math.floor((s.clock % s.period) / (STEP * HOLD * 2))}`;
   if (s.chase !== undefined) more += `c${s.chase >> 4}`;

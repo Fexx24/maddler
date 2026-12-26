@@ -24,6 +24,8 @@ export interface Progress {
   /** Where crates, blocks and the like were left: room -> object -> x, y, state. Only those that are not at their first place. */
   things: Readonly<Record<string, Readonly<Record<string, readonly number[]>>>>;
   checkpoint: Checkpoint;
+  /** The last well, while the checkpoint is a place where something was solved. */
+  well?: Checkpoint;
 }
 
 export const newProgress = (checkpoint: Checkpoint): Progress => ({
@@ -83,7 +85,7 @@ export function deserialize(raw: string | null): Progress | undefined {
     const known = (list: unknown): CardId[] => (Array.isArray(list) ? list.filter((c) => c in CARDS) : []);
     return {
       done: new Set(d.done), coins, sparks, cards: known(d.cards), equipped: known(d.equipped),
-      bought, abilities: d.abilities ?? [], finished: Array.isArray(d.finished) ? d.finished : [], phase: Number(d.phase) || 0, places: { ...d.places }, things: { ...d.things }, checkpoint: d.checkpoint,
+      bought, abilities: d.abilities ?? [], finished: Array.isArray(d.finished) ? d.finished : [], phase: Number(d.phase) || 0, places: { ...d.places }, things: { ...d.things }, checkpoint: d.checkpoint, well: d.well?.room ? d.well : undefined,
     };
   } catch {
     return undefined;

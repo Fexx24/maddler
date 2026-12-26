@@ -53,6 +53,7 @@ svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1
 .scene #menuButton, .paused #skip { visibility: hidden; }
 #toast { position: fixed; left: 50%; top: calc(var(--t) + 76px); margin: 0; transform: translateX(-50%); padding: 8px 18px; background: rgb(16 32 44 / .8); border-radius: 6px;
   font-size: 18px; opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; }
+body:not(.touch):has(#prompt:not([hidden])) #toast { top: calc(var(--t) + 128px); }
 #voice.on, #toast.on { opacity: 1; }
 #voice.on { transform: translate(-50%, 0); }
 #prompt { position: fixed; left: 50%; top: calc(var(--t) + 76px); transform: translateX(-50%); min-height: 44px; padding: 6px 20px; font-size: 19px;

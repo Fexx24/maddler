@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 import { newProgress, deserialize, serialize } from '../src/core/progress';
+import { revealed } from '../src/core/reveal';
+import { T, type Room } from '../src/core/room';
 import { Sim } from '../src/core/sim';
 import { HALF, TILE } from '../src/core/tuning';
 import { bareWorld } from './helpers';
@@ -126,4 +128,73 @@ it('floating crates are pulled along at the surface, and holding down dives', ()
   run(s, { down: true }, 90);
   expect(s.player.grip).toBe(-1);
   expect(s.player.y - b.y).toBeGreaterThan(20); // down to the ledge below
+});
+
+/** A room with something already lying on the plate of its lift, as after coming back. */
+function lifted(room: string, plate: string, x: number, y: number) {
+  const s = new Sim(world, newProgress({ room, x: x * TILE, y: y * TILE - HALF })), o = s.of('plate').find((q) => q.name === plate)!;
+  const b = s.bodies.list.find((q) => q.kind === (room === 'rutsche' ? 'stone' : 'crate'))!;
+  Object.assign(b, { x: o.x + o.w / 2, y: o.y + o.h - b.hh });
+  s.keep();
+  s.respawn();
+  return { s, lift: s.bodies.list.find((q) => q.kind === 'lift' && q.o.props.needs === plate)! };
+}
+
+it.each([['rutsche', 'h', 23.5, 16, 33.5], ['leuchtturm', 'p', 22, 19, 25.5]] as const)('the lift in %s can be used from both ends although something lies on its plate', (room, plate, x, y, lx) => {
+  const { s, lift } = lifted(room, plate, x, y), rise = Math.abs(Number(lift.o.props.dy)) * TILE;
+  run(s, {}, 700);
+  expect(lift.n).toBe(0); // waits below, because Nim is below
+  const ride = (from: number, to: number) => {
+    Object.assign(s.player, { x: lx * TILE, y: lift.y - lift.hh - HALF, vx: 0, vy: 0, form: 'water' });
+    const start = s.player.y;
+    run(s, {}, 700);
+    expect(lift.n).toBe(to);
+    expect(s.player.y - start).toBeCloseTo((to - from) * -rise, 0);
+  };
+  ride(0, 1);
+  Object.assign(s.player, { x: x * TILE, y: y * TILE - HALF }); // down some other way
+  run(s, {}, 700);
+  expect(lift.n).toBe(0);
+  ride(0, 1);
+  Object.assign(s.player, { x: x * TILE, y: y * TILE - HALF });
+  run(s, {}, 100);
+  expect(lift.n).toBeLessThan(1);
+});
+
+it('solving something for good saves the place, and back to the well still leads to the well', () => {
+  const s = new Sim(world, newProgress({ room: 'gipfel', x: 33.5 * TILE, y: 11 * TILE - HALF })), wheel = s.of('wheel')[0];
+  const well = s.progress.checkpoint;
+  Object.assign(s.player, { x: 11 * TILE, y: 11 * TILE - HALF, vx: 0, vy: 0 });
+  run(s, {}, 20);
+  Object.assign(s.player, { x: wheel.x + 16, y: wheel.y + 16 });
+  s.events = [];
+  run(s, {}, 1);
+  expect(s.events).toContainEqual({ type: 'solved', flag: 'glacier:sun' });
+  expect(s.progress.checkpoint).not.toEqual(well);
+  expect(deserialize(serialize(s.progress))!.well).toEqual(well);
+  s.reset();
+  expect(s.progress.checkpoint).toEqual(well);
+});
+
+it('every switch that lasts shows what it has changed', () => {
+  const silent: string[] = [];
+  for (const room of world.rooms.values()) for (const o of room.objects) {
+    if (!['wheel', 'lens', 'plate'].includes(o.type) || o.props.time || o.props.hold || (o.type === 'lens' && !o.props.keep)) continue;
+    const s = new Sim(world, newProgress({ room: room.id, x: -4000, y: -4000 }));
+    if (!revealed(world, s, o.name).length) silent.push(`${room.id}.${o.name}`);
+  }
+  expect(silent).toEqual([]);
+});
+
+it('a barred way up or down can be seen from both rooms', () => {
+  const hidden: string[] = [];
+  const gate = (r: Room, x: number, y: number) => r.objects.find((o) => ['door', 'lake'].includes(o.type) && String(o.props.needs).includes(':') && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
+  for (const r of world.rooms.values()) for (let x = 16; x < r.w; x += TILE) for (const [y, dy] of [[16, -1], [r.h - 16, 1]]) {
+    if (r.tiles[Math.floor(y / TILE) * r.cols + Math.floor(x / TILE)] === T.solid || [0, 1, 2, 3].some((d) => gate(r, x, y - dy * d * TILE))) continue;
+    const n = world.at(r.wx + x, r.wy + y + dy * TILE);
+    if (!n) continue;
+    // the room below the lake cannot be reached before the ice is gone
+    for (let d = 1; d < 4; d++) if (gate(n, r.wx + x - n.wx, r.wy + y + dy * d * TILE - n.wy) && r.id !== 'tiefeis') { hidden.push(`${r.id} -> ${n.id}`); break; }
+  }
+  expect([...new Set(hidden)]).toEqual([]);
 });

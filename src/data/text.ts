@@ -7,7 +7,7 @@ export type Lang = 'de' | 'en';
 interface Texts {
   ui: Record<
     'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'goBack' | 'sound' | 'music' | 'on' | 'off' |
-    'language' | 'coins' | 'chests' | 'of' | 'slots' | 'noCards' | 'worn' | 'full' | 'pick' | 'hidden' | 'soldOut' | 'toWell' | 'pull' | 'thingsBack' | 'menu' | 'read' | 'trade' |
+    'language' | 'coins' | 'chests' | 'of' | 'slots' | 'noCards' | 'worn' | 'full' | 'pick' | 'hidden' | 'soldOut' | 'toWell' | 'pull' | 'thingsBack' | 'saved' | 'menu' | 'read' | 'trade' |
     'gotCard' | 'gotCoins' | 'gotSpark' | 'gotAbility' | 'skip' | 'rotate' | 'settings' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' |
     'sparks' | 'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'enter' | 'speech' | 'lives', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
@@ -40,7 +40,7 @@ const de: Texts = {
     cards: 'Karten', shop: 'Die Sammlerin', close: 'Schließen', skip: 'Überspringen', next: 'Weiter', back: 'Weiterspielen', goBack: 'Zurück',
     sound: 'Ton', music: 'Musik', speech: 'Maddlers Stimme', lives: 'Leben', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', chests: 'Truhen', of: 'von', slots: 'Fassungen belegt',
     noCards: 'Noch keine Karten. Sie liegen in Truhen, und die Sammlerin im Markt verkauft auch welche.',
-    worn: 'Getragen', full: 'Alle Fassungen sind belegt. Leg zuerst eine Karte ab.', pick: 'Wähle eine Karte, um sie zu tragen oder abzulegen.', hidden: 'Noch nicht gefunden', soldOut: 'Ausverkauft', toWell: 'Zurück zur Quelle', pull: 'Klemmt? Runter hält fest, dann zieh sie weg.', thingsBack: 'In diesem Raum liegt alles wieder am Anfang.',
+    worn: 'Getragen', full: 'Alle Fassungen sind belegt. Leg zuerst eine Karte ab.', pick: 'Wähle eine Karte, um sie zu tragen oder abzulegen.', hidden: 'Noch nicht gefunden', soldOut: 'Ausverkauft', toWell: 'Zurück zur Quelle', pull: 'Klemmt? Runter hält fest, dann zieh sie weg.', thingsBack: 'In diesem Raum liegt alles wieder am Anfang.', saved: 'Zwischengespeichert',
     menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotSpark: 'Neuer Funke', gotAbility: 'Neue Fähigkeit',
     rotate: 'Dreh dein Gerät ins Querformat.', controls: 'Steuerung',
     keys: 'A/D oder Pfeile: bewegen · Leertaste: springen · 1/2/3: Wasser/Eis/Dampf · noch einmal: Fähigkeit der Gestalt · S: tauchen, stampfen · E: lesen, handeln · R: zurück zur Quelle · Esc: Menü',
@@ -254,7 +254,7 @@ const en: Texts = {
     cards: 'Cards', shop: 'The Collector', close: 'Close', skip: 'Skip', next: 'Next', back: 'Continue', goBack: 'Back',
     sound: 'Sound', music: 'Music', speech: 'Maddler’s voice', lives: 'Lives', on: 'on', off: 'off', language: 'Language', coins: 'Coins', chests: 'Chests', of: 'of', slots: 'sockets filled',
     noCards: 'No cards yet. Look for chests, or ask the Collector at the market.',
-    worn: 'Worn', full: 'All sockets are filled. Take a card off first.', pick: 'Choose a card to wear it or take it off.', hidden: 'Not found yet', soldOut: 'Sold out', toWell: 'Back to the well', pull: 'Stuck? Down takes hold, then pull it away.', thingsBack: 'Everything in that room is back in its first place.',
+    worn: 'Worn', full: 'All sockets are filled. Take a card off first.', pick: 'Choose a card to wear it or take it off.', hidden: 'Not found yet', soldOut: 'Sold out', toWell: 'Back to the well', pull: 'Stuck? Down takes hold, then pull it away.', thingsBack: 'Everything in that room is back in its first place.', saved: 'Progress saved',
     menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotSpark: 'New spark', gotAbility: 'New ability',
     rotate: 'Turn your device sideways.', controls: 'Controls',
     keys: 'A/D or arrows: move · Space: jump · 1/2/3: water/ice/steam · again: ability of the form · S: dive, slam · E: read, trade · R: back to the well · Esc: menu',

@@ -27,7 +27,7 @@ export async function main([id, seconds = '15', budget = '55']: string[]) {
   let steps = 0, fresh = 0, last = sim.room.id, room = last;
   for (const text of ROUTES[id].goals) {
     const goal = parseGoal(text), from = sim.snapshot(), kept = old[out.length];
-    let path = kept?.[0] === text && !fresh ? decode(kept[1]) : undefined;
+    let path = kept?.[0] === text ? decode(kept[1]) : undefined;
     if (path && !replay(sim, path, goal.done)) path = undefined;
     if (!path) {
       if ((performance.now() - t0) / 1000 > Number(budget) - Number(seconds)) { console.log(`time is up before ${text}, run again`); break; }

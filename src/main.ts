@@ -6,6 +6,7 @@ import { currentChapter, replay } from './core/chapters';
 import { attackOf } from './core/duel';
 import { CHAPTERS, type Chapter } from './data/chapters';
 import { newProgress, type Checkpoint } from './core/progress';
+import { propped, revealed, type Shot } from './core/reveal';
 import { Sim, type SimEvent } from './core/sim';
 import { HALF } from './core/tuning';
 import { themeOf } from './game/paint';
@@ -78,6 +79,7 @@ function enterChapter(c: Chapter, again: boolean) {
   p.places = { ...p.places, [here]: p.checkpoint };
   if (again) replay(p, world, c, startPoint(c));
   else p.checkpoint = p.places[c.id] ?? startPoint(c);
+  p.well = undefined;
   sim.respawn();
   sim.events = [];
   ui.hush();
@@ -136,6 +138,21 @@ let grabbed = 0;
 // Phones close pages without asking: remember where the crates are.
 addEventListener('visibilitychange', () => { if (document.hidden && started && !ui.open) persist(); });
 
+/** What is still to be shown. It waits until no dialog is open and Maddler is silent. */
+let looks: Shot[] = [];
+function solved(shots: Shot[]) {
+  looks.push(...shots);
+  persist();
+  if (!shots.length) { sfx.solved(); ui.toast(ui.t.ui.saved); }
+}
+function showLooks() {
+  if (!looks.length || ui.open || ui.scene || !started) return;
+  const shots = looks;
+  looks = [];
+  ui.stage(true);
+  scene.show(world, shots, (whole) => sfx.solved(whole), () => { ui.stage(false); ui.toast(ui.t.ui.saved); });
+}
+
 function onEvent(e: SimEvent) {
   const t = ui.t;
   if (e.type === 'grab') grabbed++;
@@ -152,6 +169,12 @@ function onEvent(e: SimEvent) {
     case 'well': sfx.well(); break;
     case 'jet': case 'ram': case 'hover': case 'kick': case 'grab': case 'bump': case 'thud': case 'soak': case 'squeeze': case 'melt': case 'burn': case 'lever': case 'guard': case 'zap': sfx[e.type](); break;
     case 'voice': ui.speech(t.voices[e.key], e.key); break;
+    case 'solved': solved(revealed(world, sim, e.flag)); break;
+    case 'opened': {
+      const shot = propped(sim, e.id), seen = `seen${e.id}`;
+      if (shot && !sim.isDone(seen)) { sim.markDone(seen); solved([shot]); }
+      break;
+    }
     case 'stuck': if (grabbed < 3) ui.toast(t.ui.pull); break;
     case 'chase': sfx.wave(); sfx.thud(); break;
     case 'wrong': void ui.voice(t.wrong, { clip: 'wrong', sticky: true }); break;
@@ -209,13 +232,15 @@ const hooks: Hooks = {
   event: onEvent,
   speaking: () => ui.speaking,
   loudness,
-  scene: () => ui.scene,
+  scene: () => ui.scene && !scene.showing,
+  watching: () => ui.scene,
   frame: () => {
     controls.pollGamepad();
     if (ui.scene) controls.drop();
     document.body.classList.toggle('gripping', sim.player.grip >= 0);
     const riddles = !!sim.duel || (sim.boss.index >= 0 && !sim.isDone('boss'));
     setMusic({ theme: sim.room.theme, grip: started && (ui.speaking || riddles || sim.chase !== undefined) });
+    showLooks();
     if (lesson === 0 && Math.abs(sim.player.vx) > 100) learn('move');
     ui.hint(ui.open || ui.speaking ? undefined : LESSON[lesson]);
     const near = started && !ui.open && !ui.scene ? sim.nearby() : undefined;

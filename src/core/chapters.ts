@@ -36,4 +36,5 @@ export function replay(p: Progress, world: World, c: Chapter, start: Checkpoint)
   p.things = Object.fromEntries(Object.entries(p.things).filter(([room]) => !c.rooms.includes(room)));
   if (c.id === 'question') p.phase = 0;
   p.checkpoint = start;
+  p.well = undefined;
 }

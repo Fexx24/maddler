@@ -115,7 +115,8 @@ export class UI {
   private sceneStart = 0;
   /** True while Maddler has the stage: the game stands still until he is done or the player skips. */
   get scene() { return !$('skip').hidden; }
-  private stage(on: boolean) {
+  stage(on: boolean) {
+    this.sceneStart = performance.now();
     clearTimeout(this.sceneTimer);
     $('skip').hidden = !on;
     document.body.classList.toggle('scene', on);
@@ -124,7 +125,6 @@ export class UI {
   /** Maddler takes the stage. With a voice the scene lasts as long as he speaks, without one as long as reading takes. */
   speech(text: string, clip: string) {
     const length = this.voice(text, { clip, sticky: true });
-    this.sceneStart = performance.now();
     this.stage(true);
     this.sceneTimer = window.setTimeout(() => this.hush(), 2200 + text.length * 50);
     void length.then((s) => {

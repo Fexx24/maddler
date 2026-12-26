@@ -21,7 +21,7 @@ r.voice('ice2', 3, 13, 1, 3)
 r.air(0, 13, 44, 3).air(2, 4, 40, 9).air(4, 0, 4, 4).lake(DOUBTS, 12, 16, 22, 4).air(12, 16, 22, 4).pool(21, 20, 4, 2)
 r.air(37, 16, 3, 6).rock(39, 21, 1, 1).rock(37, 19, 1, 1).rock(39, 17, 1, 1)
 r.well(2, 15).shop(9, 15).tablet('lake', 6, 15).rock(33, 14, 2, 1).rock(37, 12, 2, 1).rock(31, 10, 3, 1).rock(20, 10, 4, 1).rock(11, 9, 3, 1).rock(6, 7, 3, 1).rock(2, 5, 2, 1).rock(6, 3, 2, 1).rock(4, 1, 1, 1)
-r.chest(12, 8, card='crampons').coins((21, 9), (22, 9), (32, 9), (22, 18), (23, 18))
+r.door('glacier:hatch', 4, 0, 1, 4).chest(12, 8, card='crampons').coins((21, 9), (22, 9), (32, 9), (22, 18), (23, 18))
 
 # Heat melts the blocks. The wheels stop it for a few breaths. With the ram the walls become a tunnel.
 r = Room('stollen', 84, 300, 40, 20, 'cave')

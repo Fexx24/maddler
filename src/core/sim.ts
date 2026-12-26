@@ -32,6 +32,8 @@ export interface Player {
   grip: number; gripped: number;
   /** Seconds of pushing against something that cannot move. */
   stuck: number;
+  /** The last place in this room where Nim stood on firm ground, out of reach of everything. */
+  safe?: { x: number; y: number };
 }
 
 export type SimEvent =
@@ -48,6 +50,9 @@ export type SimEvent =
   | { type: 'wrong' }
   | { type: 'chase' }
   | { type: 'stuck' }
+  /** Something was switched on for good. */
+  | { type: 'solved'; flag: string }
+  | { type: 'opened'; id: number }
   | { type: 'duel'; what: DuelEvent }
   | { type: 'won' };
 
@@ -170,7 +175,7 @@ export class Sim {
     }
     this.updateDoors(true);
     this.levels = this.of('tide').map((o) => this.levelOf(o));
-    for (const b of this.bodies.list) if (b.kind === 'lift' && this.holds(String(b.o.props.needs ?? ''))) { b.n = 1; b.x += Number(b.o.props.dx ?? 0) * TILE; b.y += Number(b.o.props.dy ?? 0) * TILE; }
+    for (const b of this.bodies.list) if (b.kind === 'lift' && !this.bodies.called(b) && this.holds(String(b.o.props.needs ?? ''))) { b.n = 1; b.x += Number(b.o.props.dx ?? 0) * TILE; b.y += Number(b.o.props.dy ?? 0) * TILE; }
     this.bodies.settle();
   }
 
@@ -186,6 +191,8 @@ export class Sim {
     const { [this.room.id]: _, ...others } = this.progress.things;
     this.bodies.list = [];
     this.progress.things = others;
+    if (this.progress.well) this.progress.checkpoint = this.progress.well;
+    this.progress.well = undefined;
     this.die();
   }
 
@@ -213,6 +220,7 @@ export class Sim {
       const closed = new Set(this.closed);
       for (const t of d.tiles) open ? closed.delete(t) : closed.add(t);
       this.closed = closed;
+      if (!silent && open) this.events.push({ type: 'opened', id: d.obj.id });
       if (!silent) this.events.push({ type: 'door', x: d.obj.x + d.obj.w / 2, y: d.obj.y + d.obj.h / 2 });
     }
   }
@@ -483,6 +491,7 @@ export class Sim {
     this.moveX();
     if (p.grip >= 0) this.bodies.drag();
     this.moveY();
+    if (p.grounded && p.form !== 'steam' && !p.inPool && this.isSafe()) p.safe = { x: p.x, y: p.y };
     this.touchObjects();
     if (this.player !== p) return; // respawned
 
@@ -741,6 +750,7 @@ export class Sim {
             this.events.push({ type: 'well', x, y });
           p.energy = this.maxEnergy;
           p.guard = this.stats.guard > 0;
+          this.progress.well = undefined;
           this.progress.checkpoint = { room: this.room.id, x, y };
           break;
         }
@@ -812,7 +822,13 @@ export class Sim {
     const time = hold ? 0.2 : Number(o.props.time ?? 0);
     if (!this.isOn(o.name)) this.events.push({ type: 'switch', x: o.x + o.w / 2, y: o.y + o.h / 2 });
     if (time > 0) this.timers[o.name] = time;
-    else if (!this.isDone(o.name)) this.markDone(o.name);
+    else if (!this.isDone(o.name)) {
+      this.markDone(o.name);
+      this.events.push({ type: 'solved', flag: o.name });
+      // From now on Nim starts here. "Back to the well" still leads to the well.
+      const p = this.progress, at = this.player.safe;
+      if (at) { p.well ??= p.checkpoint; p.checkpoint = { room: this.room.id, ...at }; }
+    }
   }
 
   /** Switches something on or off for good, in this room or in a whole chapter. */
@@ -820,6 +836,36 @@ export class Sim {
     const done = new Set(this.progress.done), k = this.key(flag);
     if (!done.delete(k)) done.add(k);
     this.progress.done = done;
+  }
+
+  /** Does something lie on this plate? */
+  weighted(o: RoomObject) { return this.bodies.hits(o, onPlate); }
+
+  /** Firm rock below, nothing dangerous or moving nearby: a good place to begin again. */
+  private isSafe() {
+    const p = this.player, below = Math.floor((p.y + HALF + 2) / TILE);
+    for (const dx of [-HALF, HALF]) {
+      const tx = Math.floor((p.x + dx) / TILE);
+      if (this.tile(tx, below) !== T.solid || this.isGateAt(tx, below) || this.tile(tx, below - 1) !== T.empty) return false;
+    }
+    if (this.chase !== undefined || this.duel || p.x < HALF || p.x > this.room.w - HALF) return false;
+    for (const type of ['bolt', 'fire', 'zone', 'door', 'lake', 'wind']) for (const o of this.of(type)) if (this.overlaps(o, -20)) return false;
+    for (const o of this.of('drifter')) {
+      const dx = Number(o.props.dx ?? 0) * TILE, dy = Number(o.props.dy ?? 0) * TILE, x = o.x + o.w / 2, y = o.y + o.h / 2, r = 44;
+      if (p.x > Math.min(x, x + dx) - r && p.x < Math.max(x, x + dx) + r && p.y > Math.min(y, y + dy) - r && p.y < Math.max(y, y + dy) + r) return false;
+    }
+    return true;
+  }
+
+  /** Lets a room go on without Nim, for a look at something that has changed. */
+  watch() {
+    this.clock += STEP;
+    this.updateTides();
+    if (this.bodies.list.length) this.bodies.step();
+    this.shine();
+    for (const o of this.of('plate')) if (o.props.hold && this.weighted(o)) this.timers[o.name] = 0.2;
+    this.updateDoors();
+    this.events = [];
   }
 
   strikes(o: RoomObject) { return (this.clock + Number(o.props.offset ?? 0)) % Number(o.props.period) < Number(o.props.on ?? 0.6); }
@@ -877,6 +923,7 @@ export class Sim {
     if (!next) return this.die();
     p.lever = 0;
     p.grip = -1;
+    p.safe = undefined;
     this.keep();
     this.enter(next);
     p.x = wx - next.wx;

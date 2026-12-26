@@ -16,7 +16,7 @@ r.coins((13, 14), (19, 12), (25, 10), (27, 6), (31, 5)).tablet('pipe', 32, 11).w
 r = Room('warte', 40, 490, 36, 34, 'sky')
 r.voice('cloud2', 3, 19, 1, 3)
 r.air(1, 3, 34, 19).air(0, 19, 1, 3).air(35, 19, 1, 3).air(13, 22, 11, 10).air(24, 29, 12, 3).air(0, 5, 1, 3).air(35, 5, 1, 3).rock(0, 8, 7, 1).rock(29, 8, 7, 1)
-r.lever('clouds:wind', 7, 19).well(2, 21).shop(5, 21).tablet('wind', 9, 21).pool(11, 22, 2, 12)
+r.lever('clouds:wind', 7, 19).well(2, 21).shop(5, 21).tablet('wind', 9, 21).pool(11, 22, 2, 12).door('clouds:rain', 11, 33, 1, 2)
 r.rock(13, 30, 2, 2).rock(16, 28, 2, 1).rock(13, 26, 2, 1).rock(16, 24, 2, 1)
 r.cloud(13, 20, 2).cloud(10, 18, 2).cloud(13, 16, 2).cloud(10, 14, 2).cloud(13, 12, 2).rock(16, 10, 3, 1)
 r.wind(1, 3, 15, 8, -260, 0, when=WEST).wind(19, 3, 16, 8, -260, 0, when=WEST).wind(1, 3, 15, 8, 260, 0, when=EAST).wind(19, 3, 16, 8, 260, 0, when=EAST)

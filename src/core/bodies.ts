@@ -22,6 +22,8 @@ export interface Body {
   pushed: number;
   /** lift: 0..1 along its way. sponge: 1 = wet. Others: seconds until a destroyed one returns, 0 = present. */
   n: number;
+  /** A lift worked by a plate: the end it is going to, and whether Nim rides on it. */
+  goal?: number; ridden?: boolean;
 }
 
 /** Half size of everything that can be pushed. Blocks and stones are a full tile high, so they can fill pits. */
@@ -156,9 +158,26 @@ export class Bodies {
     }
   }
 
+  /** Lifts with something on their plate would otherwise stay up for good. They come to Nim and take him to the other end. */
+  called(b: Body) {
+    const needs = String(b.o.props.needs ?? '').split(',');
+    return this.sim.of('plate').some((o) => o.props.hold && needs.includes(o.name));
+  }
+  private goalOf(b: Body) {
+    const p = this.sim.player, top = b.o.y + Math.min(0, Number(b.o.props.dy ?? 0)) * TILE;
+    if (this.carries(b)) {
+      if (!b.ridden) b.goal = b.n > 0.5 ? 0 : 1;
+      b.ridden = true;
+    } else if (!(b.ridden && p.y < b.y && cols(b, b.hw, p, HALF + 6))) { // a hop on the lift does not turn it round
+      b.ridden = false;
+      b.goal = Math.abs(p.y - top) < 2.5 * TILE ? 1 : 0;
+    }
+    return b.goal ?? 0;
+  }
+
   private stepLift(b: Body) {
     const { dx = 0, dy = 0, speed = 60, needs = '' } = b.o.props, X = Number(dx) * TILE, Y = Number(dy) * TILE;
-    const to = this.sim.holds(String(needs)) ? 1 : 0;
+    const on = this.sim.holds(String(needs)), to = !on ? 0 : this.called(b) ? this.goalOf(b) : 1;
     if (b.n === to) return;
     const length = Math.abs(X) + Math.abs(Y), k = Math.min(Math.abs(to - b.n), (Number(speed) * STEP) / length) * Math.sign(to - b.n);
     const mx = X * k, my = Y * k;
