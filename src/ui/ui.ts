@@ -213,7 +213,7 @@ export class UI {
   }
 
   moveFocus(dir: number) {
-    const all = [...this.panel.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+    const all = [...this.panel.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')].filter((b) => getComputedStyle(b).visibility !== 'hidden');
     all[(all.indexOf(document.activeElement as HTMLButtonElement) + dir + all.length) % all.length]?.focus();
   }
   confirm() { if (document.activeElement instanceof HTMLButtonElement) document.activeElement.click(); }
@@ -417,11 +417,18 @@ export class UI {
     this.page('deck', u.skins, [list, ...this.hidden(Object.keys(SKINS).length - own.length)], () => this.menu(p, this.act!), [el('p', 'say', u.pickSkin)]);
   }
 
-  /** Maddler's ring: one station per chapter, every finished one closes a part of the circle. */
+  /**
+   * Maddler's ring: one station per chapter, every finished one closes a part of the circle.
+   * The words of all chapters lie on top of each other and only the chosen ones show. So the page is always as big as the longest needs and nothing moves.
+   */
   chapters(p: Progress, chosen = currentChapter(p), act = this.act!, back: () => void = () => this.menu(p, act)) {
     this.act = act;
-    const u = this.t.ui, states = CHAPTERS.map((_, i) => chapterState(p, i)), here = currentChapter(p);
-    const ring = el('div', 'ring');
+    const u = this.t.ui, states = CHAPTERS.map((_, i) => chapterState(p, i));
+    const ring = el('div', 'ring'), infos = el('div', 'infos'), places: HTMLElement[] = [];
+    const choose = (n: number) => {
+      places.forEach((b, i) => b.setAttribute('aria-pressed', String(i === n)));
+      [...infos.children].forEach((e, i) => e.classList.toggle('on', i === n));
+    };
     ring.append(ringPicture(states.map((s) => s === 'finished')));
     CHAPTERS.forEach((c, i) => {
       const a = (i / CHAPTERS.length) * Math.PI * 2 - Math.PI / 2, b = el('button', `place ${states[i]}`);
@@ -429,13 +436,21 @@ export class UI {
       b.style.top = `${50 + Math.sin(a) * 37.6}%`;
       b.append(chapterPicture(c));
       b.setAttribute('aria-label', `${u.chapter} ${i + 1}: ${this.t.chapters[c.id][0]}`);
-      b.setAttribute('aria-pressed', String(i === chosen));
-      b.addEventListener('click', () => { this.chapters(p, i, act, back); });
+      b.addEventListener('click', () => choose(i));
       if (i === chosen) b.dataset.focus = '';
       ring.append(b);
+      places.push(b);
+      infos.append(this.chapter(p, i, act));
     });
+    choose(chosen);
+    const both = el('div', 'atlas');
+    both.append(ring, infos);
+    this.page('chapters', u.chapters, [both], back);
+  }
 
-    const c = CHAPTERS[chosen], state = states[chosen], [name, about] = this.t.chapters[c.id], info = el('div', 'info');
+  /** What there is to say about one chapter. */
+  private chapter(p: Progress, chosen: number, act: MenuActions) {
+    const u = this.t.ui, here = currentChapter(p), c = CHAPTERS[chosen], state = chapterState(p, chosen), [name, about] = this.t.chapters[c.id], info = el('div', 'info');
     const status = state === 'finished' ? u.finished : state === 'locked' ? u.locked : state === 'soon' ? u.soon : chosen === here ? u.here : '';
     info.append(el('p', 'number', `${u.chapter} ${chosen + 1}`), el('h3', '', name), el('p', 'about', about));
     if (c.rooms.length) {
@@ -450,9 +465,7 @@ export class UI {
       info.append(row);
       if (state === 'finished') info.append(el('p', 'note', u.replayNote));
     }
-    const both = el('div', 'atlas');
-    both.append(ring, info);
-    this.page('chapters', u.chapters, [both], back);
+    return info;
   }
 
   shop(p: Progress, changed: () => void) {
