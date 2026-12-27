@@ -1,4 +1,4 @@
-// node pack.cjs win32 x64: a folder with the finished program in desktop/out
+// node pack.cjs win32 x64 (or darwin arm64, darwin x64): a folder with the finished program in desktop/out
 const path = require('node:path');
 const fs = require('node:fs');
 (async () => {

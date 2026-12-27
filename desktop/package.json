@@ -9,6 +9,7 @@
   "scripts": {
     "game": "cd .. && npm run build && node desktop/copy.cjs",
     "start": "electron .",
+    "mac": "npm run game && node pack.cjs darwin arm64 && node pack.cjs darwin x64",
     "windows": "npm run game && node pack.cjs win32 x64"
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
 // The game as a program for computers: a window, files for the saves and nothing from the internet.
-const { app, BrowserWindow, ipcMain, net, protocol, screen, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, net, protocol, screen, session, shell } = require('electron');
 const { pathToFileURL } = require('node:url');
 const fs = require('node:fs'), path = require('node:path');
 
@@ -51,7 +51,9 @@ else {
       icon: path.join(GAME, 'icon-512.png'),
       webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, devTools: !app.isPackaged },
     });
-    win.removeMenu();
+    // A Mac always shows a menu bar: the usual entries, among them the ones to quit and to hide.
+    if (process.platform === 'darwin') Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'windowMenu' }]));
+    else win.removeMenu();
     win.once('ready-to-show', () => win.show());
     for (const e of ['enter-full-screen', 'leave-full-screen']) win.on(e, () => win.webContents.send('filled'));
     win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(HOME)) e.preventDefault(); });

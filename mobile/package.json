@@ -4,11 +4,13 @@
   "private": true,
   "scripts": {
     "game": "cd .. && npm run build && cd mobile && cap sync",
+    "ios": "npm run game && open ios/App/App.xcodeproj",
     "android": "npm run game && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
-    "@capacitor/core": "^9.2.1"
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1"
