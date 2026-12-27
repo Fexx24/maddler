@@ -78,8 +78,9 @@ function lids(g: G, x: number, y: number) {
 // --- cards -------------------------------------------------------------------
 
 export type Picture = CardId | 'slot' | 'back' | `skin ${SkinId}`;
-/** Size of a card in CSS pixels. Painted at twice that. */
-export const CARD = { w: 148, h: 212 };
+/** Size of a card in its own units, the same as in style.css. Painted at SHARP times that. */
+export const CARD = { w: 148, h: 224 };
+const SHARP = 3;
 const FRAME = { x: 10, y: 10, w: 128, h: 104 };
 
 const SCENES: Record<CardId | 'slot', (g: G, w: number, h: number, rand: Rand) => void> = {
@@ -324,10 +325,11 @@ function torn(g: G, x: number, y: number, w: number, h: number, wild: number, ra
 }
 
 const cache = new Map<string, HTMLCanvasElement>();
-/** A canvas can only be in one place, so every use gets its own copy of the painted original. */
-function copy(key: string, paint: () => HTMLCanvasElement) {
+/** A canvas can only be in one place, so every use gets its own copy of the painted original, unless that is free: `once` for pictures that never show twice. */
+function copy(key: string, paint: () => HTMLCanvasElement, once = false) {
   let c = cache.get(key);
-  if (!c) cache.set(key, (c = paint()));
+  if (!c) { cache.set(key, (c = paint())); c.setAttribute('aria-hidden', 'true'); }
+  if (once) return c;
   const [out, g] = canvas(c.width, c.height);
   g.drawImage(c, 0, 0);
   out.setAttribute('aria-hidden', 'true');
@@ -347,8 +349,8 @@ function paper(g: G, w: number, h: number, back: boolean, rand: Rand) {
 
 /** The whole card: thick paper with a picture on it, or the dark back with the broken ring. */
 export const cardPicture = (name: Picture) => copy(`card ${name}`, () => {
-  const rand = rng('card' + name), { w, h } = CARD, [c, g] = canvas(w * 2, h * 2), back = name === 'back';
-  g.scale(2, 2);
+  const rand = rng('card' + name), { w, h } = CARD, back = name === 'back', k = back ? 1 : SHARP, [c, g] = canvas(w * k, h * k);
+  g.scale(k, k);
   paper(g, w, h, back, rand);
   if (back) {
     g.lineCap = 'round';
@@ -365,7 +367,7 @@ export const cardPicture = (name: Picture) => copy(`card ${name}`, () => {
   else worn(g, FRAME.w, FRAME.h, name.slice(5) as SkinId, rand);
   g.restore();
   return c;
-});
+}, name !== 'back');
 
 // --- Nim's three forms ---------------------------------------------------------
 

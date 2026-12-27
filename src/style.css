@@ -119,26 +119,35 @@ body:not(.touch):has(#prompt:not([hidden])) #toast { top: calc(var(--t) + 128px)
 #panel dl { width: min(520px, 100%); margin: 8px 0 0; padding: 0 4px; display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; text-align: left; }
 #panel dt { color: var(--paper); } #panel dd { margin: 0; }
 
-/* Cards are painted in ui/art.ts, only the words are HTML. */
-#panel.deck header { margin-bottom: -4px; }
-#panel .cards { gap: 16px; padding: 12px 0 4px; }
-#panel .card { position: relative; flex: none; width: 148px; height: 212px; min-height: 0; padding: 120px 12px 10px; border: 0; background: none; color: #22303a; display: flex; flex-direction: column; gap: 2px; text-align: center; line-height: 1.15;
-  transition: transform .25s, filter .25s; }
-#panel .card canvas { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 5px 8px rgb(0 0 0 / .45)); }
+/* Cards are painted in ui/art.ts, only the words are HTML. --u is one unit of a card, so that it scales without zoom. */
+#panel.deck { --u: 1px; --gap: 16px; padding-top: 0; }
+#panel.deck header { position: sticky; top: 0; z-index: 2; margin: 0 calc(var(--r) * -1) 0 calc(var(--l) * -1); padding: var(--t) var(--r) 6px var(--l); background: linear-gradient(rgb(10 20 30) 86%, rgb(10 20 30 / 0)); }
+#panel.deck h2 { white-space: nowrap; }
+#panel .say { flex: 1; min-width: 0; max-width: none; padding: 0 14px; font-size: 17px; line-height: 1.2; color: var(--dim); text-align: center; text-wrap: balance; } #panel .say.full { color: #ffe9a8; }
+#panel .cards { display: grid; grid-template-columns: repeat(auto-fit, calc(var(--u) * 148)); justify-content: center; align-self: stretch; gap: var(--gap); padding: 12px 0 4px; }
+#panel .card { position: relative; flex: none; width: calc(var(--u) * 148); height: calc(var(--u) * 224); min-height: 0; padding: calc(var(--u) * 119) calc(var(--u) * 11) calc(var(--u) * 11); border: 0; background: none; color: #22303a;
+  display: flex; flex-direction: column; gap: calc(var(--u) * 2); text-align: center; line-height: 1.13; transition: transform .2s; }
+#panel .card::before { content: ''; position: absolute; inset: calc(var(--u) * 4); border-radius: 2px; box-shadow: 0 5px 9px rgb(0 0 0 / .5); }
+#panel .card canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #panel .card > :not(canvas) { position: relative; }
-#panel .card strong { font-size: 18px; font-weight: 500; hyphens: auto; } #panel .card span { font-size: 15px; }
-#panel .card.on { transform: translateY(-9px); }
-#panel .card.on canvas { filter: drop-shadow(0 0 13px rgb(255 226 150 / .6)); }
-#panel .card.off, #panel .card:disabled { filter: brightness(.7) saturate(.8); }
-#panel .card.off:is(:hover, :focus-visible) { filter: brightness(.85); }
+#panel .card strong { font-size: calc(var(--u) * 18); font-weight: 500; hyphens: auto; } #panel .card span { font-size: calc(var(--u) * 15); }
+#panel .card.on { transform: translateY(-6px); }
+#panel .card.on::before { box-shadow: 0 0 18px 4px rgb(255 226 150 / .75); }
+/* Not worn or not affordable: the paper lets the dark through. No filter, some phones redraw those with every move. */
+#panel .card canvas { transition: opacity .2s; }
+#panel .card:is(.off, :disabled) canvas { opacity: .66; }
+#panel .card.off:focus-visible canvas { opacity: .84; }
+@media (hover: hover) { #panel .card.off:hover canvas { opacity: .84; } }
 #panel .card:disabled { cursor: default; }
 /* Cards that are still out there: a small stack of backs. */
 #panel .rest { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: 100%; }
-#panel .rest canvas { width: 37px; height: 53px; opacity: .8; }
+#panel .rest canvas { width: 35px; height: 53px; opacity: .8; }
 #panel .rest .note { margin-left: 10px; }
-#panel .card em { margin-top: auto; font-size: 17px; font-weight: 500; font-style: normal; }
+#panel .card em { margin-top: auto; font-size: calc(var(--u) * 17); font-weight: 500; font-style: normal; }
 #panel .price::before { content: ''; display: inline-block; width: 13px; height: 13px; margin-right: 6px; border-radius: 50%; background: #d9a93f; }
-#panel .sockets { display: flex; align-items: center; gap: 8px; font-size: 19px; position: absolute; right: max(24px, var(--r)); top: calc(var(--t) + 8px); }
+#panel .sockets { display: flex; align-items: center; gap: 8px; font-size: 19px; line-height: 1.2; white-space: nowrap; }
+#panel .sockets.price { margin-left: auto; }
+#panel .sockets.price::before { margin: 0; }
 #panel .sockets i { width: 13px; height: 18px; border: 1.5px solid #ffe9a8; border-radius: 2px; }
 #panel .sockets i.full { background: #ffe9a8; }
 
@@ -163,8 +172,9 @@ body:not(.touch):has(#prompt:not([hidden])) #toast { top: calc(var(--t) + 128px)
 .touch :focus-visible { outline: none; }
 #panel.deck .cards { margin-top: auto; }
 #panel.deck > :last-child { margin-bottom: auto; }
-@media (min-height: 560px) and (min-width: 900px) { #panel .card { zoom: 1.45; } #panel .cards { gap: 26px; } #panel.settings .options { margin-top: 6vh; } }
-@media (max-height: 350px), (max-width: 720px) { #panel .card { zoom: .8; } #panel .cards { gap: 12px; } #panel .info { gap: 4px; } #panel .info h3 { font-size: 23px; } #panel .info .about { font-size: 16px; } #panel .info .row { flex-wrap: nowrap; gap: 8px; margin-top: 0; } #panel .info button { padding: 6px 12px; font-size: 16px; white-space: nowrap; } }
+#panel.reward .card { --u: 1px; }
+@media (min-height: 560px) and (min-width: 900px) { #panel.deck { --u: 1.45px; --gap: 24px; } #panel.reward .card { --u: 1.45px; } #panel.settings .options { margin-top: 6vh; } }
+@media (max-height: 350px), (max-width: 720px) { #panel.deck { --u: .82px; --gap: 12px; } #panel.reward .card { --u: .82px; } #panel .info { gap: 4px; } #panel .info h3 { font-size: 23px; } #panel .info .about { font-size: 16px; } #panel .info .row { flex-wrap: nowrap; gap: 8px; margin-top: 0; } #panel .info button { padding: 6px 12px; font-size: 16px; white-space: nowrap; } }
 
 /* Nim's three forms: three pictures, a few words. */
 #panel.guide h2 { text-align: center; }

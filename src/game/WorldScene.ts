@@ -6,7 +6,7 @@ import { HALF, STEP, TILE } from '../core/tuning';
 import { breeze, driftFleck, growBlades, paintMistBank, paintTree, scatter, type Blade, type Fleck } from './nature';
 import { SKINS, type Skin } from '../data/skins';
 import { cutCurtains, NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPuff, paintSky, paintSmoke, paintTerrain, paintThing, RES, ridge, rng, themeOf, type Curtain, type Theme, paintShade, SHADE } from './paint';
-import { drawNimling, countdown, drawChase, drawDuel, drawLift, drawLight, drawSponge, drawThing, drawWaters, FORM_COLOR, heart, lookOf, num, poolStrips, seen, THING_SCALE, type Layers, type Look, type Strip } from './things';
+import { drawNimling, countdown, drawChase, drawDuel, drawLift, drawLight, drawSponge, drawThing, drawWaters, FORM_COLOR, heart, lookOf, num, poolRuns, seen, THING_SCALE, type Layers, type Look, type Runs } from './things';
 
 export const VIEW = { w: 960, h: 540 };
 const GOLD = 0xe9c46a;
@@ -103,7 +103,7 @@ export class WorldScene extends Phaser.Scene {
   glint!: Phaser.GameObjects.Graphics;
   /** Crates, stones, blocks and mirrors of the room, in the order of `sim.bodies.list`. */
   private things: { img?: Phaser.GameObjects.Image; seenX: number; seenY: number }[] = [];
-  private strips: Strip[] = [];
+  private pools: Runs = [];
   private fume: Phaser.GameObjects.Image[] = [];
   private body!: Phaser.GameObjects.Image;
   private mirror!: Phaser.GameObjects.Image;
@@ -243,7 +243,7 @@ export class WorldScene extends Phaser.Scene {
       this.roomLayer.push(img);
       return { img, seenX: b.x, seenY: b.y };
     });
-    this.strips = poolStrips(room);
+    this.pools = poolRuns(room);
 
     room.tiles.forEach((t, i) => {
       if (t !== T.brittle && t !== T.cracked && t !== T.rubble) return;
@@ -610,7 +610,7 @@ export class WorldScene extends Phaser.Scene {
     const layers: Layers = this, cam = this.cameras.main.worldView, look: Look = { theme: this.theme, t, dt, view: { x: cam.x, y: cam.y, w: cam.width || VIEW.w, h: cam.height || VIEW.h } };
     for (const o of sim.room.objects) if ((o.type !== 'well' || sim.active(o)) && !drawThing(sim, o, layers, look) && (o.type === 'door' || seen(look.view, o.x, o.y, o.w, o.h, 120))) this.drawObject(o, t, dt);
     this.drawBodies(mix, layers, look);
-    drawWaters(sim, this.strips, layers, look);
+    drawWaters(sim, this.pools, layers, look);
     drawLight(sim, layers, look);
     drawDuel(sim, layers, look);
     this.drawChase(layers, look);
@@ -816,7 +816,7 @@ export class WorldScene extends Phaser.Scene {
       case 'zone': {
         if (!sim.active(o)) return;
         const heat = o.props.kind === 'heat', f = this.front;
-        f.fillStyle(heat ? 0xff7a3c : 0xbfe4ff, 0.1).fillRect(o.x, o.y, o.w, o.h);
+        for (let i = 0; i < 6; i++) f.fillStyle(heat ? 0xff7a3c : 0xbfe4ff, 0.018).fillRoundedRect(o.x + i * 4, o.y + i * 4, o.w - i * 8, o.h - i * 8, 4 + i * 3); // fades out at its edges
         for (let i = 0; i < o.w / 14; i++) {
           const k = (t * (heat ? 0.35 : 0.14) + i * 0.377) % 1, px = o.x + ((i * 53.7) % o.w), sway = Math.sin(t * 2 + i) * 5;
           f.fillStyle(heat ? 0xffb066 : 0xffffff, Math.sin(k * Math.PI) * 0.6)

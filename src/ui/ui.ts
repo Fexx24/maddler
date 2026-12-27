@@ -5,7 +5,7 @@ import type { World } from '../core/room';
 import type { Says } from '../core/reveal';
 import { CHAPTERS, type Chapter } from '../data/chapters';
 import { cardPicture, chapterPicture, formPicture, nimlingPicture, ringPicture, type Picture } from './art';
-import { CARDS, type CardId } from '../data/cards';
+import { CARDS } from '../data/cards';
 import { SHOP } from '../data/shop';
 import { SKINS, type SkinId } from '../data/skins';
 import { TEXT } from '../data/text';
@@ -241,11 +241,11 @@ export class UI {
   }
 
   /** Sub-page with a heading, its content and the way back. */
-  private page(cls: string, title: string, content: (Node | string)[], back: () => void) {
+  private page(cls: string, title: string, content: (Node | string)[], back: () => void, beside: Node[] = []) {
     const head = el('header'), b = this.button('', back, 'back');
     b.innerHTML = icon('left');
     b.setAttribute('aria-label', this.t.ui.goBack);
-    head.append(b, el('h2', '', title));
+    head.append(b, el('h2', '', title), ...beside);
     this.show(`page ${cls}`, [head, ...content], undefined, back);
     if (!this.panel.contains(document.activeElement)) b.focus({ preventScroll: true });
   }
@@ -359,52 +359,62 @@ export class UI {
     this.show('pause', [list]);
   }
 
-  private cards(p: Progress, note = '') {
-    const u = this.t.ui, list = el('div', 'cards'), all = Object.keys(CARDS) as CardId[];
-    // worn cards first, then the rest, then what is still out there
-    const order = [...p.equipped, ...p.cards.filter((c) => !p.equipped.includes(c))];
-    for (const id of order) {
-      const on = p.equipped.includes(id), c = this.card(id, ...this.t.cards[id], () => {
-        if (!toggleCard(p, id)) { sfx.denied(); return this.cards(p, u.full); }
-        sfx.coin();
-        this.act!.changed();
-        this.cards(p);
-        this.panel.querySelector<HTMLElement>(`[data-card=${id}]`)?.focus({ preventScroll: true });
-      });
+  /** Cards that can be put on and off. A tap only changes the cards that are touched by it, everything else stays where it is. */
+  private deck<Id extends string>(ids: Id[], picture: (id: Id) => Picture, words: (id: Id) => [string, string], worn: (id: Id) => boolean, tap: (id: Id) => void) {
+    const list = el('div', 'cards'), all = ids.map((id) => {
+      const c = this.card(picture(id), ...words(id), () => { tap(id); mark(); });
       c.dataset.card = id;
-      c.classList.add(on ? 'on' : 'off');
-      c.setAttribute('aria-pressed', String(on));
       list.append(c);
-    }
-    const missing = all.length - p.cards.length, rest = el('div', 'rest');
-    for (let i = 0; i < missing; i++) rest.append(cardPicture('back'));
-    if (missing) rest.append(el('p', 'note', `${u.hidden}: ${missing}`));
-    const n = slots(p), sockets = el('p', 'sockets');
-    for (let i = 0; i < n; i++) sockets.append(el('i', i < p.equipped.length ? 'full' : ''));
-    sockets.append(`${p.equipped.length} ${u.of} ${n} ${u.slots}`);
-    this.page('deck', u.cards, [sockets, ...(order.length ? [list] : []), el('p', 'note', note || (p.cards.length ? u.pick : u.noCards)), ...(missing ? [rest] : [])], () => this.menu(p, this.act!));
+      return c;
+    });
+    const mark = () => all.forEach((c, i) => {
+      const on = worn(ids[i]);
+      c.classList.toggle('on', on);
+      c.classList.toggle('off', !on);
+      c.setAttribute('aria-pressed', String(on));
+    });
+    mark();
+    return list;
+  }
+
+  /** The cards that are still out there, as a small stack of backs. */
+  private hidden(n: number) {
+    if (!n) return [];
+    const rest = el('div', 'rest');
+    for (let i = 0; i < n; i++) rest.append(cardPicture('back'));
+    rest.append(el('p', 'note', `${this.t.ui.hidden}: ${n}`));
+    return [rest];
+  }
+
+  private cards(p: Progress) {
+    const u = this.t.ui, sockets = el('p', 'sockets'), say = el('p', 'say');
+    const count = (note = p.cards.length ? u.pick : u.noCards, full = false) => {
+      const n = slots(p);
+      sockets.replaceChildren(...Array.from({ length: n }, (_, i) => el('i', i < p.equipped.length ? 'full' : '')), `${p.equipped.length} ${u.of} ${n} ${u.slots}`);
+      say.textContent = note;
+      say.classList.toggle('full', full);
+    };
+    count();
+    // worn cards lie in front when the page opens and keep their place while it is open
+    const order = [...p.equipped, ...p.cards.filter((c) => !p.equipped.includes(c))];
+    const list = this.deck(order, (id) => id, (id) => this.t.cards[id], (id) => p.equipped.includes(id), (id) => {
+      if (!toggleCard(p, id)) { sfx.denied(); return count(u.full, true); }
+      sfx.coin();
+      this.act!.changed();
+      count();
+    });
+    this.page('deck', u.cards, [...(order.length ? [list] : []), ...this.hidden(Object.keys(CARDS).length - p.cards.length)], () => this.menu(p, this.act!), [say, sockets]);
   }
 
   /** What Nim wears. Exactly one look at a time. */
   private skins(p: Progress) {
-    const u = this.t.ui, list = el('div', 'cards'), own: SkinId[] = ['dew', ...p.skins];
-    for (const id of own) {
-      const c = this.card(`skin ${id}`, ...this.t.skins[id], () => {
-        p.skin = id;
-        sfx.coin();
-        this.act!.dressed();
-        this.skins(p);
-        this.panel.querySelector<HTMLElement>(`[data-card=${id}]`)?.focus({ preventScroll: true });
-      });
-      c.dataset.card = id;
-      c.classList.add(p.skin === id ? 'on' : 'off');
-      c.setAttribute('aria-pressed', String(p.skin === id));
-      list.append(c);
-    }
-    const missing = Object.keys(SKINS).length - own.length, rest = el('div', 'rest');
-    for (let i = 0; i < missing; i++) rest.append(cardPicture('back'));
-    if (missing) rest.append(el('p', 'note', `${u.hidden}: ${missing}`));
-    this.page('deck', u.skins, [list, el('p', 'note', u.pickSkin), ...(missing ? [rest] : [])], () => this.menu(p, this.act!));
+    const u = this.t.ui, own: SkinId[] = ['dew', ...p.skins];
+    const list = this.deck(own, (id) => `skin ${id}`, (id) => this.t.skins[id], (id) => p.skin === id, (id) => {
+      p.skin = id;
+      sfx.coin();
+      this.act!.dressed();
+    });
+    this.page('deck', u.skins, [list, ...this.hidden(Object.keys(SKINS).length - own.length)], () => this.menu(p, this.act!), [el('p', 'say', u.pickSkin)]);
   }
 
   /** Maddler's ring: one station per chapter, every finished one closes a part of the circle. */
@@ -459,7 +469,9 @@ export class UI {
       list.append(b);
     }
     const note = moreToCome(p, SHOP) ? u.moreLater : wares.length ? '' : u.allSold;
-    this.page('deck shop', u.shop, [el('p', 'sockets price', String(p.coins)), ...(wares.length ? [list] : []), ...(note ? [el('p', 'note', note)] : [])], () => this.close());
+    const at = this.panel.classList.contains('shop') ? this.panel.scrollTop : 0;
+    this.page('deck shop', u.shop, [...(wares.length ? [list] : []), ...(note ? [el('p', 'note', note)] : [])], () => this.close(), [el('p', 'sockets price', String(p.coins))]);
+    this.panel.scrollTop = at;
   }
 }
 

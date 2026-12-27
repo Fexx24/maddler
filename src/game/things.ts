@@ -17,44 +17,114 @@ const ON = 0x9ff0ea, LIGHT = 0xfff2c4, SHOCK = 0xe9ddff;
 export interface Layers { back: G; fixtures: G; front: G; /** Drawn with ADD, for everything that shines. */ shine: G; /** Over everything, even hidden chambers. */ glint: G }
 export interface Look { theme: Theme; t: number; dt: number; /** Part of the room that is on screen. */ view: { x: number; y: number; w: number; h: number } }
 
-const water = (g: G, x: number, y: number, w: number, h: number, t: number, view: Look['view'], open: boolean) => {
-  const l = Math.max(x, view.x - 16), r = Math.min(x + w, view.x + view.w + 16), b = Math.min(y + h, view.y + view.h + 8);
-  if (r <= l || y > view.y + view.h || y + h < view.y) return;
-  g.fillStyle(0x2f8fa3, 0.5);
-  if (!open) return void g.fillRect(l, Math.max(y, view.y - 8), r - l, b - Math.max(y, view.y - 8));
-  const pts: Phaser.Math.Vector2[] = [];
-  for (let px = l; ; px = Math.min(r, px + 12)) { pts.push(V(px, y + 3 + Math.sin(px / 17 + t * 2) * 1.8)); if (px >= r) break; }
-  if (b > y + 6) g.fillPoints([...pts, V(r, b), V(l, b)], true);
-  g.lineStyle(2, 0xbdf0ea, 0.8).strokePoints(pts);
-};
-
-/** Fixed pools as horizontal strips, worked out once per room. */
-export interface Strip { x: number; y: number; w: number; h: number; open: boolean }
-export function poolStrips(room: Room): Strip[] {
-  const out: Strip[] = [], at = (x: number, y: number) => room.tiles[y * room.cols + x];
-  for (let y = 0; y < room.rows; y++)
-    for (let x = 0; x < room.cols; x++) {
-      if (at(x, y) !== T.pool) continue;
-      const open = y > 0 && at(x, y - 1) !== T.pool && at(x, y - 1) !== T.solid, from = x;
-      while (x + 1 < room.cols && at(x + 1, y) === T.pool && (y > 0 && at(x + 1, y - 1) !== T.pool && at(x + 1, y - 1) !== T.solid) === open) x++;
-      const above = out.find((s) => !s.open && !open && s.x === from * TILE && s.w === (x - from + 1) * TILE && s.y + s.h === y * TILE);
-      if (above) above.h += TILE;
-      else out.push({ x: from * TILE, y: y * TILE, w: (x - from + 1) * TILE, h: TILE, open });
+/** Rows of fixed water in every column of a room, worked out once. */
+export type Runs = [top: number, bottom: number][][];
+export function poolRuns(room: Room): Runs {
+  return Array.from({ length: room.cols }, (_, x) => {
+    const out: [number, number][] = [];
+    for (let y = 0; y < room.rows; y++) {
+      if (room.tiles[y * room.cols + x] !== T.pool) continue;
+      const last = out.at(-1);
+      if (last && last[1] === y * TILE) last[1] += TILE;
+      else out.push([y * TILE, (y + 1) * TILE]);
     }
-  return out;
+    return out;
+  });
 }
 
-export function drawWaters(sim: Sim, strips: Strip[], l: Layers, k: Look) {
-  for (const s of strips) water(l.front, s.x, s.y, s.w, s.h, k.t, k.view, s.open);
-  sim.of('tide').forEach((o, i) => {
-    const h = sim.levels[i] ?? 0, high = Math.max(Number(o.props.low), Number(o.props.high)) * TILE, bottom = o.y + o.h;
-    if (h > 1) water(l.front, o.x, bottom - h, o.w, h, k.t, k.view, true);
-    if (h < high - 6) { // a line of dried salt tells how high the water can come
-      l.back.fillStyle(num(k.theme.edge), 0.32);
-      for (let x = o.x + 6; x < o.x + o.w - 6; x += 18) l.back.fillRect(x, bottom - high + 2 + Math.sin(x) * 1.5, 10, 1.6);
+const FILL = 0x2f8fa3, RIM = 0xbdf0ea, STEP = 8;
+/** One column of the picture: where its water begins and ends, and which of its ends touch the air. */
+interface Pour { top: number; bottom: number; open: boolean; hangs: boolean }
+
+/**
+ * All water of a room as one body, however many pools and tides it is made of: nothing is painted twice and no edge shows inside.
+ * Where it touches air it behaves like water: waves on top, a trembling skin at the side, a heavy belly below.
+ */
+export function drawWaters(sim: Sim, runs: Runs, l: Layers, k: Look) {
+  const { room } = sim, g = l.front, v = k.view, t = k.t;
+  const rects = [
+    ...sim.of('tide').map((o, i) => [o.x, o.x + o.w, o.y + o.h - (sim.levels[i] ?? 0), o.y + o.h]),
+    ...sim.of('lake').filter((o) => !sim.isDoorClosed(o)).map((o) => [o.x, o.x + o.w, o.y, o.y + o.h]),
+  ].filter(([, , top, bottom]) => bottom - top > 1);
+  const shut = [...sim.of('door')].filter((o) => sim.isDoorClosed(o));
+  /** Air, or something that air passes through. Hidden chambers look like rock from outside. */
+  const air = (x: number, y: number) => {
+    const c = Math.floor(x / TILE), r = Math.floor(y / TILE);
+    if (c < 0 || r < 0 || c >= room.cols || r >= room.rows) return false;
+    const q = sim.tile(c, r);
+    return (q === T.empty || q === T.thorn || q === T.grate || q === T.cloud) && !shut.some((o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
+  };
+  const from = Math.max(0, Math.floor(v.x / TILE) - 1), to = Math.min(room.cols - 1, Math.ceil((v.x + v.w) / TILE) + 1), low = v.y + v.h + 40, high = v.y - 40;
+  const at: Pour[][] = [];
+  for (let c = from - 1; c <= to + 1; c++) {
+    const x = c * TILE + TILE / 2, list = (runs[c] ?? []).map(([a, b]) => [a, b]);
+    for (const [x0, x1, a, b] of rects) if (x > x0 && x < x1) list.push([a, b]);
+    list.sort((a, b) => a[0] - b[0]);
+    const merged: number[][] = [];
+    for (const q of list) { const last = merged.at(-1); if (last && q[0] <= last[1] + 1) last[1] = Math.max(last[1], q[1]); else merged.push(q); }
+    for (const o of shut) if (x > o.x && x < o.x + o.w) // a shut door stands in the water, not behind it
+      for (let i = merged.length; i--;) {
+        const [y0, y1] = merged[i];
+        if (y0 < o.y + o.h && y1 > o.y) merged.splice(i, 1, ...[[y0, o.y], [o.y + o.h, y1]].filter(([m, n]) => n - m > 1));
+      }
+    at[c - from + 1] = merged.filter(([a, b]) => b > high && a < low).map(([top, bottom]) => ({ top, bottom, open: air(x, top - 2), hangs: air(x, bottom + 2) }));
+  }
+  const wet = (c: number, y: number) => (at[c - from + 1] ?? []).some((p) => y > p.top && y < p.bottom);
+  const same = (a: Pour, b: Pour) => Math.abs(a.top - b.top) < 0.5 && a.bottom === b.bottom && a.open === b.open && a.hangs === b.hangs;
+  const wave = (x: number) => 3 + Math.sin(x / 17 + t * 2) * 1.8;
+
+  for (let c = from; c <= to; c++)
+    for (const p of at[c - from + 1]) {
+      if (at[c - from]?.some((q) => c > from && same(p, q))) continue; // already part of the body to the left
+      let end = c;
+      while (end < to && at[end - from + 2].some((q) => same(p, q))) end++;
+      const x0 = c * TILE, x1 = (end + 1) * TILE, y0 = Math.max(p.top, high), y1 = Math.min(p.bottom, low), hangs = p.hangs && p.bottom < low;
+      const top: Phaser.Math.Vector2[] = [], base: Phaser.Math.Vector2[] = [];
+      /** How far the skin at one side gives way at this height: 0 where it leans on rock or on more water. */
+      const free = (side: -1 | 1, y: number) => { const q = side < 0 ? c - 1 : end + 1; return !wet(q, y) && air(q * TILE + TILE / 2, y); };
+      const round = [-1, 1].map((s) => hangs && free(s as -1 | 1, p.bottom - 8));
+      const edge = (side: -1 | 1) => {
+        const pts: Phaser.Math.Vector2[] = [], bare: boolean[] = [], x = side < 0 ? x0 : x1;
+        for (let y = y0; ; y = Math.min(y1, (Math.floor(y / STEP) + 1) * STEP)) {
+          const near = free(side, Math.min(y1 - 1, y + 4)) && free(side, Math.max(y0 + 1, y - 4)), curl = round[side < 0 ? 0 : 1] ? Math.max(0, 1 - (p.bottom - y) / 22) : 0;
+          pts.push(V(x - side * ((near ? 2.4 + Math.sin(y / 15 - t * 2.6 + x) * 1.7 : 0) + (1 - Math.sqrt(1 - curl * curl)) * 15), y));
+          bare.push(near);
+          if (y >= y1) break;
+        }
+        return { pts, bare };
+      };
+      const left = edge(-1), right = edge(1), a = left.pts[0].x, b = right.pts[0].x, wide = x1 - x0;
+      if (p.open && p.top >= high) for (let x = x0; x <= x1; x += STEP) top.push(V(Phaser.Math.Clamp(x, a, b), Math.min(y1, p.top + wave(x))));
+      if (hangs) {
+        const s = left.pts.at(-1)!.x, e = right.pts.at(-1)!.x, n = Math.max(6, Math.round(wide / STEP));
+        for (let i = 0; i <= n; i++) { const u = i / n; base.push(V(s + (e - s) * u, p.bottom + Math.sin(u * Math.PI) ** 0.6 * (8 + Math.min(6, wide / 40)) + Math.sin(u * wide / 14 + t * 1.7) * 1.3 * Math.sin(u * Math.PI))); }
+      }
+      g.fillStyle(FILL, 0.5);
+      const skip = top.length ? 1 : 0, sides = (q: Phaser.Math.Vector2[]) => q.slice(skip, hangs ? -1 : undefined).filter((o) => !skip || o.y > p.top + 5);
+      const shape = [...(top.length ? top : []), ...sides(right.pts), ...base.slice().reverse(), ...sides(left.pts).reverse()];
+      if (shape.length > 2 && y1 > y0 + 6) g.fillPoints(shape, true);
+      g.lineStyle(2, RIM, 0.8);
+      if (top.length) g.strokePoints(top);
+      if (base.length) g.lineStyle(2, RIM, 0.55).strokePoints(base);
+      g.lineStyle(1.6, RIM, 0.4);
+      for (const { pts, bare } of [left, right]) {
+        let run: Phaser.Math.Vector2[] = [];
+        pts.forEach((q, i) => { if (bare[i] && (!skip || q.y > p.top + 3)) run.push(q); else { if (run.length > 1) g.strokePoints(run); run = []; } });
+        if (run.length > 1) g.strokePoints(run);
+      }
+      // now and then a drop lets go
+      if (hangs) for (let i = 0; i < Math.max(1, Math.round(wide / 90)); i++) {
+        const u = (t * 0.45 + i * 0.37 + c * 0.21) % 1, x = x0 + wide * (0.5 + (i ? (i % 2 ? 0.24 : -0.24) : 0.06)), y = p.bottom + 12 + u * u * 130;
+        if (air(x, y) && !wet(Math.floor(x / TILE), y)) g.fillStyle(RIM, 0.7 * (1 - u)).fillEllipse(x, y, 3.4, 5 + u * 3);
+      }
     }
+
+  sim.of('tide').forEach((o, i) => { // a line of dried salt tells how high the water can come
+    const h = sim.levels[i] ?? 0, top = Math.max(Number(o.props.low), Number(o.props.high)) * TILE, bottom = o.y + o.h;
+    if (h >= top - 6) return;
+    l.back.fillStyle(num(k.theme.edge), 0.32);
+    for (let x = o.x + 6; x < o.x + o.w - 6; x += 18) l.back.fillRect(x, bottom - top + 2 + Math.sin(x) * 1.5, 10, 1.6);
   });
-  for (const o of sim.of('lake')) if (!sim.isDoorClosed(o)) water(l.front, o.x, o.y, o.w, o.h, k.t, k.view, true);
 }
 
 export const seen = (v: Look['view'], x: number, y: number, w: number, h: number, m = 60) => x + w > v.x - m && x < v.x + v.w + m && y + h > v.y - m && y < v.y + v.h + m;
