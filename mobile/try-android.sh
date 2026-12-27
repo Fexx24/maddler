@@ -4,6 +4,8 @@ set -e
 mkdir -p shots
 A=io.github.fexx24.maddler
 adb install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 adb shell am start -W -n $A/.MainActivity
 sleep 25

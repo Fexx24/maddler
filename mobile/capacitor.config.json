@@ -3,5 +3,12 @@
   "appName": "maddler",
   "webDir": "../dist",
   "backgroundColor": "#10202c",
-  "android": { "allowMixedContent": false }
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable"
+    }
+  }
 }
