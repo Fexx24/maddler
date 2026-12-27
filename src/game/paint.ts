@@ -169,8 +169,8 @@ export function paintHills(room: Room, depth: number): HTMLCanvasElement {
   return c;
 }
 
-export function paintTerrain(room: Room): HTMLCanvasElement {
-  const t = themeOf(room), rand = rng(room.id + 'rock'), R = RES;
+export function paintTerrain(room: Room, R = RES): HTMLCanvasElement {
+  const t = themeOf(room), rand = rng(room.id + 'rock');
   const [c, g] = canvas(room.w * R, room.h * R);
   g.scale(R, R);
   const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < room.cols && y < room.rows;

@@ -210,7 +210,11 @@ body:not(.touch):has(#prompt:not([hidden])) #toast { top: calc(var(--t) + 128px)
 #panel.map header { margin: 0; }
 #panel .turn { margin-left: auto; display: flex; align-items: center; gap: 2px; font-size: 20px; }
 #panel .turn button { width: 44px; padding: 0; border: 0; } #panel .turn button:disabled { opacity: .25; } #panel .turn svg { width: 24px; height: 24px; display: block; margin: auto; }
-#panel .frame { flex: 1 1 0; min-height: 120px; align-self: stretch; container-type: size; display: grid; place-items: center; }
+#panel .frame { flex: 1 1 0; min-height: 120px; align-self: stretch; container-type: size; display: grid; place-items: safe center; }
+#panel .frame.near { overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scrollbar-width: none; cursor: grab; }
+#panel .frame.near .land { width: max(100cqh * var(--ratio), 100cqw, min(var(--wide), 260cqw)); }
+#panel .frame.near .room { cursor: grab; }
+#panel .turn .lens { margin-right: 10px; }
 #panel .land { position: relative; width: min(100cqw, 100cqh * var(--ratio), var(--wide) * .8); aspect-ratio: var(--ratio); }
 #panel .land canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #panel .land .room { position: absolute; min-height: 0; padding: 0; border: 0; border-radius: 3px; }

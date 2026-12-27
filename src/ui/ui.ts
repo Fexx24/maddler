@@ -26,11 +26,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''):
   return e;
 }
 
-const ICONS: Record<Form | 'left' | 'right' | 'down' | 'jump' | 'fill' | 'unfill', string> = {
+const ICONS: Record<Form | 'left' | 'right' | 'down' | 'jump' | 'fill' | 'unfill' | 'plus' | 'minus', string> = {
   fill: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', unfill: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>',
   water: '<path d="M12 3c4 5 6.5 8 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 11 8 8 12 3Z"/>',
   ice: '<path d="M12 2.5 20 7v10l-8 4.5L4 17V7Z"/><path d="m4 7 8 4.5L20 7M12 11.5v10"/>',
   steam: '<path d="M7 20c-3-3 3-5 0-8s2-5 1-8M13 20c-3-3 3-5 0-8s2-5 1-8M19 20c-3-3 3-5 0-8s2-5 1-8"/>',
+  plus: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M8 10.5h5M10.5 8v5"/>', minus: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M8 10.5h5"/>',
   left: '<path d="m15 5-7 7 7 7"/>', right: '<path d="m9 5 7 7-7 7"/>', down: '<path d="m5 9 7 7 7-7"/>', jump: '<path d="m5 15 7-7 7 7"/>',
 };
 /** Signs of the abilities. They replace the sign of a form while pressing it again does something. */
@@ -395,13 +396,13 @@ export class UI {
     const put = (e: HTMLElement, x: number, y: number) => { e.style.left = `${((x - m.x) / m.w) * 100}%`; e.style.top = `${((y - m.y) / m.h) * 100}%`; land.append(e); return e; };
     land.style.setProperty('--ratio', String(m.w / m.h));
     land.style.setProperty('--wide', `${m.w}px`);
-    land.append(chartPicture(m));
+    land.append(chartPicture(m, nim.room));
     const rooms = m.rooms.map((r) => {
       const b = put(el('button', 'room'), r.wx, r.wy), says = this.t.rooms[r.id];
       b.style.width = `${(r.w / m.w) * 100}%`;
       b.style.height = `${(r.h / m.h) * 100}%`;
       b.setAttribute('aria-label', says);
-      b.addEventListener('click', () => choose(b, says));
+      b.addEventListener('click', () => (b.getAttribute('aria-pressed') === 'true' ? zoom(b) : choose(b, says)));
       return { b, says, here: r.id === nim.room };
     });
     const choose = (b: HTMLElement, says: string) => { for (const r of rooms) r.b.setAttribute('aria-pressed', String(r.b === b)); name.textContent = says; };
@@ -413,6 +414,18 @@ export class UI {
     choose(first.b, first.says);
     first.b.dataset.focus = '';
     frame.append(land);
+    // closer or the whole map again, with the chosen room in the middle
+    const lens = this.button('', () => zoom(land.querySelector<HTMLElement>('[aria-pressed=true]')!), 'lens');
+    const zoom = (to: HTMLElement) => {
+      const near = frame.classList.toggle('near');
+      lens.innerHTML = icon(near ? 'minus' : 'plus');
+      lens.setAttribute('aria-label', near ? u.farther : u.closer);
+      if (near) frame.scrollTo(to.offsetLeft + land.offsetLeft + (to.offsetWidth - frame.clientWidth) / 2, to.offsetTop + land.offsetTop + (to.offsetHeight - frame.clientHeight) / 2);
+    };
+    lens.innerHTML = icon('plus');
+    lens.setAttribute('aria-label', u.closer);
+    // fingers can push the map anyway, the mouse gets it here
+    frame.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && e.buttons & 1) frame.scrollBy(-e.movementX, -e.movementY); });
     const legend = el('p', 'legend'), key = (cls: string, text: string) => { const s = el('span'); s.append(el('i', cls), text); legend.append(s); };
     legend.append(name);
     if (at) key('pin nim', 'Nim');
@@ -425,7 +438,7 @@ export class UI {
       if (to !== undefined) b.setAttribute('aria-label', this.t.chapters[CHAPTERS[to].id][0]);
       return b;
     };
-    turn.append(...(known.length > 1 ? [step(-1, 'left')] : []), el('span', '', this.t.chapters[c.id][0]), ...(known.length > 1 ? [step(1, 'right')] : []));
+    turn.append(lens, ...(known.length > 1 ? [step(-1, 'left')] : []), el('span', '', this.t.chapters[c.id][0]), ...(known.length > 1 ? [step(1, 'right')] : []));
     this.page('map', u.map, [frame, legend], back, [turn]);
   }
 

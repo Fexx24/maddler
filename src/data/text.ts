@@ -10,7 +10,7 @@ interface Texts {
     'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'goBack' | 'sound' | 'music' | 'on' | 'off' |
     'language' | 'coins' | 'chests' | 'of' | 'slots' | 'noCards' | 'worn' | 'full' | 'pick' | 'hidden' | 'toWell' | 'pull' | 'thingsBack' | 'saved' | 'menu' | 'read' | 'trade' |
     'gotCard' | 'gotCoins' | 'gotSlot' | 'gotAbility' | 'skip' | 'rotate' | 'settings' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' |
-    'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'skins' | 'pickSkin' | 'gotSkin' | 'moreLater' | 'quit' | 'map' | 'unknown' | 'fill' | 'unfill' | 'fillHome' | 'allSold' | 'enter' | 'speech' | 'lives' |
+    'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'skins' | 'pickSkin' | 'gotSkin' | 'moreLater' | 'quit' | 'map' | 'unknown' | 'closer' | 'farther' | 'fill' | 'unfill' | 'fillHome' | 'allSold' | 'enter' | 'speech' | 'lives' |
     'searching' | 'silent' | 'notSaved' | 'inAccount' | 'onDevice' | 'earlier' | 'swapSure' | 'foundEarlier' | 'nimlings' | 'nimlingFound' | 'nimlingsAbout' | 'nimlingsAll', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
   chapters: Record<Chapter['id'], [name: string, about: string]>;
@@ -51,7 +51,7 @@ const de: Texts = {
     earlier: 'Früherer Spielstand', swapSure: 'Tauschen? Noch einmal tippen', foundEarlier: 'Früherer Spielstand gefunden, siehe Einstellungen',
     subtitle: 'Drei Gestalten. Ein Tropfen. Kein Entkommen vor der Frage.',
     cards: 'Karten', shop: 'Die Sammlerin', close: 'Schließen', skip: 'Überspringen', next: 'Weiter', back: 'Weiterspielen', goBack: 'Zurück',
-    quit: 'Spiel beenden', map: 'Landkarte', unknown: 'Noch nicht erkundet', fill: 'Vollbild', unfill: 'Vollbild beenden', fillHome: 'Vollbild auf dem iPhone: Tippe in Safari auf Teilen, dann auf „Zum Home-Bildschirm“. Öffne maddler von dort. Der Spielstand beginnt dort neu.',
+    quit: 'Spiel beenden', map: 'Landkarte', unknown: 'Noch nicht erkundet', closer: 'Näher heran', farther: 'Ganze Karte', fill: 'Vollbild', unfill: 'Vollbild beenden', fillHome: 'Vollbild auf dem iPhone: Tippe in Safari auf Teilen, dann auf „Zum Home-Bildschirm“. Öffne maddler von dort. Der Spielstand beginnt dort neu.',
     sound: 'Ton', music: 'Musik', speech: 'Maddlers Stimme', lives: 'Leben', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', chests: 'Truhen', of: 'von', slots: 'Fassungen belegt',
     noCards: 'Noch keine Karten. Sie liegen in Truhen, und die Sammlerin im Markt verkauft auch welche.',
     worn: 'Getragen', full: 'Alle Fassungen sind belegt. Leg zuerst eine Karte ab.', pick: 'Wähle eine Karte, um sie zu tragen oder abzulegen.', hidden: 'Noch nicht gefunden', toWell: 'Zurück zum Speicherpunkt', pull: 'Klemmt? Runter hält fest, dann zieh sie weg.', thingsBack: 'In diesem Raum liegt alles wieder am Anfang.', saved: 'Zwischengespeichert',
@@ -286,7 +286,7 @@ const en: Texts = {
     earlier: 'Earlier progress', swapSure: 'Swap? Tap once more', foundEarlier: 'Earlier progress found, see settings',
     subtitle: 'Three forms. One drop. No escaping the question.',
     cards: 'Cards', shop: 'The Collector', close: 'Close', skip: 'Skip', next: 'Next', back: 'Continue', goBack: 'Back',
-    quit: 'Quit game', map: 'Map', unknown: 'Not explored yet', fill: 'Full screen', unfill: 'Leave full screen', fillHome: 'Full screen on iPhone: tap Share in Safari, then “Add to Home Screen”. Open maddler from there. Progress starts anew there.',
+    quit: 'Quit game', map: 'Map', unknown: 'Not explored yet', closer: 'Closer', farther: 'Whole map', fill: 'Full screen', unfill: 'Leave full screen', fillHome: 'Full screen on iPhone: tap Share in Safari, then “Add to Home Screen”. Open maddler from there. Progress starts anew there.',
     sound: 'Sound', music: 'Music', speech: 'Maddler’s voice', lives: 'Lives', on: 'on', off: 'off', language: 'Language', coins: 'Coins', chests: 'Chests', of: 'of', slots: 'sockets filled',
     noCards: 'No cards yet. Look for chests, or ask the Collector at the market.',
     worn: 'Worn', full: 'All sockets are filled. Take a card off first.', pick: 'Choose a card to wear it or take it off.', hidden: 'Not found yet', toWell: 'Back to the save point', pull: 'Stuck? Down takes hold, then pull it away.', thingsBack: 'Everything in that room is back in its first place.', saved: 'Progress saved',

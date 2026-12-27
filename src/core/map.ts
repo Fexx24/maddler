@@ -3,7 +3,7 @@ import { T, type Room, type World } from './room';
 import { TILE } from './tuning';
 
 /** Rock as far as the map is concerned. Hidden chambers and floors that can break are not given away. */
-const CLOSED: number[] = [T.solid, T.veil, T.cracked, T.rubble];
+const CLOSED: number[] = [T.solid, T.veil, T.brittle, T.cracked, T.rubble];
 export const isRock = (r: Room, col: number, row: number) => col < 0 || row < 0 || col >= r.cols || row >= r.rows || CLOSED.includes(r.tiles[row * r.cols + col]);
 
 /** A way out of a room Nim knows into one he has not been to. In px of the world. */
