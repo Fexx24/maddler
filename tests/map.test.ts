@@ -23,15 +23,18 @@ it('older saves know the rooms where something was done, and all of a finished c
 });
 
 it('ways on lead only out of known rooms, and are gone when everything is known', () => {
-  const sea = CHAPTERS[1], some = chart(world, sea, ['mole']);
+  const sea = CHAPTERS[1], some = chart(world, sea, { seen: ['mole'], done: new Set() });
   expect(some.rooms.map((r) => r.id)).toEqual(['mole']);
   expect(some.ways.map((w) => w.dir).sort()).toEqual(['left', 'right', 'up']);
-  for (const c of CHAPTERS) expect(chart(world, c, c.rooms).ways).toEqual([]);
+  for (const c of CHAPTERS) expect(chart(world, c, { seen: c.rooms, done: new Set() }).ways).toEqual([]);
 });
 
-it('does not give away hidden chambers or floors that can break', () => {
-  for (const r of world.rooms.values()) r.tiles.forEach((t, i) => { if (t === T.veil || t === T.cracked) expect(isRock(r, i % r.cols, Math.floor(i / r.cols))).toBe(true); });
-  expect(chart(world, CHAPTERS[0], ['markt']).ways.map((w) => w.dir)).not.toContain('down');
+it('does not give away hidden chambers, and shows a way through stones once they are broken', () => {
+  for (const r of world.rooms.values()) r.tiles.forEach((t, i) => { if (t === T.veil) expect(isRock(r, i % r.cols, Math.floor(i / r.cols))).toBe(true); });
+  const down = (done: string[]) => chart(world, CHAPTERS[0], { seen: ['markt'], done: new Set(done) }).ways.filter((w) => w.dir === 'down').length;
+  const r = world.get('markt'), floor = r.tiles.flatMap((t, i) => (t === T.cracked ? [`markt:b${i}`] : []));
+  expect(floor).toHaveLength(4);
+  expect([down([]), down(floor.slice(0, 2)), down(floor)]).toEqual([0, 0, 1]);
 });
 
 it('every room has a name in both languages', () => {

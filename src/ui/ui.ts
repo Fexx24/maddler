@@ -392,11 +392,11 @@ export class UI {
   map(p: Progress, act = this.act!, back: () => void = () => this.menu(p, act), chosen = currentChapter(p)) {
     this.act = act;
     const u = this.t.ui, nim = act.nim(), known = CHAPTERS.map((_, i) => i).filter((i) => CHAPTERS[i].rooms.some((r) => p.seen.includes(r)));
-    const c = CHAPTERS[chosen], m = chart(act.world, c, p.seen), land = el('div', 'land'), frame = el('div', 'frame'), name = el('strong');
+    const c = CHAPTERS[chosen], m = chart(act.world, c, p), land = el('div', 'land'), frame = el('div', 'frame'), name = el('strong');
     const put = (e: HTMLElement, x: number, y: number) => { e.style.left = `${((x - m.x) / m.w) * 100}%`; e.style.top = `${((y - m.y) / m.h) * 100}%`; land.append(e); return e; };
     land.style.setProperty('--ratio', String(m.w / m.h));
     land.style.setProperty('--wide', `${m.w}px`);
-    land.append(chartPicture(m, nim.room));
+    land.append(chartPicture(m, nim.room, p.done));
     const rooms = m.rooms.map((r) => {
       const b = put(el('button', 'room'), r.wx, r.wy), says = this.t.rooms[r.id];
       b.style.width = `${(r.w / m.w) * 100}%`;

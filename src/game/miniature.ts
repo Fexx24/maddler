@@ -1,15 +1,14 @@
-import { isRock } from '../core/map';
+import { hasStones } from '../core/map';
 import { T, type Room } from '../core/room';
 import { TILE } from '../core/tuning';
 import { growBlades, paintTree } from './nature';
-import { canvas, paintHills, paintSky, paintTerrain, ridge, rng, themeOf } from './paint';
+import { canvas, paintBlock, paintHills, paintSky, paintTerrain, paintThing, ridge, rng, themeOf, THING } from './paint';
 
 /**
  * A room as the map shows it: the same painting as in the game, small. Only the landscape is on it. Switches, wheels, doors,
- * crates and everything else that belongs to a riddle are objects and stay out, floors that can break look like rock.
+ * crates and everything else that belongs to a riddle are objects and stay out. Stones that can break lie there until Nim breaks them.
  */
-export function paintMiniature(real: Room, w: number, h: number): HTMLCanvasElement {
-  const room = { ...real, tiles: real.tiles.map((v, i) => (isRock(real, i % real.cols, Math.floor(i / real.cols)) ? T.solid : v)) };
+export function paintMiniature(room: Room, done: ReadonlySet<string>, w: number, h: number): HTMLCanvasElement {
   const t = themeOf(room), [c, g] = canvas(w, h), rand = rng(room.id + 'trees');
   g.imageSmoothingQuality = 'high';
   g.scale(w / room.w, h / room.h);
@@ -38,6 +37,13 @@ export function paintMiniature(real: Room, w: number, h: number): HTMLCanvasElem
   g.fillStyle = '#c9fbf4cc';
   g.fill(light);
   g.drawImage(paintTerrain(room, 1), 0, 0, room.w, room.h);
+  const art = new Map<number, HTMLCanvasElement>();
+  room.tiles.forEach((v, i) => {
+    if (!hasStones(room, i, done)) return;
+    if (!art.has(v)) art.set(v, v === T.rubble ? paintThing('rubble', t) : paintBlock(v === T.cracked));
+    const s = v === T.rubble ? THING : TILE, x = ((i % room.cols) + 0.5) * TILE, y = (Math.floor(i / room.cols) + 0.5) * TILE;
+    g.drawImage(art.get(v)!, x - s / 2, y - s / 2, s, s);
+  });
   g.lineCap = 'round';
   for (const b of growBlades(room, t)) {
     g.globalAlpha = b.alpha;

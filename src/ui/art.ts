@@ -1,6 +1,6 @@
 import type { CardId } from '../data/cards';
 import type { Chapter } from '../data/chapters';
-import { isRock, type chart } from '../core/map';
+import { hasStones, isRock, type chart } from '../core/map';
 import type { Room } from '../core/room';
 import { TILE } from '../core/tuning';
 import { paintMiniature } from '../game/miniature';
@@ -483,28 +483,28 @@ export function ringPicture(finished: boolean[]): HTMLCanvasElement {
 /** Rooms as they were painted for the map last, in the size of that map. */
 const minis = new Map<string, HTMLCanvasElement>();
 /** The known rooms of a chapter as a small map. The page opens at once with plain shapes, then one room after the other is painted, `first` before all others. */
-export function chartPicture(m: ReturnType<typeof chart>, first: string): HTMLCanvasElement {
+export function chartPicture(m: ReturnType<typeof chart>, first: string, done: ReadonlySet<string>): HTMLCanvasElement {
   const k = Math.min(1, 2600 / m.w, 1800 / m.h), n = TILE * k, [c, g] = canvas(m.w * k, m.h * k);
   // whole pixels, so that neither gaps nor remains of the plain shapes show between rooms
   const box = (r: Room) => { const x = Math.round((r.wx - m.x) * k), y = Math.round((r.wy - m.y) * k); return [x, y, Math.round((r.wx - m.x + r.w) * k) - x, Math.round((r.wy - m.y + r.h) * k) - y] as const; };
   const place = (r: Room, art: HTMLCanvasElement) => g.drawImage(art, ...box(r));
-  const name = (r: Room) => `${r.id} ${k.toFixed(4)}`, todo: Room[] = [];
+  const name = (r: Room) => `${r.id} ${k.toFixed(4)} ${r.tiles.filter((_, i) => hasStones(r, i, done)).length}`, todo: Room[] = [];
   for (const r of m.rooms) {
-    const done = minis.get(name(r));
-    if (done) { place(r, done); continue; }
+    const kept = minis.get(name(r));
+    if (kept) { place(r, kept); continue; }
     todo.push(r);
     const t = THEMES[r.theme] ?? THEMES.spring, x0 = (r.wx - m.x) * k, y0 = (r.wy - m.y) * k, sky = g.createLinearGradient(0, y0, 0, y0 + r.h * k);
     t.sky.forEach((color, i) => sky.addColorStop([0, 0.6, 1][i], color));
     g.fillStyle = sky;
     g.fillRect(...box(r));
     g.fillStyle = t.ink;
-    for (let y = 0; y < r.rows; y++) for (let x = 0; x < r.cols; x++) if (isRock(r, x, y)) g.fillRect(x0 + x * n - 0.3, y0 + y * n - 0.3, n + 0.6, n + 0.6);
+    for (let y = 0; y < r.rows; y++) for (let x = 0; x < r.cols; x++) if (isRock(r, x, y) || hasStones(r, y * r.cols + x, done)) g.fillRect(x0 + x * n - 0.3, y0 + y * n - 0.3, n + 0.6, n + 0.6);
   }
   todo.sort((a, b) => Number(b.id === first) - Number(a.id === first));
   const next = () => {
     const r = todo.shift();
     if (!r || !c.isConnected) return;
-    const [, , w, h] = box(r), art = paintMiniature(r, w, h);
+    const [, , w, h] = box(r), art = paintMiniature(r, done, w, h);
     minis.set(name(r), art);
     for (const old of minis.keys()) if (minis.size > 24) minis.delete(old);
     place(r, art);
