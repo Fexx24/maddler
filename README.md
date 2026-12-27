@@ -23,6 +23,7 @@ npm run build    # fertige Version in dist/
 | Lesen, handeln | E | eingeblendete Taste | R1 |
 | Zurück zum Speicherpunkt | R | Menü | Select |
 | Menü, Karten | Esc | Menütaste | Start |
+| Landkarte | M | Menü | Menü |
 
 ## Aufbau
 

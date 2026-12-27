@@ -3,10 +3,11 @@ import { canFill, filled, onFill, toggleFill, viaHome } from './fullscreen';
 import { buy, moreToCome, priceOf, slots, toggleCard, type Progress } from '../core/progress';
 import type { Form } from '../core/sim';
 import { chapterState, currentChapter, nimlings, tally } from '../core/chapters';
+import { chart } from '../core/map';
 import type { World } from '../core/room';
 import type { Says } from '../core/reveal';
 import { CHAPTERS, type Chapter } from '../data/chapters';
-import { cardPicture, chapterPicture, formPicture, nimlingPicture, ringPicture, type Picture } from './art';
+import { cardPicture, chapterPicture, chartPicture, formPicture, nimlingPicture, ringPicture, type Picture } from './art';
 import { CARDS } from '../data/cards';
 import { SHOP } from '../data/shop';
 import { SKINS, type SkinId } from '../data/skins';
@@ -371,6 +372,7 @@ export class UI {
     const u = this.t.ui, list = el('nav', 'list'), here = () => this.menu(p, act);
     const go = (text: string, run: () => void) => { const b = this.button(text, run); list.append(b); return b; };
     go(u.back, () => this.close()).dataset.focus = '';
+    go(u.map, () => this.map(p));
     go(u.cards, () => this.cards(p));
     go(u.skins, () => this.skins(p));
     go(u.chapters, () => this.chapters(p));
@@ -381,6 +383,50 @@ export class UI {
     go(u.settings, () => this.settings(here));
     if (desktop) go(u.quit, () => desktop!.quit());
     this.show('pause', [list]);
+  }
+
+  get mapOpen() { return this.open && this.panel.classList.contains('map'); }
+
+  /** The rooms Nim has been to, one chapter at a time. Switches, abilities and goals are not on it: finding them is the game. */
+  map(p: Progress, act = this.act!, back: () => void = () => this.menu(p, act), chosen = currentChapter(p)) {
+    this.act = act;
+    const u = this.t.ui, nim = act.nim(), known = CHAPTERS.map((_, i) => i).filter((i) => CHAPTERS[i].rooms.some((r) => p.seen.includes(r)));
+    const c = CHAPTERS[chosen], m = chart(act.world, c, p.seen), land = el('div', 'land'), frame = el('div', 'frame'), name = el('strong');
+    const put = (e: HTMLElement, x: number, y: number) => { e.style.left = `${((x - m.x) / m.w) * 100}%`; e.style.top = `${((y - m.y) / m.h) * 100}%`; land.append(e); return e; };
+    land.style.setProperty('--ratio', String(m.w / m.h));
+    land.style.setProperty('--wide', `${m.w}px`);
+    land.append(chartPicture(m));
+    const rooms = m.rooms.map((r) => {
+      const b = put(el('button', 'room'), r.wx, r.wy), says = this.t.rooms[r.id];
+      b.style.width = `${(r.w / m.w) * 100}%`;
+      b.style.height = `${(r.h / m.h) * 100}%`;
+      b.setAttribute('aria-label', says);
+      b.addEventListener('click', () => choose(b, says));
+      return { b, says, here: r.id === nim.room };
+    });
+    const choose = (b: HTMLElement, says: string) => { for (const r of rooms) r.b.setAttribute('aria-pressed', String(r.b === b)); name.textContent = says; };
+    for (const w of m.ways) put(el('i', `way ${w.dir}`), w.x, w.y);
+    let shop = false;
+    for (const r of m.rooms) for (const o of r.objects) if (o.type === 'shop') { shop = true; put(el('i', 'pin trader'), r.wx + o.x + o.w / 2, r.wy + o.y + o.h / 2); }
+    const at = rooms.find((r) => r.here), first = at ?? rooms[0];
+    if (at) put(el('i', 'pin nim'), nim.x, nim.y);
+    choose(first.b, first.says);
+    first.b.dataset.focus = '';
+    frame.append(land);
+    const legend = el('p', 'legend'), key = (cls: string, text: string) => { const s = el('span'); s.append(el('i', cls), text); legend.append(s); };
+    legend.append(name);
+    if (at) key('pin nim', 'Nim');
+    if (shop) key('pin trader', u.shop);
+    if (m.ways.length) key('way right', u.unknown);
+    const turn = el('div', 'turn'), step = (by: number, picture: 'left' | 'right') => {
+      const to = known[known.indexOf(chosen) + by], b = this.button('', () => this.map(p, act, back, to));
+      b.innerHTML = icon(picture);
+      (b as HTMLButtonElement).disabled = to === undefined;
+      if (to !== undefined) b.setAttribute('aria-label', this.t.chapters[CHAPTERS[to].id][0]);
+      return b;
+    };
+    turn.append(...(known.length > 1 ? [step(-1, 'left')] : []), el('span', '', this.t.chapters[c.id][0]), ...(known.length > 1 ? [step(1, 'right')] : []));
+    this.page('map', u.map, [frame, legend], back, [turn]);
   }
 
   /** Cards that can be put on and off. A tap only changes the cards that are touched by it, everything else stays where it is. */
@@ -515,6 +561,8 @@ export class UI {
 /** What the menus can do to the running game. */
 export interface MenuActions {
   world: World;
+  /** Where Nim is in the world. */
+  nim: () => { room: string; x: number; y: number };
   well: () => void;
   changed: () => void;
   /** Nim wears something else. */

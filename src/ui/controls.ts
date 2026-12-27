@@ -1,7 +1,7 @@
 import { toggleFill } from './fullscreen';
 import type { Form, Input } from '../core/sim';
 
-export type Command = 'interact' | 'menu' | 'well' | 'confirm' | 'up' | 'downNav';
+export type Command = 'interact' | 'menu' | 'well' | 'confirm' | 'up' | 'downNav' | 'map';
 
 const FORMS: Form[] = ['water', 'ice', 'steam'];
 const HELD: Record<string, 'left' | 'right' | 'jump' | 'down'> = {
@@ -28,6 +28,7 @@ export class Controls {
   constructor(touchRoot: HTMLElement) {
     addEventListener('keydown', (e) => {
       if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) return void toggleFill();
+      if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) return this.onCommand('map');
       if (e.code === 'Escape' && !e.repeat) return this.onCommand('menu');
       if (!this.enabled) {
         const dir = { ArrowUp: 'up', ArrowLeft: 'up', ArrowDown: 'downNav', ArrowRight: 'downNav' }[e.code] as Command | undefined;

@@ -10,7 +10,7 @@ interface Texts {
     'play' | 'resume' | 'newGame' | 'confirmNew' | 'subtitle' | 'cards' | 'shop' | 'close' | 'next' | 'back' | 'goBack' | 'sound' | 'music' | 'on' | 'off' |
     'language' | 'coins' | 'chests' | 'of' | 'slots' | 'noCards' | 'worn' | 'full' | 'pick' | 'hidden' | 'toWell' | 'pull' | 'thingsBack' | 'saved' | 'menu' | 'read' | 'trade' |
     'gotCard' | 'gotCoins' | 'gotSlot' | 'gotAbility' | 'skip' | 'rotate' | 'settings' | 'controls' | 'keys' | 'left' | 'right' | 'down' | 'jump' | 'guide' |
-    'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'skins' | 'pickSkin' | 'gotSkin' | 'moreLater' | 'quit' | 'fill' | 'unfill' | 'fillHome' | 'allSold' | 'enter' | 'speech' | 'lives' |
+    'try' | 'chapters' | 'chapter' | 'finished' | 'here' | 'locked' | 'soon' | 'replay' | 'replayNote' | 'skins' | 'pickSkin' | 'gotSkin' | 'moreLater' | 'quit' | 'map' | 'unknown' | 'fill' | 'unfill' | 'fillHome' | 'allSold' | 'enter' | 'speech' | 'lives' |
     'searching' | 'silent' | 'notSaved' | 'inAccount' | 'onDevice' | 'earlier' | 'swapSure' | 'foundEarlier' | 'nimlings' | 'nimlingFound' | 'nimlingsAbout' | 'nimlingsAll', string>;
   forms: Record<'water' | 'ice' | 'steam', string>;
   chapters: Record<Chapter['id'], [name: string, about: string]>;
@@ -18,6 +18,8 @@ interface Texts {
   looks: Record<Says, string>;
   /** Names of the rooms that can change from afar. */
   places: Record<string, string>;
+  /** Names of the rooms on the map. */
+  rooms: Record<string, string>;
   /** Per form what it can do, in a few words. */
   guide: { title: string; forms: Record<'water' | 'ice' | 'steam', string>; skills: Record<'stomp' | 'jet' | 'ram' | 'hover', string> };
   steps: Record<'move' | 'jump' | 'ice' | 'steam' | 'well' | 'done', [keyboard: string, touch: string]>;
@@ -49,13 +51,13 @@ const de: Texts = {
     earlier: 'Früherer Spielstand', swapSure: 'Tauschen? Noch einmal tippen', foundEarlier: 'Früherer Spielstand gefunden, siehe Einstellungen',
     subtitle: 'Drei Gestalten. Ein Tropfen. Kein Entkommen vor der Frage.',
     cards: 'Karten', shop: 'Die Sammlerin', close: 'Schließen', skip: 'Überspringen', next: 'Weiter', back: 'Weiterspielen', goBack: 'Zurück',
-    quit: 'Spiel beenden', fill: 'Vollbild', unfill: 'Vollbild beenden', fillHome: 'Vollbild auf dem iPhone: Tippe in Safari auf Teilen, dann auf „Zum Home-Bildschirm“. Öffne maddler von dort. Der Spielstand beginnt dort neu.',
+    quit: 'Spiel beenden', map: 'Landkarte', unknown: 'Noch nicht erkundet', fill: 'Vollbild', unfill: 'Vollbild beenden', fillHome: 'Vollbild auf dem iPhone: Tippe in Safari auf Teilen, dann auf „Zum Home-Bildschirm“. Öffne maddler von dort. Der Spielstand beginnt dort neu.',
     sound: 'Ton', music: 'Musik', speech: 'Maddlers Stimme', lives: 'Leben', on: 'an', off: 'aus', language: 'Sprache', coins: 'Münzen', chests: 'Truhen', of: 'von', slots: 'Fassungen belegt',
     noCards: 'Noch keine Karten. Sie liegen in Truhen, und die Sammlerin im Markt verkauft auch welche.',
     worn: 'Getragen', full: 'Alle Fassungen sind belegt. Leg zuerst eine Karte ab.', pick: 'Wähle eine Karte, um sie zu tragen oder abzulegen.', hidden: 'Noch nicht gefunden', toWell: 'Zurück zum Speicherpunkt', pull: 'Klemmt? Runter hält fest, dann zieh sie weg.', thingsBack: 'In diesem Raum liegt alles wieder am Anfang.', saved: 'Zwischengespeichert',
     menu: 'Menü', read: 'Lesen', trade: 'Handeln', gotCard: 'Neue Karte', gotCoins: 'Münzen gefunden', gotSlot: 'Neue Fassung', gotAbility: 'Neue Fähigkeit',
     rotate: 'Dreh dein Gerät ins Querformat.', controls: 'Steuerung',
-    keys: 'A/D oder Pfeile: bewegen · Leertaste: springen · 1/2/3: Wasser/Eis/Dampf · noch einmal: Fähigkeit der Gestalt · S: tauchen, stampfen · E: lesen, handeln · R: zurück zum Speicherpunkt · F: Vollbild · Esc: Menü',
+    keys: 'A/D oder Pfeile: bewegen · Leertaste: springen · 1/2/3: Wasser/Eis/Dampf · noch einmal: Fähigkeit der Gestalt · S: tauchen, stampfen · E: lesen, handeln · R: zurück zum Speicherpunkt · M: Landkarte · F: Vollbild · Esc: Menü',
     nimlings: 'Nimlinge', nimlingFound: 'Nimling gefunden', nimlingsAbout: 'Kleine Tropfen, die verloren gingen, als alles stehen blieb. Sie sitzen, wo niemand hinsieht, manche sogar im Fels. Ab und zu verrät sie ein Glitzern.', nimlingsAll: 'Alle sind wieder da. Drei von ihnen gehen jetzt mit dir.',
     left: 'Links', right: 'Rechts', down: 'Runter', jump: 'Springen', guide: 'Gestalten', try: 'Ausprobieren', settings: 'Einstellungen',
     chapters: 'Kapitel', chapter: 'Kapitel', finished: 'Gelöst', here: 'Hier bist du gerade', locked: 'Verschlossen, bis das Kapitel davor gelöst ist.', soon: 'Dieser Teil der Geschichte wird noch geschrieben.',
@@ -66,6 +68,13 @@ const de: Texts = {
     open: 'Die Tür ist offen', shut: 'Die Tür schließt sich', part: 'Die Tür wartet noch: {n} von {m}', thaw: 'Das Eis taut: {n} von {m}', thawed: 'Der See ist aufgetaut',
     lift: 'Der Lift setzt sich in Bewegung', lever: 'Ein neuer Hebel ist da', rise: 'Das Wasser steigt', sink: 'Das Wasser sinkt', light: 'Sonnenlicht fällt herein', dark: 'Das Licht erlischt',
     mirror: 'Ein Spiegel dreht sich', heat: 'Es wird heiß', cool: 'Die Hitze ist fort', cold: 'Es wird eisig', mild: 'Die Kälte ist fort', flow: 'Die Strömung setzt ein', still: 'Die Strömung ruht', wind: 'Der Wind dreht auf', calm: 'Der Wind legt sich',
+  },
+  rooms: {
+    quelle: 'Die Quelle', frost: 'Frostraum', nebel: 'Nebelraum', markt: 'Markt', schmiede: 'Schmiede', kaelte: 'Kältekammer', tiefe: 'Keller', tor: 'Maddlers Tor', strand: 'Strand', mole: 'Mole',
+    hafen: 'Hafen', wrack: 'Wrack', zisterne: 'Zisterne', strahl: 'Kammer des Strahls', garten: 'Garten', pumpwerk: 'Pumpwerk', leuchtturm: 'Leuchtturm', riff: 'Riff', grotte: 'Rauchhöhle', erinnerung: 'Erinnerung',
+    moraene: 'Moräne', see: 'Gefrorener See', stollen: 'Stollen', kluft: 'Kluft', rutsche: 'Rutsche', gipfel: 'Gipfel', spiegel: 'Spiegelsaal', kammer: 'Lichtkammer', tiefeis: 'Unter dem See', schmelze: 'Schmelzwasser-Halle',
+    lichtspiel: 'Lichtspiel', herz: 'Herz des Gletschers', aufstieg: 'Aufstieg', warte: 'Wolkenwarte', windkanal: 'Windkanal', rohre: 'Kupferrohre', nest: 'Nest', insel: 'Insel', lichtweg: 'Lichtweg', gewitter: 'Gewitter',
+    amboss: 'Amboss', auge: 'Auge des Sturms', wort: 'Das Wort', tiefgang: 'Tiefgang', stufen: 'Stufen', kreuzweg: 'Kreuzweg', becken: 'Wasserprüfung', esse: 'Dampfprüfung', firn: 'Eisprüfung', frage: 'Die eine Frage',
   },
   places: {
     strand: 'Am Strand', mole: 'An der Mole', hafen: 'Im Hafen', wrack: 'Im Wrack', riff: 'Am Riff', moraene: 'In der Moräne', see: 'Am gefrorenen See', spiegel: 'Im Spiegelsaal', kammer: 'In der Lichtkammer',
@@ -277,13 +286,13 @@ const en: Texts = {
     earlier: 'Earlier progress', swapSure: 'Swap? Tap once more', foundEarlier: 'Earlier progress found, see settings',
     subtitle: 'Three forms. One drop. No escaping the question.',
     cards: 'Cards', shop: 'The Collector', close: 'Close', skip: 'Skip', next: 'Next', back: 'Continue', goBack: 'Back',
-    quit: 'Quit game', fill: 'Full screen', unfill: 'Leave full screen', fillHome: 'Full screen on iPhone: tap Share in Safari, then “Add to Home Screen”. Open maddler from there. Progress starts anew there.',
+    quit: 'Quit game', map: 'Map', unknown: 'Not explored yet', fill: 'Full screen', unfill: 'Leave full screen', fillHome: 'Full screen on iPhone: tap Share in Safari, then “Add to Home Screen”. Open maddler from there. Progress starts anew there.',
     sound: 'Sound', music: 'Music', speech: 'Maddler’s voice', lives: 'Lives', on: 'on', off: 'off', language: 'Language', coins: 'Coins', chests: 'Chests', of: 'of', slots: 'sockets filled',
     noCards: 'No cards yet. Look for chests, or ask the Collector at the market.',
     worn: 'Worn', full: 'All sockets are filled. Take a card off first.', pick: 'Choose a card to wear it or take it off.', hidden: 'Not found yet', toWell: 'Back to the save point', pull: 'Stuck? Down takes hold, then pull it away.', thingsBack: 'Everything in that room is back in its first place.', saved: 'Progress saved',
     menu: 'Menu', read: 'Read', trade: 'Trade', gotCard: 'New card', gotCoins: 'Coins found', gotSlot: 'New setting', gotAbility: 'New ability',
     rotate: 'Turn your device sideways.', controls: 'Controls',
-    keys: 'A/D or arrows: move · Space: jump · 1/2/3: water/ice/steam · again: ability of the form · S: dive, slam · E: read, trade · R: back to the save point · F: full screen · Esc: menu',
+    keys: 'A/D or arrows: move · Space: jump · 1/2/3: water/ice/steam · again: ability of the form · S: dive, slam · E: read, trade · R: back to the save point · M: map · F: full screen · Esc: menu',
     nimlings: 'Nimlings', nimlingFound: 'Nimling found', nimlingsAbout: 'Little drops that got lost when everything stood still. They sit where nobody looks, some even inside the rock. Now and then a glint gives them away.', nimlingsAll: 'All of them are back. Three of them now walk with you.',
     left: 'Left', right: 'Right', down: 'Down', jump: 'Jump', guide: 'Forms', try: 'Try it', settings: 'Settings',
     chapters: 'Chapters', chapter: 'Chapter', finished: 'Solved', here: 'You are here', locked: 'Closed until the chapter before it is solved.', soon: 'This part of the story is still being written.',
@@ -294,6 +303,13 @@ const en: Texts = {
     open: 'The door is open', shut: 'The door closes', part: 'The door still waits: {n} of {m}', thaw: 'The ice is melting: {n} of {m}', thawed: 'The lake has thawed',
     lift: 'The lift starts moving', lever: 'A new lever has appeared', rise: 'The water rises', sink: 'The water falls', light: 'Sunlight shines in', dark: 'The light goes out',
     mirror: 'A mirror turns', heat: 'It gets hot', cool: 'The heat is gone', cold: 'It gets freezing cold', mild: 'The cold is gone', flow: 'The current starts', still: 'The current rests', wind: 'The wind picks up', calm: 'The wind dies down',
+  },
+  rooms: {
+    quelle: 'The Spring', frost: 'Frost Room', nebel: 'Mist Room', markt: 'Market', schmiede: 'Forge', kaelte: 'Cold Chamber', tiefe: 'Cellar', tor: 'Maddler’s Gate', strand: 'Beach', mole: 'Pier',
+    hafen: 'Harbour', wrack: 'Wreck', zisterne: 'Cistern', strahl: 'Chamber of the Jet', garten: 'Garden', pumpwerk: 'Pump House', leuchtturm: 'Lighthouse', riff: 'Reef', grotte: 'Smoke Cave', erinnerung: 'Memory',
+    moraene: 'Moraine', see: 'Frozen Lake', stollen: 'Tunnel', kluft: 'Cleft', rutsche: 'Slide', gipfel: 'Summit', spiegel: 'Hall of Mirrors', kammer: 'Chamber of Light', tiefeis: 'Under the Lake', schmelze: 'Meltwater Hall',
+    lichtspiel: 'Play of Light', herz: 'Heart of the Glacier', aufstieg: 'Ascent', warte: 'Cloud Watch', windkanal: 'Wind Tunnel', rohre: 'Copper Pipes', nest: 'Nest', insel: 'Island', lichtweg: 'Path of Light', gewitter: 'Thunderstorm',
+    amboss: 'Anvil', auge: 'Eye of the Storm', wort: 'The Word', tiefgang: 'Undertow', stufen: 'Steps', kreuzweg: 'Crossroads', becken: 'Trial of Water', esse: 'Trial of Steam', firn: 'Trial of Ice', frage: 'The One Question',
   },
   places: {
     strand: 'On the shore', mole: 'At the pier', hafen: 'In the harbour', wrack: 'In the wreck', riff: 'At the reef', moraene: 'In the moraine', see: 'At the frozen lake', spiegel: 'In the hall of mirrors', kammer: 'In the chamber of light',

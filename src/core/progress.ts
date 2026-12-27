@@ -20,6 +20,8 @@ export interface Progress {
   skins: SkinId[];
   skin: SkinId;
   abilities: string[];
+  /** Rooms Nim has been to. The map shows only these. */
+  seen: readonly string[];
   /** Chapters finished at least once, also while they are played again. */
   finished: string[];
   /** How far the last fight has come. */
@@ -36,7 +38,7 @@ export interface Progress {
 }
 
 export const newProgress = (checkpoint: Checkpoint): Progress => ({
-  done: new Set(), coins: 0, slots: 0, cards: [], equipped: [], bought: {}, skins: [], skin: 'dew', abilities: [], finished: [], phase: 0, tries: 0, places: {}, things: {}, checkpoint,
+  done: new Set(), coins: 0, slots: 0, cards: [], equipped: [], bought: {}, skins: [], skin: 'dew', abilities: [], seen: [], finished: [], phase: 0, tries: 0, places: {}, things: {}, checkpoint,
 });
 
 export const slots = (p: Progress) => TUNING.baseSlots + p.slots + (p.bought.slot ?? 0);
@@ -87,6 +89,12 @@ export function buy(p: Progress, item: ShopItem): boolean {
   return true;
 }
 
+/** Saves from before there was a map: where something was done, moved or finished, Nim must have been. */
+function visited(d: { done: string[]; finished?: unknown; things?: object; places?: Record<string, Checkpoint>; checkpoint: Checkpoint; well?: Checkpoint }): string[] {
+  const was = new Set([...d.done.map((k) => String(k).split(':')[0]), ...Object.keys(d.things ?? {}), ...Object.values(d.places ?? {}).map((c) => c.room), d.checkpoint.room, d.well?.room]);
+  return CHAPTERS.flatMap((c) => (Array.isArray(d.finished) && d.finished.includes(c.id)) || d.done.includes(c.goal) ? c.rooms : c.rooms.filter((r) => was.has(r)));
+}
+
 export const serialize = (p: Progress) => JSON.stringify({ v: 5, ...p, done: [...p.done] });
 
 export function deserialize(raw: string | null): Progress | undefined {
@@ -109,7 +117,7 @@ export function deserialize(raw: string | null): Progress | undefined {
     const known = (list: unknown): CardId[] => (Array.isArray(list) ? list.filter((c) => c in CARDS) : []);
     return {
       done: new Set(d.done), coins, slots, cards: known(d.cards), equipped: known(d.equipped),
-      bought, skins, skin: skins.includes(d.skin) ? d.skin : 'dew', abilities: d.abilities ?? [], finished: Array.isArray(d.finished) ? d.finished : [], phase: d.v < 4 && phase === 2 ? 3 : Math.min(3, phase), tries: Number(d.tries) || 0, places: { ...d.places }, things: { ...d.things }, checkpoint: d.checkpoint, well: d.well?.room ? d.well : undefined,
+      bought, skins, skin: skins.includes(d.skin) ? d.skin : 'dew', abilities: d.abilities ?? [], seen: Array.isArray(d.seen) ? d.seen : visited(d), finished: Array.isArray(d.finished) ? d.finished : [], phase: d.v < 4 && phase === 2 ? 3 : Math.min(3, phase), tries: Number(d.tries) || 0, places: { ...d.places }, things: { ...d.things }, checkpoint: d.checkpoint, well: d.well?.room ? d.well : undefined,
     };
   } catch {
     return undefined;

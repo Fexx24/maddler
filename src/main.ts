@@ -88,7 +88,7 @@ function enterChapter(c: Chapter, again: boolean) {
   persist();
 }
 
-const actions: MenuActions = { world, well: backToWell, changed: () => persist(), dressed: () => { scene.dress(); persist(); }, guide: (back) => ui.guide(sim.progress.abilities, { back }), enter: enterChapter };
+const actions: MenuActions = { world, nim: () => ({ room: sim.room.id, x: sim.room.wx + sim.player.x, y: sim.room.wy + sim.player.y }), well: backToWell, changed: () => persist(), dressed: () => { scene.dress(); persist(); }, guide: (back) => ui.guide(sim.progress.abilities, { back }), enter: enterChapter };
 
 controls.onCommand = (c) => {
   if (ui.scene) {
@@ -100,7 +100,9 @@ controls.onCommand = (c) => {
     else if (c === 'up') ui.moveFocus(-1);
     else if (c === 'downNav') ui.moveFocus(1);
     else if (c === 'menu' && !ui.back() && started) ui.close();
+    else if (c === 'map' && ui.mapOpen) ui.close();
   } else if (c === 'interact') interact();
+  else if (c === 'map') ui.map(sim.progress, actions, () => ui.close());
   else if (c === 'well') backToWell();
   else if (c === 'menu') ui.menu(sim.progress, actions);
 };

@@ -157,6 +157,7 @@ export class Sim {
 
   enter(room: Room) {
     this.room = room;
+    if (!this.progress.seen.includes(room.id)) this.progress.seen = [...this.progress.seen, room.id];
     this.g = groupsOf(room);
     this.timers = {};
     this.clock = 0;
