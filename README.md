@@ -99,3 +99,10 @@ Alles, was Maddler sagt, steht in `src/data/text.ts` und ist unter `public/voice
 ## GitHub Page
 
 `npm run pages` baut das Spiel nach `docs/`. Diesen Ordner zeigt GitHub Pages an, die öffentliche Seite ändert sich also erst, wenn ein neuer Build darin gepusht wird.
+
+## Als Programm und App
+
+Beide verwenden dasselbe Spiel wie die Webseite. Zahlen und Namen der Fassung stehen in `desktop/package.json` und `mobile/android/app/build.gradle`.
+
+- **Windows:** `cd desktop && npm install && npm run windows`. Das fertige Programm liegt danach in `desktop/out/maddler-win32-x64`. Spielstände liegen als Dateien unter `%APPDATA%/maddler/saves`, das ist auch der Ordner für die Steam Cloud.
+- **Android:** `cd mobile && npm install && npm run android`. Das braucht Node 24, Java 21 und das Android SDK 37 (`ANDROID_HOME`). Die Testdatei liegt danach in `mobile/android/app/build/outputs/apk/debug`.
