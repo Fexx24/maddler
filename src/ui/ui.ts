@@ -1,3 +1,4 @@
+import { canFill, filled, onFill, toggleFill, viaHome } from './fullscreen';
 import { buy, moreToCome, priceOf, slots, toggleCard, type Progress } from '../core/progress';
 import type { Form } from '../core/sim';
 import { chapterState, currentChapter, nimlings, tally } from '../core/chapters';
@@ -23,7 +24,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''):
   return e;
 }
 
-const ICONS: Record<Form | 'left' | 'right' | 'down' | 'jump', string> = {
+const ICONS: Record<Form | 'left' | 'right' | 'down' | 'jump' | 'fill' | 'unfill', string> = {
+  fill: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', unfill: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>',
   water: '<path d="M12 3c4 5 6.5 8 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 11 8 8 12 3Z"/>',
   ice: '<path d="M12 2.5 20 7v10l-8 4.5L4 17V7Z"/><path d="m4 7 8 4.5L20 7M12 11.5v10"/>',
   steam: '<path d="M7 20c-3-3 3-5 0-8s2-5 1-8M13 20c-3-3 3-5 0-8s2-5 1-8M19 20c-3-3 3-5 0-8s2-5 1-8"/>',
@@ -62,6 +64,12 @@ export class UI {
     touchMode(matchMedia('(pointer: coarse)').matches);
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') touchMode(true); });
     addEventListener('keydown', () => touchMode(false));
+    // it can also end with a key or a gesture of the device
+    onFill(() => {
+      const corner = this.panel.querySelector<HTMLElement>('.fill'), state = this.panel.querySelector('[data-key=fill] em');
+      if (corner) this.markFill(corner);
+      if (state) state.textContent = filled() ? this.t.ui.on : this.t.ui.off;
+    });
     this.translate();
   }
 
@@ -237,7 +245,18 @@ export class UI {
       nav.append(again);
     }
     if (state !== 'searching') nav.append(this.button(u.settings, () => this.settings(() => this.title(hasSave, start, state))));
-    this.show('title', [el('h1', '', 'maddler'), el('p', 'sub', u.subtitle), nav, ...(state === 'silent' ? [el('p', 'note', u.silent)] : [])]);
+    this.show('title', [...(canFill() ? [this.fillButton()] : []), el('h1', '', 'maddler'), el('p', 'sub', u.subtitle), nav, ...(state === 'silent' ? [el('p', 'note', u.silent)] : [])]);
+  }
+
+  /** Stands in the corner of the title. */
+  private fillButton() {
+    const b = this.button('', () => void toggleFill(), 'fill');
+    this.markFill(b);
+    return b;
+  }
+  private markFill(b: HTMLElement) {
+    b.innerHTML = icon(filled() ? 'unfill' : 'fill');
+    b.setAttribute('aria-label', filled() ? this.t.ui.unfill : this.t.ui.fill);
   }
 
   /** Sub-page with a heading, its content and the way back. */
@@ -267,7 +286,8 @@ export class UI {
     option('music', u.music, settings.music ? u.on : u.off, () => { settings.music = !settings.music; applyMusicSetting(); });
     option('speech', u.speech, settings.speech ? u.on : u.off, () => { settings.speech = !settings.speech; if (!settings.speech) quiet(); });
     option('lang', u.language, settings.lang === 'de' ? 'Deutsch' : 'English', () => { settings.lang = settings.lang === 'de' ? 'en' : 'de'; this.translate(); });
-    const kept: HTMLElement[] = [];
+    if (canFill()) option('fill', u.fill, filled() ? u.on : u.off, () => void toggleFill());
+    const kept: HTMLElement[] = viaHome() ? [el('p', 'note', u.fillHome)] : [];
     if (this.saves) {
       const old = this.saves.earlier(), place = this.saves.place();
       if (old) {

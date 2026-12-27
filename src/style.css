@@ -92,6 +92,7 @@ body:not(.touch):has(#prompt:not([hidden])) #toast { top: calc(var(--t) + 128px)
 #panel .sub { font-style: italic; }
 #panel .keys, #panel .hint { font-size: 16px; color: var(--dim); }
 .touch #panel .keys { display: none; }
+#panel .fill { position: absolute; right: var(--r); top: var(--t); width: 44px; height: 44px; min-height: 0; padding: 10px; border: 0; border-radius: 50%; background: rgb(16 32 44 / .45); }
 #panel.title { background: linear-gradient(rgb(12 24 34 / .35), rgb(12 24 34 / .75)); }
 #panel button { min-height: 44px; padding: 8px 22px; font-size: 19px; background: none; border: 1px solid rgb(239 230 212 / .4); border-radius: 6px; }
 #panel button:hover:not(:disabled) { border-color: var(--paper); }

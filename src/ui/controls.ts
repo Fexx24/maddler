@@ -1,3 +1,4 @@
+import { toggleFill } from './fullscreen';
 import type { Form, Input } from '../core/sim';
 
 export type Command = 'interact' | 'menu' | 'well' | 'confirm' | 'up' | 'downNav';
@@ -26,6 +27,7 @@ export class Controls {
 
   constructor(touchRoot: HTMLElement) {
     addEventListener('keydown', (e) => {
+      if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) return void toggleFill();
       if (e.code === 'Escape' && !e.repeat) return this.onCommand('menu');
       if (!this.enabled) {
         const dir = { ArrowUp: 'up', ArrowLeft: 'up', ArrowDown: 'downNav', ArrowRight: 'downNav' }[e.code] as Command | undefined;
