@@ -225,6 +225,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.blades = growBlades(room, this.theme).map((b) => ({ ...b, tint: num(b.color) }));
     this.flecks = scatter(room, 44);
+    this.found = undefined;
     this.addRock(room, n, art.rock);
     this.curtains = art.curtains.map((c, i) => {
       const img = image(`curtain${i}_`, c.art, 12.6).setPosition(c.x, c.y).setScale(1 / RES);
@@ -616,6 +617,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawChase(layers, look);
     this.drawHero(x, y, t);
     this.drawFollowers(x, y, t, dt);
+    this.drawFound(x, y, t, dt);
     for (const l of this.glows) {
       const o = l.getData('id') as number, gone = sim.isDone(o) || (l.getData('ability') as boolean);
       l.setAlpha(gone ? 0 : (l.getData('a') as number) * (0.85 + Math.sin(t * 3 + o) * 0.12));
@@ -631,8 +633,9 @@ export class WorldScene extends Phaser.Scene {
     this.rock.forEach((q) => q.setAlpha(a));
     const p = this.hooks.sim.player;
     for (const c of this.curtains) {
-      const within = p.x > c.x + 6 && p.x < c.x + c.w - 6 && p.y > c.y && p.y < c.y + c.h;
-      c.shut += ((within ? 0 : 1) - c.shut) * Math.min(1, dt * 7);
+      const over = (q: { x: number; y: number }, by: number) => q.x > c.x - by && q.x < c.x + c.w + by && q.y > c.y - by && q.y < c.y + c.h + by;
+      const within = over(p, 6) || (!!this.found && over(this.found, 0)); // opens with the first step into it
+      c.shut += ((within ? 0 : 1) - c.shut) * Math.min(1, dt * (within ? 16 : 7));
       c.img.setAlpha(a * c.shut).setVisible(c.shut > 0.01);
     }
     this.blocks.forEach((q) => q.setAlpha(a));
@@ -971,8 +974,23 @@ export class WorldScene extends Phaser.Scene {
     this.hero.setDepth(deep ? 12.3 : 11);
   }
 
-  /** A found Nimling hops away in drops of light. */
-  cheer(x: number, y: number) { this.spray(x, y, 0xbffff2, 14); this.spray(x, y - 6, GOLD, 8); }
+  /** A found Nimling looks up, leaps over Nim's head for joy and then becomes drops of light. */
+  cheer(x: number, y: number) { this.found = { x, y, t: 0 }; }
+  private found?: { x: number; y: number; t: number };
+  private drawFound(x: number, y: number, t: number, dt: number) {
+    const f = this.found, g = this.hero;
+    if (!f) return;
+    f.t += dt;
+    const up = Math.min(1, Math.max(0, (f.t - 0.45) / 0.4)), k = up * up * (3 - 2 * up), away = Math.min(1, Math.max(0, (f.t - 1.7) / 0.2));
+    const px = f.x + (x - f.x) * k, py = f.y + 6 + (y - 46 - f.y - 6) * k - Math.sin(up * Math.PI) * 16 - (up < 1 ? Math.abs(Math.sin(f.t * 14)) * 5 * (1 - up) : Math.sin(f.t * 6) * 2), size = (1.15 + k * 0.45) * (1 - away);
+    g.fillStyle(0xbffff2, 0.1 * (1 - away)).fillCircle(px, py - 3, 20 + k * 8).fillCircle(px, py - 3, 13 + k * 5);
+    for (let i = 0; i < 7; i++) { const a = t * 1.2 + (i / 7) * Math.PI * 2, r = 17 + k * 8; g.fillStyle(GOLD, 0.75 * k * (1 - away)).fillCircle(px + Math.cos(a) * r, py - 3 + Math.sin(a) * r, 1.5); }
+    drawNimling(g, px, py, size, 1, t);
+    if (away < 1) return;
+    this.found = undefined;
+    this.spray(px, py, 0xbffff2, 14);
+    this.spray(px, py - 6, GOLD, 8);
+  }
 
   /** Whoever has found all Nimlings is followed by a few of them. */
   private drawFollowers(x: number, y: number, t: number, dt: number) {

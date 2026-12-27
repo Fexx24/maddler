@@ -761,7 +761,7 @@ export class Sim {
       this.waiting = undefined;
     }
     for (const o of this.g.touch) {
-      if (!this.overlaps(o, o.type === 'fire' ? 4 : 0) || !this.active(o)) {
+      if (!this.overlaps(o, o.type === 'fire' ? 4 : o.type === 'nimling' ? 12 : 0) || !this.active(o)) {
         if (o.type === 'lever' && p.lever === o.id && !p.leverRest && !this.overlaps(o, -TUNING.leverGap)) p.lever = 0;
         continue;
       }
@@ -805,7 +805,7 @@ export class Sim {
         case 'latch':
           this.latch(o);
           break;
-        case 'nimling':
+        case 'nimling': // only when Nim is right beside it, so that he sees it first
           if (this.isDone(o.id)) break;
           this.markDone(o.id);
           this.events.push({ type: 'nimling', x: o.x + o.w / 2, y: o.y + o.h / 2 });

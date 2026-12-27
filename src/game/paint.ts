@@ -273,6 +273,28 @@ export function cutCurtains(room: Room, painted: HTMLCanvasElement): Curtain[] {
         for (let k = 0; k < 8; k++) { const q = rand() * TILE, s = 1.6 + rand() * 2.6; rough(g, dx ? px + (dx > 0 ? TILE : 0) : px + q, dy ? py + (dy > 0 ? TILE : 0) : py + q, s, rand); }
       }
     g.restore();
+    // The cave may only lie where the rock in front of it is painted. Otherwise its outline would show beside the ragged edge and give it away.
+    g.save();
+    g.resetTransform();
+    const [cave, q] = canvas(w * RES, h * RES);
+    q.drawImage(painted, ...box, 0, 0, w * RES, h * RES);
+    q.globalCompositeOperation = 'destination-in';
+    q.drawImage(art, 0, 0);
+    // towards open air nothing stays beyond the ragged edge, once the rock is gone
+    q.globalCompositeOperation = 'destination-out';
+    const all = (n: number, at: (i: number) => [number, number]) => Array.from({ length: n }, (_, i) => open(...at(i))).every(Boolean), W = w * RES, H = h * RES, M = m * RES;
+    const sides: [boolean, number, number, number, number][] = [
+      [all(c, (i) => [x0 + i, y0 - 1]), M, 0, W - 2 * M, M], [all(c, (i) => [x0 + i, y0 + r]), M, H - M, W - 2 * M, M],
+      [all(r, (i) => [x0 - 1, y0 + i]), 0, M, M, H - 2 * M], [all(r, (i) => [x0 + c, y0 + i]), W - M, M, M, H - 2 * M],
+    ];
+    for (const [free, ...at] of sides) if (free) q.fillRect(...at);
+    // closed sides and corners belong to the tiles around it and stay as they were painted
+    q.globalCompositeOperation = 'source-over';
+    const corners = [[0, 0], [W - M, 0], [0, H - M], [W - M, H - M]].map(([cx, cy]) => [cx, cy, M, M] as [number, number, number, number]);
+    for (const at of [...sides.filter(([free]) => !free).map(([, ...at]) => at), ...corners]) { q.clearRect(...at); q.drawImage(art, ...at, ...at); a.clearRect(...at); }
+    g.clearRect(...box);
+    g.drawImage(cave, box[0], box[1]);
+    g.restore();
   }
   return out;
 }
