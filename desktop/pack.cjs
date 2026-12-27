@@ -6,7 +6,7 @@ const fs = require('node:fs');
   const [out] = await packager({
     dir: __dirname, out: path.join(__dirname, 'out'), overwrite: true, platform, arch, asar: true, prune: true, name: 'maddler', executableName: 'maddler',
     icon: path.join(__dirname, 'icon'), appBundleId: 'io.github.fexx24.maddler', appCategoryType: 'public.app-category.puzzle-games',
-    ignore: [/^\/(out|icon\..*|pack\.cjs|copy\.cjs|package-lock\.json)/], win32metadata: { CompanyName: 'Fexx24', FileDescription: 'maddler', ProductName: 'maddler' },
+    ignore: [/^\/(node_modules|out|icon\..*|pack\.cjs|copy\.cjs|package-lock\.json)/], win32metadata: { CompanyName: 'Fexx24', FileDescription: 'maddler', ProductName: 'maddler' },
   });
   // the game speaks two languages, the browser inside brings many more
   const words = path.join(out, 'locales');
