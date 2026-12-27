@@ -5,7 +5,7 @@ import { Sim, type Form, type Input, type SimEvent } from '../core/sim';
 import { HALF, STEP, TILE } from '../core/tuning';
 import { breeze, driftFleck, growBlades, paintMistBank, paintTree, scatter, type Blade, type Fleck } from './nature';
 import { SKINS, type Skin } from '../data/skins';
-import { cutCurtains, NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPuff, paintSky, paintSmoke, paintTerrain, paintThing, RES, ridge, rng, themeOf, type Curtain, type Theme, paintShade, SHADE } from './paint';
+import { cutCurtains, PATCH, wholePatches, NIM, paintBlock, paintHills, paintMaddler, paintNim, paintPearl, paintPuff, paintSky, paintSmoke, paintTerrain, paintThing, RES, ridge, rng, themeOf, type Curtain, type Theme, paintShade, SHADE } from './paint';
 import { drawNimling, countdown, drawChase, drawDuel, drawLift, drawLight, drawSponge, drawThing, drawWaters, FORM_COLOR, heart, lookOf, num, poolRuns, seen, THING_SCALE, type Layers, type Look, type Runs } from './things';
 
 export const VIEW = { w: 960, h: 540 };
@@ -86,6 +86,9 @@ export class WorldScene extends Phaser.Scene {
   /** 0 = solid, 1 = rock is see-through because Maddler stands behind it. */
   private veil = 0;
   private rock: Phaser.GameObjects.Image[] = [];
+  /** Patches of rock with a hidden chamber: whole while it is shut, so that nothing shows through when the rock gets thin. */
+  private hiding: ((closed: boolean) => void)[] = [];
+  private closed?: boolean;
   private curtains: (Curtain & { img: Phaser.GameObjects.Image; shut: number })[] = [];
   /** Darkens the land behind Maddler while he speaks. */
   private dusk!: Phaser.GameObjects.Rectangle;
@@ -161,10 +164,10 @@ export class WorldScene extends Phaser.Scene {
   private picture(key: string, c: HTMLCanvasElement) { return this.textures.addImage(key, c as unknown as HTMLImageElement); }
 
   /** The paintings of this room and of the one before, so that turning back and short looks elsewhere need no new ones. */
-  private gallery = new Map<string, { sky: HTMLCanvasElement; hills: HTMLCanvasElement[]; rock: HTMLCanvasElement; curtains: Curtain[] }>();
+  private gallery = new Map<string, { sky: HTMLCanvasElement; hills: HTMLCanvasElement[]; rock: HTMLCanvasElement; whole: Map<string, HTMLCanvasElement>; curtains: Curtain[] }>();
   private paintings(room: Room) {
     let kept = this.gallery.get(room.id);
-    if (!kept) { const rock = paintTerrain(room); kept = { sky: paintSky(room), hills: [0, 1, 2].map((d) => paintHills(room, d)), rock, curtains: cutCurtains(room, rock) }; }
+    if (!kept) { const rock = paintTerrain(room), whole = wholePatches(room, rock); kept = { sky: paintSky(room), hills: [0, 1, 2].map((d) => paintHills(room, d)), rock, whole, curtains: cutCurtains(room, rock) }; }
     this.gallery.delete(room.id); // to the end of the list
     this.gallery.set(room.id, kept);
     for (const id of this.gallery.keys()) if (this.gallery.size > 2) this.gallery.delete(id);
@@ -183,6 +186,8 @@ export class WorldScene extends Phaser.Scene {
     this.textures_ = [];
     this.roomLayer = [];
     this.rock = [];
+    this.hiding = [];
+    this.closed = undefined;
     this.hills = [];
     this.glows = [];
     this.flow.clear();
@@ -226,7 +231,7 @@ export class WorldScene extends Phaser.Scene {
     this.blades = growBlades(room, this.theme).map((b) => ({ ...b, tint: num(b.color) }));
     this.flecks = scatter(room, 44);
     this.found = undefined;
-    this.addRock(room, n, art.rock);
+    this.addRock(room, n, art.rock, art.whole);
     this.curtains = art.curtains.map((c, i) => {
       const img = image(`curtain${i}_`, c.art, 12.6).setPosition(c.x, c.y).setScale(1 / RES);
       return { ...c, img, shut: 1 };
@@ -279,8 +284,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** The rock as patches of 5 x 4 tiles. Patches without rock are left out, which saves most of the screen. */
-  private addRock(room: Room, n: number, painted: HTMLCanvasElement) {
-    const key = `rock${n}`, W = 5, H = 4, S = TILE * RES;
+  private addRock(room: Room, n: number, painted: HTMLCanvasElement, whole: Map<string, HTMLCanvasElement>) {
+    const key = `rock${n}`, W = PATCH.w, H = PATCH.h, S = TILE * RES;
     const tex = this.picture(key, painted)!;
     this.textures_.push(key);
     const used = (c: number, r: number) => {
@@ -298,6 +303,13 @@ export class WorldScene extends Phaser.Scene {
         const name = `${c},${r}`;
         tex.add(name, 0, c * S, r * S, Math.min(W, room.cols - c) * S, Math.min(H, room.rows - r) * S);
         const img = this.add.image(c * TILE, r * TILE, key, name).setOrigin(0).setScale(1 / RES).setDepth(6);
+        const shut = whole.get(name);
+        if (shut) {
+          const uncut = `whole${n}_${name}`;
+          this.picture(uncut, shut);
+          this.textures_.push(uncut);
+          this.hiding.push((closed) => (closed ? img.setTexture(uncut) : img.setTexture(key, name)));
+        }
         this.rock.push(img);
         this.roomLayer.push(img);
       }
@@ -608,7 +620,7 @@ export class WorldScene extends Phaser.Scene {
     this.shine.clear();
     this.glint.clear();
     this.drawMaddler(x, y, dt);
-    const layers: Layers = this, cam = this.cameras.main.worldView, look: Look = { theme: this.theme, t, dt, view: { x: cam.x, y: cam.y, w: cam.width || VIEW.w, h: cam.height || VIEW.h } };
+    const layers: Layers = this, cam = this.cameras.main.worldView, look: Look = { theme: this.theme, t, dt, view: { x: cam.x, y: cam.y, w: cam.width || VIEW.w, h: cam.height || VIEW.h }, hidden: this.curtains.length > 0 && !!this.closed, thin: this.veil > 0 };
     for (const o of sim.room.objects) if ((o.type !== 'well' || sim.active(o)) && !drawThing(sim, o, layers, look) && (o.type === 'door' || seen(look.view, o.x, o.y, o.w, o.h, 120))) this.drawObject(o, t, dt);
     this.drawBodies(mix, layers, look);
     drawWaters(sim, this.pools, layers, look);
@@ -636,8 +648,11 @@ export class WorldScene extends Phaser.Scene {
       const over = (q: { x: number; y: number }, by: number) => q.x > c.x - by && q.x < c.x + c.w + by && q.y > c.y - by && q.y < c.y + c.h + by;
       const within = over(p, 6) || (!!this.found && over(this.found, 0)); // opens with the first step into it
       c.shut += ((within ? 0 : 1) - c.shut) * Math.min(1, dt * (within ? 16 : 7));
-      c.img.setAlpha(a * c.shut).setVisible(c.shut > 0.01);
+      if (!within && c.shut > 0.99) c.shut = 1;
+      c.img.setAlpha(a * c.shut).setVisible(c.shut > 0.01 && c.shut < 1);
     }
+    const closed = this.curtains.every((c) => c.shut === 1);
+    if (closed !== this.closed) { this.closed = closed; this.hiding.forEach((show) => show(closed)); }
     this.blocks.forEach((q) => q.setAlpha(a));
     for (const g of [this.grass, this.fixtures, this.back, this.shine, this.front]) g.setAlpha(a);
     this.dusk.setAlpha(this.veil * 0.62).setVisible(this.veil > 0);

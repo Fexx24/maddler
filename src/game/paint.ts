@@ -237,6 +237,28 @@ export function paintTerrain(room: Room): HTMLCanvasElement {
 /** The painted rock in front of a hidden chamber. It fades once Nim is behind it. */
 export interface Curtain { art: HTMLCanvasElement; x: number; y: number; w: number; h: number }
 
+/** Tiles in one patch of rock. */
+export const PATCH = { w: 5, h: 4 };
+
+/** The patches with hidden chambers as they look while those are shut. To be taken before `cutCurtains`. */
+export function wholePatches(room: Room, painted: HTMLCanvasElement) {
+  const out = new Map<string, HTMLCanvasElement>(), S = TILE * RES;
+  room.tiles.forEach((v, i) => {
+    if (v !== T.veil) return;
+    // the ragged edge of a chamber can reach into the next patch
+    for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) {
+      const x = (i % room.cols) + dx, y = Math.floor(i / room.cols) + dy;
+      if (x < 0 || y < 0 || x >= room.cols || y >= room.rows) continue;
+      const c = x - (x % PATCH.w), r = y - (y % PATCH.h), name = `${c},${r}`;
+      if (out.has(name)) continue;
+      const w = Math.min(PATCH.w, room.cols - c) * S, h = Math.min(PATCH.h, room.rows - r) * S, [art, g] = canvas(w, h);
+      g.drawImage(painted, c * S, r * S, w, h, 0, 0, w, h);
+      out.set(name, art);
+    }
+  });
+  return out;
+}
+
 /** Takes the rock in front of the hidden chambers out of the painting and leaves a dim cave there. */
 export function cutCurtains(room: Room, painted: HTMLCanvasElement): Curtain[] {
   const out: Curtain[] = [], left = new Set<number>(), t = themeOf(room), g = painted.getContext('2d')!, m = 4;

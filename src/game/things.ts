@@ -15,7 +15,7 @@ const V = (x: number, y: number) => new Phaser.Math.Vector2(x, y);
 const ON = 0x9ff0ea, LIGHT = 0xfff2c4, SHOCK = 0xe9ddff;
 
 export interface Layers { back: G; fixtures: G; front: G; /** Drawn with ADD, for everything that shines. */ shine: G; /** Over everything, even hidden chambers. */ glint: G }
-export interface Look { theme: Theme; t: number; dt: number; /** Part of the room that is on screen. */ view: { x: number; y: number; w: number; h: number } }
+export interface Look { theme: Theme; t: number; dt: number; /** Part of the room that is on screen. */ view: { x: number; y: number; w: number; h: number }; /** The chamber in the rock is shut. */ hidden: boolean; /** The rock is thin, because Maddler speaks. */ thin: boolean }
 
 /** Rows of fixed water in every column of a room, worked out once. */
 export type Runs = [top: number, bottom: number][][];
@@ -306,14 +306,14 @@ export function drawNimling(g: G, x: number, y: number, size: number, a: number,
 function nimling(sim: Sim, o: RoomObject, l: Layers, k: Look) {
   if (sim.isDone(o.id)) return;
   const x = o.x + o.w / 2, y = o.y + o.h - 8, a = Math.max(0, Math.min(1, (132 - Math.hypot(sim.player.x - x, sim.player.y - y)) / 50));
-  if (a > 0) {
+  if (a > 0 && !k.hidden) {
     // In front of the painted cave, but behind the rock that hides it.
     l.fixtures.fillStyle(0xbffff2, 0.14 * a).fillCircle(x, y - 8, 13 + Math.sin(k.t * 3) * 1.5);
     drawNimling(l.fixtures, x, y - Math.abs(Math.sin(k.t * 4)) * 4, 1.15, a, k.t);
   }
   // the glint lies on the rock in front of it
   const q = (k.t + o.id * 1.7) % 5.5;
-  if (q < 0.7) {
+  if (q < 0.7 && !k.thin) {
     const s = Math.sin((q / 0.7) * Math.PI) * 4.5, gx = x + 7, gy = y - 9;
     l.glint.fillStyle(0xe8fffb, 0.7).fillTriangle(gx - s, gy, gx + s, gy, gx, gy - 1).fillTriangle(gx, gy - s, gx, gy + s, gx + 1, gy);
   }
