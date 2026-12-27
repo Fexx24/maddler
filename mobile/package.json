@@ -1,0 +1,16 @@
+{
+  "name": "maddler-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "game": "cd .. && npm run build && cd mobile && cap sync",
+    "android": "npm run game && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}

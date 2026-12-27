@@ -15,6 +15,7 @@ import { loadWorld } from './rooms';
 import './style.css';
 import { Controls } from './ui/controls';
 import { loudness, prepare, setMusic, sfx, unlockAudio } from './ui/sfx';
+import { onBackGesture } from './ui/app';
 import { hasAccount, openAccount, settings, vault } from './ui/store';
 import { UI, type MenuActions } from './ui/ui';
 
@@ -103,6 +104,12 @@ controls.onCommand = (c) => {
   else if (c === 'well') backToWell();
   else if (c === 'menu') ui.menu(sim.progress, actions);
 };
+onBackGesture(() => {
+  if (!started && !ui.canGoBack) return false;
+  controls.onCommand('menu');
+  return true;
+});
+
 /** The end of a chapter: what is told, then the overview with the next one chosen. */
 function finish(c: Chapter) {
   const p = sim.progress, next = Math.min(CHAPTERS.length - 1, CHAPTERS.indexOf(c) + 1);

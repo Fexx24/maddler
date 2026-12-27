@@ -1,3 +1,4 @@
+import { desktop } from './app';
 import { canFill, filled, onFill, toggleFill, viaHome } from './fullscreen';
 import { buy, moreToCome, priceOf, slots, toggleCard, type Progress } from '../core/progress';
 import type { Form } from '../core/sim';
@@ -197,6 +198,7 @@ export class UI {
   }
 
   private onBack?: () => void;
+  get canGoBack() { return !!this.onBack; }
   /** Leaves a sub-page. False if there is nothing to go back to. */
   back() {
     const run = this.onBack;
@@ -245,6 +247,7 @@ export class UI {
       nav.append(again);
     }
     if (state !== 'searching') nav.append(this.button(u.settings, () => this.settings(() => this.title(hasSave, start, state))));
+    if (desktop) nav.append(this.button(u.quit, () => desktop!.quit()));
     this.show('title', [...(canFill() ? [this.fillButton()] : []), el('h1', '', 'maddler'), el('p', 'sub', u.subtitle), nav, ...(state === 'silent' ? [el('p', 'note', u.silent)] : [])]);
   }
 
@@ -376,6 +379,7 @@ export class UI {
     go(u.guide, () => act.guide(here));
     go(u.toWell, () => { this.close(); act.well(); });
     go(u.settings, () => this.settings(here));
+    if (desktop) go(u.quit, () => desktop!.quit());
     this.show('pause', [list]);
   }
 

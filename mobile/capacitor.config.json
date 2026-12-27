@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.fexx24.maddler",
+  "appName": "maddler",
+  "webDir": "../dist",
+  "backgroundColor": "#10202c",
+  "android": { "allowMixedContent": false }
+}

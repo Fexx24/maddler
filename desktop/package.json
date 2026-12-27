@@ -1,0 +1,18 @@
+{
+  "name": "maddler-desktop",
+  "productName": "maddler",
+  "version": "0.1.0",
+  "description": "A puzzle adventure about the last drop that can still turn into water, ice and steam.",
+  "author": "Fexx24",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "game": "cd .. && npm run build && node desktop/copy.cjs",
+    "start": "electron .",
+    "windows": "npm run game && node pack.cjs win32 x64"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "45.8.2"
+  }
+}

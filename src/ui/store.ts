@@ -1,11 +1,13 @@
 import { Vault, type Account, type Shelf, type Slot } from '../core/vault';
 import type { Lang } from '../data/text';
+import { desktop } from './app';
 
 const KEYS: Record<Slot, string> = { save: 'maddler.save', before: 'maddler.before' }, SETTINGS = 'maddler.settings';
 
 /** Storage can be blocked (private mode, embedded page). The game then simply runs without saving. */
-const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
-const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* see above */ } };
+/** The app for computers keeps files instead, which Steam can carry to another computer. */
+const read = (k: string) => { if (desktop) return desktop.read(k); try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k: string, v: string) => { if (desktop) { desktop.write(k, v); return; } try { localStorage.setItem(k, v); } catch { /* see above */ } };
 
 /** Written and read again: some embedded pages take everything and keep nothing. */
 const shelf: Shelf = {
